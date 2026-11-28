@@ -37,7 +37,7 @@ function page(file: string, title: string, text: string, audience?: string): Pag
     title,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     blocks: [{ id: `${slug}-block`, pos: { ...pos, file, line: 3, endLine: 3 }, declared: true }],
     html: "",
     markdown: text,

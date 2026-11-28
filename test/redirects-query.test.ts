@@ -3,6 +3,7 @@ import { test } from "node:test";
 import vm from "node:vm";
 import type { Page, Site } from "../src/contracts/content.ts";
 import type { OutputContext } from "../src/contracts/output.ts";
+import { DEFAULT_TOC } from "../src/model/toc.ts";
 import { redirects } from "../src/outputs/redirects.ts";
 
 const pos = { file: "a.md", line: 1, column: 1, endLine: 1, endColumn: 1 };
@@ -19,6 +20,7 @@ function page(url: string, extra: Partial<Page> = {}): Page {
     html: "",
     markdown: "",
     kind: "doc",
+    toc: DEFAULT_TOC,
     ...extra,
   };
 }

@@ -771,6 +771,14 @@ export interface NetworkConfig {
   readonly maxAgeDays?: number;
 }
 
+/** The `toc` key: the heading levels a table of contents lists on every page, unless a page's front matter says otherwise. */
+export interface TocConfig {
+  /** The shallowest heading level listed, 1 to 6. Default `2`. */
+  readonly min?: number;
+  /** The deepest heading level listed, 1 to 6, at least `min`. Default `3`. */
+  readonly max?: number;
+}
+
 /** The `snapshot` key: how old a collection's recorded snapshot may be before `mizzen doctor` reports it. */
 /** How dates are written. */
 export interface DatesConfig {
@@ -998,6 +1006,8 @@ export interface SiteConfig {
   readonly asOf?: string;
   /** How dates are written. Default: Gregorian. */
   readonly dates?: DatesConfig;
+  /** The default table-of-contents level range. Default: levels 2 to 3. An invalid range is reported as `toc.range`. */
+  readonly toc?: TocConfig;
   /** Snapshot freshness. Default: none, and no snapshot is ever reported as stale. */
   readonly snapshot?: SnapshotConfig;
   /** Data-quality rules and dated exceptions. Default: none, and `mizzen data quality` reports nothing. */

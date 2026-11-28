@@ -121,7 +121,7 @@ function normalized(text: string): string {
 function headingText(text: string): string | undefined {
   const lines = text.split(/\r\n|\r|\n/u);
   const atx = /^ {0,3}#{1,6}[ \t]+(.*?)[ \t]*#*[ \t]*$/u.exec(lines[0] ?? "");
-  if (atx !== null) return (atx[1] ?? "").replace(/\s*\{#[^}]*\}\s*$/u, "").trim();
+  if (atx !== null) return (atx[1] ?? "").replace(/\s*\{[#.][^}]*\}\s*$/u, "").trim();
   if (/^ {0,3}(?:=+|-+)[ \t]*$/u.test(lines[1] ?? "") && (lines[0] ?? "").trim() !== "") return (lines[0] ?? "").trim();
   return undefined;
 }

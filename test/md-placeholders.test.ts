@@ -47,7 +47,7 @@ function page(markdown: string, line = 1): Page {
     title: "Install",
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown,
     kind: "doc",

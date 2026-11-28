@@ -343,6 +343,15 @@
       },
       "description": "How dates are written."
     },
+    "toc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": { "type": "integer", "description": "The shallowest heading level listed, 1 to 6. Default: 2." },
+        "max": { "type": "integer", "description": "The deepest heading level listed, 1 to 6, at least min. Default: 3." }
+      },
+      "description": "The heading levels a table of contents lists on every page. A value outside 1 to 6, or min above max, is a toc.range error."
+    },
     "snapshot": {
       "type": "object",
       "additionalProperties": false,

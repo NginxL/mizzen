@@ -55,7 +55,7 @@ function page(url: string, options: PageOptions = {}): Page {
     title: url,
     lang: "en",
     dir: "ltr",
-    headings: options.headings ?? [],
+    toc: { min: 2, max: 3 }, headings: options.headings ?? [],
     html: options.html ?? "",
     markdown: options.markdown ?? "",
     kind: options.kind ?? "doc",

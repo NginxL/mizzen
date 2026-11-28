@@ -33,7 +33,7 @@ function page(url: string, blockText: string): Page {
     title: blockText,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     blocks: [{ id: "intro", pos: { ...pos, line: 3, endLine: 3 }, declared: true }],
     html: "",
     markdown: blockText,

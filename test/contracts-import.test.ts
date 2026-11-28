@@ -50,12 +50,31 @@ test("the packed entry points export version and the contracts, and nothing else
   assert.equal(entry.version, manifest.version);
 
   const contracts = await importEntry("@velella/mizzen/contracts");
-  assert.deepEqual(Object.keys(contracts), [], "the contracts entry is types only");
+  assert.deepEqual(Object.keys(contracts).sort(), ["THEME_CONTRACT_MAJOR", "THEME_CONTRACT_MINOR"]);
+  assertVersionExports(contracts);
 
-  for (const file of ["index.js", "contracts/index.js"]) {
-    const text = readFileSync(join(DIST, file), "utf8");
-    assert.doesNotMatch(text, /\b(?:from|import)\s*\(?\s*["']/, `${file} pulls no internal module into the API`);
+  const root = readFileSync(join(DIST, "index.js"), "utf8");
+  assert.doesNotMatch(root, /\b(?:from|import)\s*\(?\s*["']/, "index.js pulls no internal module into the API");
+  const entryText = readFileSync(join(DIST, "contracts", "index.js"), "utf8");
+  const imports = [...entryText.matchAll(SPECIFIER)].map((match) => match[1]);
+  assert.deepEqual(imports, ["./version.js"], "the contracts entry loads only the version module");
+});
+
+const VERSION_NAME = /_(?:VERSION|MAJOR|MINOR)$/;
+
+/** Every runtime export of the contracts entry is an integer constant named `*_VERSION`, `*_MAJOR`, or `*_MINOR`. */
+function assertVersionExports(entry: Record<string, unknown>): void {
+  for (const [name, value] of Object.entries(entry)) {
+    assert.match(name, VERSION_NAME, `${name} is named like a version constant`);
+    assert.ok(Number.isInteger(value), `${name} is an integer constant`);
   }
+}
+
+test("the version export check rejects a non-integer or oddly named export", () => {
+  assert.doesNotThrow(() => assertVersionExports({ THEME_CONTRACT_MAJOR: 1, TOOL_CONTRACT_VERSION: 2 }));
+  assert.throws(() => assertVersionExports({ THEME_CONTRACT_MAJOR: 1.5 }));
+  assert.throws(() => assertVersionExports({ THEME_CONTRACT_MAJOR: "1" }));
+  assert.throws(() => assertVersionExports({ helper: 1 }));
 });
 
 test("a consumer typechecks against the built entry points", () => {
@@ -63,6 +82,7 @@ test("a consumer typechecks against the built entry points", () => {
   writeFileSync(
     consumer,
     `import { version } from "@velella/mizzen";
+import { THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR } from "@velella/mizzen/contracts";
 import type {
   AnalyticsConfig, ApiConfig, CalendarConfig, CalendarLink, ChangeEvent, Chrome, Collection, CollectionSnapshot,
   Component, DataRecord, DatesConfig, Diagnostic, Head, Layout, ListProps, NetworkConfig, Output, Page, PageRecord,
@@ -71,6 +91,7 @@ import type {
 } from "@velella/mizzen/contracts";
 
 export const engine: string = version;
+export const theme: [number, number] = [THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR];
 export type Surface = [SourcePos, Diagnostic, SiteConfig, Page, Site, Output, Plugin, Layout, Chrome, Component];
 export type Data = [Collection, DataRecord, RecordPos, PageRecord, RecordProps, ListProps];
 export type Publishing = [ApiConfig, CalendarConfig, CalendarLink, ChangeEvent, CollectionSnapshot, DatesConfig,

@@ -107,7 +107,7 @@ interface LcsPair {
 
 const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
 const SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
-const CUSTOM_ID = /\s*\{#([^\s{}]+)\}$/;
+const CUSTOM_ID = /\s*\{([#.][^\s{}]+(?:\s+[#.][^\s{}]+)*)\}$/;
 
 /** Splits at line terminators (LF, CRLF, or CR), keeping each line's original offsets. */
 function linesOf(source: string): SourceLine[] {
@@ -232,7 +232,8 @@ function headingsOf(lines: readonly SourceLine[]): HeadingRecord[] {
 function splitCustomId(text: string): { readonly heading: string; readonly explicitId: string | undefined } {
   const match = CUSTOM_ID.exec(text);
   if (match === null) return { heading: text.trim(), explicitId: undefined };
-  return { heading: text.slice(0, match.index).trim(), explicitId: match[1] };
+  const id = (match[1] ?? "").split(/\s+/u).find((token) => token.startsWith("#"));
+  return { heading: text.slice(0, match.index).trim(), explicitId: id?.slice(1) };
 }
 
 /** Splits a document into its heading sections; the preamble is not one of them. */

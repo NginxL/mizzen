@@ -1,0 +1,45 @@
+{
+  "description": "The model of test/toc/fixtures/site as a theme sees it: each page's resolved toc, its headings (toc is false only on an excluded heading), and the heading ids a table of contents lists. A theme test can build the same Markdown and compare.",
+  "site": { "toc": { "min": 2, "max": 5 } },
+  "pages": {
+    "excluded.md": {
+      "toc": { "min": 2, "max": 5 },
+      "headings": [
+        { "depth": 1, "id": "excluded", "text": "Excluded" },
+        { "depth": 2, "id": "install", "text": "Install" },
+        { "depth": 3, "id": "steps", "text": "Steps" },
+        { "depth": 2, "id": "internal-notes", "text": "Internal notes", "toc": false },
+        { "depth": 2, "id": "usage", "text": "Usage" },
+        { "depth": 4, "id": "deep", "text": "Deep" },
+        { "depth": 6, "id": "too-deep", "text": "Too deep" }
+      ],
+      "listed": ["install", "steps", "usage", "deep"]
+    },
+    "inherited.md": {
+      "toc": { "min": 2, "max": 5 },
+      "headings": [
+        { "depth": 2, "id": "one", "text": "One" },
+        { "depth": 5, "id": "five", "text": "Five" }
+      ],
+      "listed": ["one", "five"]
+    },
+    "off.md": {
+      "toc": false,
+      "headings": [
+        { "depth": 2, "id": "one", "text": "One" },
+        { "depth": 3, "id": "two", "text": "Two" }
+      ],
+      "listed": []
+    },
+    "range.md": {
+      "toc": { "min": 2, "max": 4 },
+      "headings": [
+        { "depth": 2, "id": "one", "text": "One" },
+        { "depth": 3, "id": "two", "text": "Two" },
+        { "depth": 4, "id": "three", "text": "Three" },
+        { "depth": 5, "id": "four", "text": "Four" }
+      ],
+      "listed": ["one", "two", "three"]
+    }
+  }
+}

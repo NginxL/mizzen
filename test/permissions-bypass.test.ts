@@ -22,7 +22,7 @@ const privatePage: Page = {
   title: "Secret title",
   lang: "en",
   dir: "ltr",
-  headings: [],
+  toc: { min: 2, max: 3 }, headings: [],
   html: "",
   markdown: "# Secret title\n\nHidden body.\n",
   kind: "doc",

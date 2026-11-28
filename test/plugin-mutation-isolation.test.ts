@@ -40,7 +40,7 @@ function page(url = "/install/"): Page {
     title: "Install",
     lang: "en",
     dir: "ltr",
-    headings: [{ depth: 1, id: "install", text: "Install", pos }],
+    toc: { min: 2, max: 3 }, headings: [{ depth: 1, id: "install", text: "Install", pos }],
     html: "<h1>Install</h1>",
     markdown: "# Install",
     kind: "doc",

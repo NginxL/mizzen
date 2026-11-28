@@ -49,7 +49,7 @@ const page: Page = {
   title: "Install",
   lang: "en",
   dir: "ltr",
-  headings: [{ depth: 2, id: "build", text: "Build", pos }],
+  toc: { min: 2, max: 3 }, headings: [{ depth: 2, id: "build", text: "Build", pos }],
   html: '<h1 data-source="docs/guide/install.md:3">Install</h1>',
   markdown: "# Install\n",
   kind: "doc",
@@ -143,13 +143,19 @@ test("example values of every contract type type-check and carry what the contra
   assert.equal(reported.length, 1);
 });
 
-test("the contracts entry re-exports types only, one line per contract module", () => {
+test("the contracts entry re-exports types and version numbers only, one line per contract module", () => {
   const lines = readFileSync(new URL("../src/contracts/index.ts", import.meta.url), "utf8")
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line !== "" && !line.startsWith("//") && !line.startsWith("/*") && !line.startsWith("*"));
   assert.ok(lines.length > 0);
   for (const line of lines) {
+    if (line.startsWith("export {")) {
+      const names = /^export \{ ([\w, ]+) \} from "\.\/version\.ts";$/.exec(line)?.[1]?.split(", ");
+      assert.ok(names !== undefined, `${line} re-exports from version.ts only`);
+      for (const name of names) assert.match(name, /_(?:VERSION|MAJOR|MINOR)$/, `${name} is a version constant`);
+      continue;
+    }
     assert.match(line, /^export type \{ [\w, ]+ \} from "\.\/[\w-]+\.ts";$/, `${line} is a type-only re-export`);
   }
 });

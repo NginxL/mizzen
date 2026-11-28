@@ -34,7 +34,7 @@ function page(overrides: Partial<Page> = {}): Page {
     title: "Guide",
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     blocks: [{ id: "docs-block", pos, declared: true }],
     html: "",
     markdown: "",
