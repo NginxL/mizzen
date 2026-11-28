@@ -29,7 +29,7 @@
  *
  */
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { link, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { CONFIG_FILE } from "../config/load.ts";
@@ -931,10 +931,17 @@ async function writeEntry(
     const directories = new Set(files.map((file) => dirname(join(out, file))));
     await Promise.all([...directories].map((dir) => mkdir(dir, { recursive: true })));
     const digests: string[] = new Array(files.length);
+    let linking = true;
     await inBatches(files, 32, async (file, index) => {
       const bytes = await readFile(join(source, file));
       digests[index] = hashOf(bytes);
-      await writeFile(join(out, file), bytes);
+      // The finished output folder is never written in place (a build replaces it whole), so the entry can share the
+      // file instead of copying its bytes; a restore checks every file against its recorded hash either way. Another
+      // filesystem, or one without hard links, takes the copy.
+      if (!linking || !(await link(join(source, file), join(out, file)).then(() => true, () => false))) {
+        linking = false;
+        await writeFile(join(out, file), bytes);
+      }
     });
     const hashes: Record<string, string> = {};
     for (let index = 0; index < files.length; index++) hashes[files[index]!] = digests[index]!;

@@ -601,6 +601,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
 
   /** Links the page's stylesheets just before `</head>`; the render stage is synchronous, so this happens after it. */
   const usedIslands = new Set<string>();
+  const bundledSets = new Map<string, ReturnType<typeof bundler.page>>();
   const withCss = async (rendered: {
     html: string;
     css: readonly string[];
@@ -608,7 +609,14 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     skipFontPreloads?: readonly string[];
   }): Promise<string> => {
     for (const island of rendered.islands ?? []) usedIslands.add(island.src);
-    const { base, page } = await bundler.page(rendered.css);
+    // Stylesheets do not change during a build, and most pages use the same set: bundle each set once, not once per page.
+    const setKey = rendered.css.join("\0");
+    let bundled = bundledSets.get(setKey);
+    if (bundled === undefined) {
+      bundled = bundler.page(rendered.css);
+      bundledSets.set(setKey, bundled);
+    }
+    const { base, page } = await bundled;
     const used = [base, page].filter((b): b is CssBundle => b !== undefined && b.css !== "");
     for (const b of used) bundles.set(b.path, b);
     if (used.length === 0) return rendered.html;
@@ -730,6 +738,8 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     const pending = (async () => {
       const cached = cachedRenders.get(page.url);
       if (cached !== undefined) {
+        // The memo above keeps the page's html from here on; the stored copy would only double the heap while outputs run.
+        cachedRenders.delete(page.url);
         cachedPages += 1;
         reportRendered(cached, page);
         return withCss({
