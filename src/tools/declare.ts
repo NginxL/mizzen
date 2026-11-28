@@ -17,6 +17,8 @@ export interface ToolDeclaration {
   readonly network: boolean;
   /** The byte budget of the minified module graph. */
   readonly maxBytes: number;
+  /** Packages the purity check skips, each with the reason it is safe, by package name in code-point order. */
+  readonly allowImpure: Readonly<Record<string, string>>;
 }
 
 /** What reading the `tool:` key of one page found. */
@@ -26,7 +28,7 @@ export interface ToolDeclarationResult {
   readonly diagnostics: readonly Diagnostic[];
 }
 
-const KEYS = new Set(["module", "data", "network", "maxBytes"]);
+const KEYS = new Set(["module", "data", "network", "maxBytes", "allowImpure"]);
 
 /** A source-relative path from front matter: trimmed, no leading `/`, `/` separators; `undefined` when empty or not a string. */
 function pathOf(value: unknown): string | undefined {
@@ -64,7 +66,7 @@ export async function readToolDeclaration(page: Page, source: string): Promise<T
   };
 
   for (const key of Object.keys(value).sort()) {
-    if (!KEYS.has(key)) invalid(`The page tool has an unknown key "${key}".`, "Use `module`, `data`, `network`, and `maxBytes`.");
+    if (!KEYS.has(key)) invalid(`The page tool has an unknown key "${key}".`, "Use `module`, `data`, `network`, `maxBytes`, and `allowImpure`.");
   }
 
   const modulePath = pathOf(value.module);
@@ -88,6 +90,17 @@ export async function readToolDeclaration(page: Page, source: string): Promise<T
   const maxBytes = value.maxBytes;
   if (maxBytes !== undefined && !(typeof maxBytes === "number" && Number.isSafeInteger(maxBytes) && maxBytes > 0)) {
     invalid("The page tool's `maxBytes` must be a positive whole number of bytes.", "Write `maxBytes: 131072`, or leave it out.");
+  }
+  const allowImpure: Record<string, string> = {};
+  if (value.allowImpure !== undefined) {
+    if (!isMapping(value.allowImpure)) invalid("The page tool's `allowImpure` must map a package name to a reason.", 'Write `allowImpure: { some-package: "Only used by a helper run never reaches" }`.');
+    else {
+      for (const key of Object.keys(value.allowImpure).sort()) {
+        const reason = value.allowImpure[key];
+        if (typeof reason !== "string" || reason.trim() === "") invalid(`The reason for allowing package "${key}" must be a non-empty sentence.`, "Say why the package's use of the DOM or `fetch` is not reachable from `run`.");
+        else allowImpure[key] = reason.trim();
+      }
+    }
   }
   if (diagnostics.length > 0) return { diagnostics };
 
@@ -119,6 +132,7 @@ export async function readToolDeclaration(page: Page, source: string): Promise<T
       data: dataRel,
       network: value.network === true,
       maxBytes: typeof maxBytes === "number" ? maxBytes : DEFAULT_MODULE_BYTES,
+      allowImpure,
     },
     diagnostics,
   };

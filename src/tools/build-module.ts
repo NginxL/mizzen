@@ -23,6 +23,14 @@ export interface BuildToolModuleOptions {
   readonly pos?: SourcePos;
 }
 
+/** One source file of a tool's graph. */
+export interface ToolSource {
+  /** Absolute path of the file. */
+  readonly file: string;
+  /** The package the file belongs to; absent for a file of the site source. */
+  readonly packageName?: string;
+}
+
 /** A built tool module: the emitted files and where the entry is served. */
 export interface BuiltToolModule {
   /** The tool's folder name under {@link TOOL_DIR}. */
@@ -36,7 +44,7 @@ export interface BuiltToolModule {
   /** The size in bytes of every emitted module of the graph, so the budget can be measured. */
   readonly bytes: number;
   /** The absolute source files that went into the graph, in path order. */
-  readonly sources: readonly string[];
+  readonly sources: readonly ToolSource[];
   /** A hash of the emitted graph, which changes when any emitted byte changes. */
   readonly hash: string;
   readonly diagnostics: readonly Diagnostic[];
@@ -106,7 +114,7 @@ export async function buildToolModule(options: BuildToolModuleOptions): Promise<
   const folder = `${TOOL_DIR}/${name}`;
   const diagnostics: Diagnostic[] = [];
   const files = new Map<string, string>();
-  const sources = new Set<string>();
+  const sources = new Map<string, string | undefined>();
   const done = new Map<string, string | undefined>();
   const active = new Set<string>();
   let bytes = 0;
@@ -140,7 +148,7 @@ export async function buildToolModule(options: BuildToolModuleOptions): Promise<
     } catch {
       return fail("tool.import-missing", `Cannot read "${shown(file)}".`, "Check that the file exists.");
     }
-    sources.add(file);
+    sources.set(file, origin.packageName);
     if (ext === ".json") {
       const text = raw.replace(/\r\n/g, "\n");
       const out = `${prefix}${stem(basename(file, ext))}.${hashOf(text)}.json`;
@@ -238,7 +246,7 @@ export async function buildToolModule(options: BuildToolModuleOptions): Promise<
     url: toolAssetUrl(base, entry),
     files: ok ? sorted : new Map(),
     bytes: ok ? bytes : 0,
-    sources: [...sources].sort(),
+    sources: [...sources].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([file, packageName]) => (packageName === undefined ? { file } : { file, packageName })),
     hash,
     diagnostics,
   };

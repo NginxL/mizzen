@@ -40,9 +40,9 @@ test("the object form resolves to a declaration with defaults", async () => {
   try {
     const result = await readToolDeclaration(page("guide.md", { module: "tool/tool.ts", data: ["tool/rules.json", "/tool/rules.json"] }), dir);
     assert.deepEqual(result.diagnostics, []);
-    assert.deepEqual(result.declaration, { module: "tool/tool.ts", data: ["tool/rules.json"], network: false, maxBytes: DEFAULT_MODULE_BYTES });
+    assert.deepEqual(result.declaration, { module: "tool/tool.ts", data: ["tool/rules.json"], network: false, maxBytes: DEFAULT_MODULE_BYTES, allowImpure: {} });
     const full = await readToolDeclaration(page("guide.md", { module: "tool/tool.ts", network: true, maxBytes: 1000 }), dir);
-    assert.deepEqual(full.declaration, { module: "tool/tool.ts", data: [], network: true, maxBytes: 1000 });
+    assert.deepEqual(full.declaration, { module: "tool/tool.ts", data: [], network: true, maxBytes: 1000, allowImpure: {} });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -106,6 +106,8 @@ test("malformed objects are tool.invalid", async () => {
       { module: "tool/tool.ts", network: "yes" },
       { module: "tool/tool.ts", maxBytes: 0 },
       { module: "tool/tool.ts", maxBytes: 1.5 },
+      { module: "tool/tool.ts", allowImpure: ["a"] },
+      { module: "tool/tool.ts", allowImpure: { lib: "" } },
     ];
     for (const value of cases) {
       const result = await readToolDeclaration(page("guide.md", value), dir);
