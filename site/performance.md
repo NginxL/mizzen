@@ -37,6 +37,37 @@ The budgets are what the `data benchmark` CI job enforces; the measurements are 
 
 <!-- bench:end -->
 
+## Latest scheduled run
+
+The nightly `data benchmark` job of [2026-11-28](https://github.com/velella-sh/mizzen/actions/runs/46136195916), success, on AMD EPYC 7763 64-Core Processor, Node 24.22.3, Lateen (version not recorded), commit `fbdd311`. These are CI numbers: they move with the runner, which is why the budget gates CPU time once a run records it and shows wall time as information.
+
+| Records | Case | Wall time | CPU time | Budget | Peak memory | Budget |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | cold build, no cache | 11.4 s | – | 13.0 s wall | 469 MB | 650 MB |
+| 1,000 | nothing changed | 1.0 s | – | 2.0 s wall | 164 MB | 420 MB |
+| 1,000 | one record edited | 12.2 s | – | 16.0 s wall | 451 MB | 900 MB |
+| 10,000 | cold build, no cache | 134.9 s | – | 140.0 s wall | 4,060 MB | 8,000 MB |
+| 10,000 | nothing changed | 8.0 s | – | 10.0 s wall | 284 MB | 800 MB |
+| 10,000 | one record edited | 142.5 s | – | 165.0 s wall | 4,224 MB | 8,000 MB |
+
+## Scheduled runs
+
+The ten-thousand-record cold build of each recorded night, newest first.
+
+| Run | Result | Runner | Lateen | Wall time | CPU time |
+| --- | --- | --- | --- | ---: | ---: |
+| [2026-11-28](https://github.com/velella-sh/mizzen/actions/runs/46136195916) | success | AMD EPYC 7763 64-Core Processor | – | 134.9 s | – |
+| [2026-11-27](https://github.com/velella-sh/mizzen/actions/runs/45987028543) | success | AMD EPYC 7763 64-Core Processor | – | 134.9 s | – |
+| [2026-11-26](https://github.com/velella-sh/mizzen/actions/runs/45807935680) | failure | AMD EPYC 7763 64-Core Processor | – | 143.2 s | – |
+| [2026-11-25](https://github.com/velella-sh/mizzen/actions/runs/45604885797) | success | INTEL(R) XEON(R) PLATINUM 8573C | – | 113.7 s | – |
+| [2026-11-24](https://github.com/velella-sh/mizzen/actions/runs/45395966624) | success | AMD EPYC 7763 64-Core Processor | – | 135.6 s | – |
+| [2026-11-23](https://github.com/velella-sh/mizzen/actions/runs/45160543230) | success | AMD EPYC 7763 64-Core Processor | – | 130.8 s | – |
+| [2026-11-22](https://github.com/velella-sh/mizzen/actions/runs/45010009963) | success | Intel(R) Xeon(R) 6973P-C | – | 115.2 s | – |
+| [2026-11-21](https://github.com/velella-sh/mizzen/actions/runs/44892065097) | success | AMD EPYC 9V74 80-Core Processor | – | 109.6 s | – |
+| [2026-11-20](https://github.com/velella-sh/mizzen/actions/runs/44717219096) | success | AMD EPYC 9V45 96-Core Processor | – | 77.8 s | – |
+| [2026-11-19](https://github.com/velella-sh/mizzen/actions/runs/44506427880) | success | INTEL(R) XEON(R) PLATINUM 8573C | – | 124.9 s | – |
+| [2026-11-18](https://github.com/velella-sh/mizzen/actions/runs/44284957453) | success | AMD EPYC 7763 64-Core Processor | – | 131.4 s | – |
+
 ## What one changed record rebuilds
 
 Editing a field of one record renders that record's page again and reuses every other page's render. The pages that

@@ -4,10 +4,13 @@
 // printed as JSON. The script never fails on a time or a size: bench/budget.json and `--check` are the gate.
 //
 // With `--check bench/budget.json` it prints each measurement next to its budget (and into the CI job summary) and exits 1
-// when one is over: that is the gate. Without it, nothing is asserted.
+// when one is over: that is the gate. Without it, nothing is asserted. Time is gated as the build process's CPU time (user
+// plus system), which a busy shared runner does not move; wall time stays in the report and the table as information.
 //
 // Usage: node scripts/bench-data.ts [--records 1000,10000] [--runs 3] [--theme ../lateen] [--check bench/budget.json]
 //        [--report saved.json]   with --report, check that saved report instead of measuring again (the gate test does this)
+//        [--profile dir]         instead of the gate: profile the cold build and the one-record build at the first --records
+//                                count, write one V8 CPU profile each into dir, and print the time per output (src/outputs/*.ts)
 import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
@@ -22,8 +25,18 @@ export type CaseName = (typeof CASES)[number];
 export interface Measurement {
   readonly records: number;
   readonly case: CaseName;
-  /** Median wall time of the runs, in milliseconds. */
+  /** Median wall time of the runs, in milliseconds. Information once a budget gates CPU time. */
   readonly ms: number;
+  /**
+   * Median CPU time (user plus system) of the build process, in milliseconds. It is what the gate compares, because a
+   * shared runner's wall time moves with its neighbours and CPU time does not. Absent from reports saved before it was
+   * recorded, which are still gated on `ms`.
+   */
+  readonly cpuMs?: number | undefined;
+  /** Median user CPU time of the build process, in milliseconds. */
+  readonly userMs?: number | undefined;
+  /** Median system CPU time of the build process, in milliseconds. */
+  readonly systemMs?: number | undefined;
   /** Median peak resident memory of the build process, in megabytes. */
   readonly peakMb: number;
   readonly renderedPages: number;
@@ -43,8 +56,20 @@ export interface BenchReport {
   readonly arch: string;
   /** The CPU model the benchmark ran on, so a published table says which machine its numbers belong to. */
   readonly cpu?: string;
+  /** The version of the theme the benchmark rendered with, so a published number names its theme. */
+  readonly theme?: string;
   readonly runs: number;
   readonly measurements: readonly Measurement[];
+}
+
+/** `{ theme }` from the theme's package.json, or nothing when it has no readable version. */
+function themeVersion(themeRoot: string): { theme?: string } {
+  try {
+    const version = (JSON.parse(readFileSync(join(themeRoot, "package.json"), "utf8")) as { version?: unknown }).version;
+    return typeof version === "string" ? { theme: version } : {};
+  } catch {
+    return {};
+  }
 }
 
 export const median = (values: readonly number[]): number => {
@@ -54,28 +79,39 @@ export const median = (values: readonly number[]): number => {
 };
 
 export interface BudgetFile {
-  readonly budgets: Readonly<Record<string, Readonly<Record<string, { readonly ms: number; readonly peakMb: number; readonly indexKb?: number }>>>>;
+  readonly budgets: Readonly<
+    Record<string, Readonly<Record<string, { readonly ms: number; readonly cpuMs?: number; readonly peakMb: number; readonly indexKb?: number }>>>
+  >;
 }
 
 export interface BudgetRow {
   readonly records: number;
   readonly case: string;
-  readonly metric: "ms" | "peakMb" | "indexKb";
+  readonly metric: "ms" | "cpuMs" | "peakMb" | "indexKb";
   readonly measured: number;
   readonly budget: number;
   readonly ok: boolean;
+  /** Wall time next to a CPU budget: shown, never failing. */
+  readonly info?: true;
 }
 
-/** Each measurement next to its budget. A measurement with no budget is not a row: the budget file decides what is gated. */
+/**
+ * Each measurement next to its budget. A measurement with no budget is not a row: the budget file decides what is gated.
+ * When the budget has a CPU limit, CPU time is what is gated and wall time is an information row that never fails. A
+ * report saved before CPU time was recorded has no CPU row to gate, so it is read and its memory is still gated.
+ */
 export function checkBudget(report: BenchReport, file: BudgetFile): BudgetRow[] {
   const rows: BudgetRow[] = [];
   for (const m of report.measurements) {
     const budget = file.budgets[String(m.records)]?.[m.case];
     if (budget === undefined) continue;
-    for (const metric of ["ms", "peakMb", "indexKb"] as const) {
+    const cpuGated = budget.cpuMs !== undefined;
+    for (const metric of ["ms", "cpuMs", "peakMb", "indexKb"] as const) {
       const limit = budget[metric];
-      if (limit === undefined) continue;
-      rows.push({ records: m.records, case: m.case, metric, measured: m[metric], budget: limit, ok: m[metric] <= limit });
+      const measured = m[metric];
+      if (limit === undefined || measured === undefined) continue;
+      const info = metric === "ms" && cpuGated;
+      rows.push({ records: m.records, case: m.case, metric, measured, budget: limit, ok: info || measured <= limit, ...(info ? { info: true as const } : {}) });
     }
   }
   return rows;
@@ -84,11 +120,22 @@ export function checkBudget(report: BenchReport, file: BudgetFile): BudgetRow[] 
 /** The rows as a Markdown table, for the CI job summary. */
 export function budgetTable(rows: readonly BudgetRow[]): string {
   const lines = ["| Records | Case | Metric | Measured | Budget | |", "| ---: | --- | --- | ---: | ---: | --- |"];
-  for (const r of rows) lines.push(`| ${r.records} | ${r.case} | ${r.metric === "ms" ? "ms" : r.metric === "peakMb" ? "MB" : "KB"} | ${r.measured} | ${r.budget} | ${r.ok ? "ok" : "**over budget**"} |`);
+  for (const r of rows) lines.push(`| ${r.records} | ${r.case} | ${r.metric === "ms" ? "ms" : r.metric === "cpuMs" ? "cpu ms" : r.metric === "peakMb" ? "MB" : "KB"} | ${r.measured} | ${r.budget} | ${r.info === true ? "info" : r.ok ? "ok" : "**over budget**"} |`);
   return `${lines.join("\n")}\n`;
 }
 
 const SELF = fileURLToPath(import.meta.url);
+
+/** Peak memory and CPU time of this process so far, which is the whole child: it starts, builds once, and reports. */
+function resources(): { peakMb: number; cpuMs: number; userMs: number; systemMs: number } {
+  const usage = process.cpuUsage();
+  return {
+    peakMb: process.resourceUsage().maxRSS / 1024,
+    cpuMs: (usage.user + usage.system) / 1000,
+    userMs: usage.user / 1000,
+    systemMs: usage.system / 1000,
+  };
+}
 
 /** The `search` case: the site model and the search output alone, so indexing time and index size are not mixed with rendering. */
 async function searchChild(args: Map<string, string>): Promise<void> {
@@ -103,8 +150,7 @@ async function searchChild(args: Map<string, string>): Promise<void> {
   });
   const ms = performance.now() - start;
   const indexKb = Math.round(files.reduce((total, file) => total + Buffer.byteLength(file.contents), 0) / 1024);
-  const peakMb = process.resourceUsage().maxRSS / 1024;
-  console.log(JSON.stringify({ ms, peakMb, renderedPages: 0, cachedPages: 0, indexKb }));
+  console.log(JSON.stringify({ ms, ...resources(), renderedPages: 0, cachedPages: 0, indexKb }));
 }
 
 /** The child process: one build, reported as one JSON line. */
@@ -122,11 +168,10 @@ async function child(args: Map<string, string>): Promise<void> {
     ...(cache ? { cacheDir: args.get("cache-dir") as string } : {}),
   });
   const ms = performance.now() - start;
-  const peakMb = process.resourceUsage().maxRSS / 1024;
   console.log(
     JSON.stringify({
       ms,
-      peakMb,
+      ...resources(),
       renderedPages: result.renderedPages,
       cachedPages: result.cachedPages,
       indexKb: 0,
@@ -137,6 +182,9 @@ async function child(args: Map<string, string>): Promise<void> {
 
 interface Run {
   readonly ms: number;
+  readonly cpuMs: number;
+  readonly userMs: number;
+  readonly systemMs: number;
   readonly peakMb: number;
   readonly renderedPages: number;
   readonly cachedPages: number;
@@ -144,10 +192,24 @@ interface Run {
   readonly timings?: BuildTimings | undefined;
 }
 
-function runChild(opts: { root: string; out: string; cacheDir: string; cache: boolean; theme: string; search?: boolean }): Run {
+function runChild(opts: {
+  root: string;
+  out: string;
+  cacheDir: string;
+  cache: boolean;
+  theme: string;
+  search?: boolean;
+  /** Write a V8 CPU profile of this child to `<dir>/<name>.cpuprofile`. */
+  profile?: { readonly dir: string; readonly name: string };
+}): Run {
   const result = spawnSync(
     process.execPath,
-    ["--no-warnings", SELF, "--child", "--root", opts.root, "--out", opts.out, "--cache-dir", opts.cacheDir, "--cache", String(opts.cache), "--theme", opts.theme, ...(opts.search === true ? ["--search"] : [])],
+    [
+      "--no-warnings",
+      ...(opts.profile === undefined ? [] : ["--cpu-prof", "--cpu-prof-dir", opts.profile.dir, "--cpu-prof-name", `${opts.profile.name}.cpuprofile`]),
+      SELF,
+      "--child", "--root", opts.root, "--out", opts.out, "--cache-dir", opts.cacheDir, "--cache", String(opts.cache), "--theme", opts.theme, ...(opts.search === true ? ["--search"] : []),
+    ],
     { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
   if (result.status !== 0) throw new Error(`bench child failed (${result.status}): ${result.stderr}`);
@@ -162,6 +224,89 @@ export function editOneRecord(root: string, records: number, run: number): void 
   const needle = `"summary": "Release ${mid} `;
   if (!text.includes(needle)) throw new Error(`bench: release ${mid} not found in ${file}`);
   writeFileSync(file, text.replace(needle, `${needle}(edit ${run}) `));
+}
+
+interface CpuProfileNode {
+  readonly id: number;
+  readonly callFrame: { readonly url: string };
+  readonly children?: readonly number[];
+}
+interface CpuProfile {
+  readonly nodes: readonly CpuProfileNode[];
+  readonly samples: readonly number[];
+  readonly timeDeltas: readonly number[];
+}
+
+/**
+ * Milliseconds of CPU time per output, from a V8 CPU profile: each sample belongs to the nearest `src/outputs/<name>.ts`
+ * frame on its stack (the output itself and everything it calls), and samples with none are left out. Sorted by time
+ * descending, then name, so the summary is stable.
+ */
+export function outputTimes(profile: CpuProfile): Map<string, number> {
+  const parent = new Map<number, number>();
+  const output = new Map<number, string | undefined>();
+  for (const node of profile.nodes) {
+    for (const child of node.children ?? []) parent.set(child, node.id);
+    output.set(node.id, /\/src\/outputs\/([^/]+)\.ts$/.exec(node.callFrame.url)?.[1]);
+  }
+  const owner = new Map<number, string | undefined>();
+  const ownerOf = (id: number): string | undefined => {
+    if (owner.has(id)) return owner.get(id);
+    const own = output.get(id);
+    const found = own ?? (parent.has(id) ? ownerOf(parent.get(id) as number) : undefined);
+    owner.set(id, found);
+    return found;
+  };
+  const totals = new Map<string, number>();
+  profile.samples.forEach((id, i) => {
+    const name = ownerOf(id);
+    if (name === undefined) return;
+    totals.set(name, (totals.get(name) ?? 0) + (profile.timeDeltas[i] as number) / 1000);
+  });
+  return new Map([...totals].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)));
+}
+
+export interface ProfileSummary {
+  readonly records: number;
+  readonly node: string;
+  readonly cpu: string;
+  readonly cold: { readonly ms: number; readonly timings?: BuildTimings | undefined };
+  readonly oneRecord: { readonly ms: number; readonly renderedPages: number; readonly timings?: BuildTimings | undefined };
+  /** CPU time per output in the two builds, most expensive on the one-record build first. */
+  readonly outputs: readonly { readonly output: string; readonly coldMs: number; readonly oneRecordMs: number }[];
+}
+
+/** Profiles the cold build and the one-record build at one record count; the profiles are written into `dir`. */
+export function profile(options: { records: number; theme: string; dir: string }): ProfileSummary {
+  const parent = mkdtempSync(join(tmpdir(), "mizzen-bench-profile-"));
+  try {
+    const root = join(parent, "site");
+    write(root, options.records);
+    const base = { root, out: join(parent, "out"), cacheDir: join(parent, "cache"), theme: options.theme };
+    mkdirSync(options.dir, { recursive: true });
+    const cold = runChild({ ...base, cache: false, profile: { dir: options.dir, name: `cold-${options.records}` } });
+    runChild({ ...base, cache: true }); // fills the cache; not profiled
+    editOneRecord(root, options.records, 1);
+    const one = runChild({ ...base, cache: true, profile: { dir: options.dir, name: `one-record-${options.records}` } });
+    const read = (name: string): Map<string, number> =>
+      outputTimes(JSON.parse(readFileSync(join(options.dir, `${name}-${options.records}.cpuprofile`), "utf8")) as CpuProfile);
+    const coldTimes = read("cold");
+    const oneTimes = read("one-record");
+    const names = [...new Set([...coldTimes.keys(), ...oneTimes.keys()])];
+    const outputs = names
+      .map((output) => ({ output, coldMs: Math.round(coldTimes.get(output) ?? 0), oneRecordMs: Math.round(oneTimes.get(output) ?? 0) }))
+      .sort((a, b) => b.oneRecordMs - a.oneRecordMs || (a.output < b.output ? -1 : 1));
+    return {
+      records: options.records,
+      node: process.version,
+      cpu: cpus()[0]?.model ?? "unknown",
+      cold: { ms: Math.round(cold.ms), ...(cold.timings === undefined ? {} : { timings: cold.timings }) },
+      oneRecord: { ms: Math.round(one.ms), renderedPages: one.renderedPages, ...(one.timings === undefined ? {} : { timings: one.timings }) },
+      outputs,
+    };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
 }
 
 export function bench(options: { records: readonly number[]; runs: number; theme: string }): BenchReport {
@@ -181,6 +326,9 @@ export function bench(options: { records: readonly number[]; runs: number; theme
           records,
           case: name,
           ms: Math.round(median(runs.map((r) => r.ms))),
+          cpuMs: Math.round(median(runs.map((r) => r.cpuMs))),
+          userMs: Math.round(median(runs.map((r) => r.userMs))),
+          systemMs: Math.round(median(runs.map((r) => r.systemMs))),
           peakMb: Math.round(median(runs.map((r) => r.peakMb))),
           renderedPages: median(runs.map((r) => r.renderedPages)),
           cachedPages: median(runs.map((r) => r.cachedPages)),
@@ -213,7 +361,7 @@ export function bench(options: { records: readonly number[]; runs: number; theme
   } finally {
     rmSync(parent, { recursive: true, force: true });
   }
-  return { node: process.version, platform: process.platform, arch: process.arch, cpu: cpus()[0]?.model ?? "unknown", runs: options.runs, measurements };
+  return { node: process.version, platform: process.platform, arch: process.arch, cpu: cpus()[0]?.model ?? "unknown", ...themeVersion(options.theme), runs: options.runs, measurements };
 }
 
 if (process.argv[1] && fileURLToPath(new URL(`file://${process.argv[1]}`)) === SELF) {
@@ -230,6 +378,13 @@ if (process.argv[1] && fileURLToPath(new URL(`file://${process.argv[1]}`)) === S
     const runs = Number(named.get("runs") ?? "3");
     const theme = fileURLToPath(new URL(named.get("theme") ?? "../../lateen", import.meta.url));
     mkdirSync(tmpdir(), { recursive: true });
+    const profileDir = named.get("profile");
+    if (profileDir !== undefined) {
+      const summary = profile({ records: records[0] as number, theme, dir: profileDir });
+      writeFileSync(join(profileDir, `profile-${summary.records}.json`), `${JSON.stringify(summary, null, 2)}\n`);
+      console.log(JSON.stringify(summary, null, 2));
+      process.exit(0);
+    }
     const saved = named.get("report");
     const report = saved === undefined ? bench({ records, runs, theme }) : (JSON.parse(readFileSync(saved, "utf8")) as BenchReport);
     console.log(JSON.stringify(report, null, 2));

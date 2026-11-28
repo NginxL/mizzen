@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CASES, median } from "../scripts/bench-data.ts";
+import type { BenchReport, BudgetFile, CaseName, Measurement } from "../scripts/bench-data.ts";
 
 const script = fileURLToPath(new URL("../scripts/bench-data.ts", import.meta.url));
 
@@ -25,11 +26,12 @@ test("the benchmark prints one measurement per record count and case, as JSON", 
     report.measurements.map((m: { records: number; case: string }) => [m.records, m.case]),
     [30, 60].flatMap((records) => CASES.map((name) => [records, name])),
   );
-  const fields = ["cachedPages", "case", "indexKb", "ms", "peakMb", "records", "renderedPages"];
+  const fields = ["cachedPages", "case", "cpuMs", "indexKb", "ms", "peakMb", "records", "renderedPages", "systemMs", "userMs"];
   for (const m of report.measurements) {
     const ran = m.case === "cold" || m.case === "one-record";
     assert.deepEqual(Object.keys(m).sort(), ran ? [...fields, "timings"].sort() : fields);
     assert.ok(m.ms > 0 && m.peakMb > 0);
+    assert.ok(m.cpuMs > 0 && Math.abs(m.cpuMs - (m.userMs + m.systemMs)) <= 1, `${m.case} CPU time is user plus system`);
     if (!ran) continue;
     assert.deepEqual(Object.keys(m.timings).sort(), ["dataMs", "outputsMs", "renderMs", "writeMs"]);
     for (const ms of Object.values(m.timings)) assert.ok(Number.isFinite(ms) && (ms as number) >= 0, `${m.case} stage time`);
@@ -93,4 +95,68 @@ test("the committed budget file covers every case of 1,000 and 10,000 records", 
       assert.ok(file.budgets[records][name].ms > 0 && file.budgets[records][name].peakMb > 0, `${records}/${name}`);
     }
   }
+});
+
+const slow = (report: BenchReport, factor: number): BenchReport => ({
+  ...report,
+  measurements: report.measurements.map((m) => ({ ...m, cpuMs: m.cpuMs === undefined ? undefined : Math.round(m.cpuMs * factor) })),
+});
+
+test("with a CPU budget the CPU time is gated and the wall time is information only", async () => {
+  const { checkBudget, budgetTable } = await import("../scripts/bench-data.ts");
+  const budgets = { budgets: { "10": { cold: { ms: 90, cpuMs: 100, peakMb: 60 } } } };
+  const report = (ms: number, cpuMs: number | undefined): BenchReport => ({
+    node: "v0",
+    platform: "x",
+    arch: "y",
+    runs: 1,
+    measurements: [{ records: 10, case: "cold", ms, cpuMs, peakMb: 50, renderedPages: 1, cachedPages: 0, indexKb: 0 }],
+  });
+  // A slow runner: wall time far over its number, CPU time under. It passes, and the wall row says it is information.
+  const noisy = checkBudget(report(500, 80), budgets);
+  assert.ok(noisy.every((r) => r.ok));
+  assert.deepEqual(noisy.find((r) => r.metric === "ms")?.info, true);
+  assert.match(budgetTable(noisy), /\| info \|/);
+  // CPU time over its budget fails, whatever the wall time.
+  const over = checkBudget(report(10, 101), budgets);
+  assert.deepEqual(over.filter((r) => !r.ok).map((r) => r.metric), ["cpuMs"]);
+  // A report from before CPU time was recorded is read, its memory is gated, and no wall number fails it.
+  const old = checkBudget(report(500, undefined), budgets);
+  assert.deepEqual(old.map((r) => [r.metric, r.ok]), [["ms", true], ["peakMb", true]]);
+});
+
+test("the last ten scheduled reports pass the committed budgets, and a 30% CPU slowdown over a budget fails", async () => {
+  const { checkBudget } = await import("../scripts/bench-data.ts");
+  const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
+  const budgets = read("../bench/budget.json") as BudgetFile;
+  const history = read("../bench/history/data-benchmark.json") as { runs: { runId: number; measurements: Measurement[] }[] };
+  const scheduled = history.runs.filter((run) => run.measurements.every((m) => m.cpuMs === undefined)).slice(-10);
+  assert.equal(scheduled.length, 10);
+  for (const run of scheduled) {
+    const report: BenchReport = { node: "v0", platform: "x", arch: "y", runs: 3, measurements: run.measurements };
+    const failing = checkBudget(report, budgets).filter((r) => !r.ok);
+    assert.deepEqual(failing, [], `run ${run.runId} replays green`);
+  }
+  // A build that sits at its CPU budget passes; 30% more CPU time than the budget allows does not.
+  const atBudget: BenchReport = {
+    node: "v0",
+    platform: "x",
+    arch: "y",
+    runs: 3,
+    measurements: Object.entries(budgets.budgets).flatMap(([records, cases]) =>
+      Object.entries(cases).map(([name, budget]) => ({
+        records: Number(records),
+        case: name as CaseName,
+        ms: 1,
+        cpuMs: budget.cpuMs,
+        peakMb: 1,
+        renderedPages: 0,
+        cachedPages: 0,
+        indexKb: 0,
+      })),
+    ),
+  };
+  assert.deepEqual(checkBudget(atBudget, budgets).filter((r) => !r.ok), []);
+  const failing = checkBudget(slow(atBudget, 1.3), budgets).filter((r) => !r.ok);
+  assert.ok(failing.length > 0 && failing.every((r) => r.metric === "cpuMs"));
 });

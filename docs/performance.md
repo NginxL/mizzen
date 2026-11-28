@@ -105,6 +105,12 @@ changed, and the search index on its own. The table below is generated from that
 (`bench/last-run.json`) by `scripts/perf-doc.ts`, and a test fails when it is out of date. The same page is published
 as `site/performance.md`, which also lists what makes a build start over.
 
+The table below is one local machine's. The numbers from CI, the latest scheduled run per case with its budget, runner,
+theme version and a link to the run, and the history of the scheduled runs, are on the public page
+<https://velella.sh/mizzen/performance/>. That page is built from `bench/history/data-benchmark.json`, which the docs
+deploy extends from each scheduled run's `bench-data` artifact (`scripts/bench-history.ts`), so a CI number is quoted
+from there with its run and not from here.
+
 Record pages are cached under their own record's hash and the hashes of the records they reference, so editing one
 record renders one page. The dependency graph has a node for every record and collection, and the invalidation plan
 names the records that moved and the collections whose lists, feeds, and indexes they reach.

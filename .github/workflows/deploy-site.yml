@@ -5,6 +5,10 @@ name: deploy-site
 on:
   push:
     branches: [main]
+  # After each scheduled benchmark run, so the performance page shows that night's numbers.
+  workflow_run:
+    workflows: ["data benchmark"]
+    types: [completed]
   workflow_dispatch:
 
 permissions: {}
@@ -15,6 +19,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -22,6 +27,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     steps:
@@ -45,6 +51,14 @@ jobs:
           (cd lateen && npm install --no-audit --no-fund --no-save ../mizzen)
           # styles/generated.css is not committed; without this build the site has no sailcloth stylesheet.
           (cd lateen && npm run ui:build)
+      - name: Add the scheduled benchmark runs to the published history
+        # Data only: each scheduled run's own bench-data artifact, appended to bench/history, then the performance page is regenerated from it.
+        run: |
+          set -euo pipefail
+          node mizzen/scripts/bench-history.ts --repo "$GITHUB_REPOSITORY"
+          node mizzen/scripts/perf-doc.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Build the site
         run: node mizzen/bin/mizzen.ts build mizzen/site --out "$RUNNER_TEMP/site"
       - name: Check the site

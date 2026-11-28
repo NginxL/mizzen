@@ -9,18 +9,22 @@
     "1000": {
       "cold": {
         "ms": 13000,
+        "cpuMs": 26000,
         "peakMb": 650
       },
       "warm": {
         "ms": 2000,
+        "cpuMs": 4000,
         "peakMb": 420
       },
       "one-record": {
         "ms": 16000,
+        "cpuMs": 32000,
         "peakMb": 900
       },
       "search": {
         "ms": 1000,
+        "cpuMs": 2000,
         "peakMb": 400,
         "indexKb": 2000
       }
@@ -28,18 +32,22 @@
     "10000": {
       "cold": {
         "ms": 140000,
+        "cpuMs": 280000,
         "peakMb": 8000
       },
       "warm": {
         "ms": 10000,
+        "cpuMs": 20000,
         "peakMb": 800
       },
       "one-record": {
         "ms": 165000,
+        "cpuMs": 330000,
         "peakMb": 8000
       },
       "search": {
         "ms": 8000,
+        "cpuMs": 16000,
         "peakMb": 1000,
         "indexKb": 8000
       }

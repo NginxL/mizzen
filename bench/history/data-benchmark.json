@@ -1,0 +1,828 @@
+{
+  "note": "Scheduled `data benchmark` runs (workflow benchmark.yml), oldest first. Collected from each run's bench-data artifact: median of 3 runs per case, wall time in ms, peak memory in MB, stage timings in ms. The first run predates stage timings. CPU time was not recorded before 0.2.8; see the entries with cpuMs.",
+  "runs": [
+    {
+      "runId": 44284957453,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/44284957453",
+      "date": "2026-11-18",
+      "commit": "0c5d34f27fbcdf6a931d73a5dd9246259ce200d0",
+      "conclusion": "success",
+      "runner": "AMD EPYC 7763 64-Core Processor",
+      "node": "v24.22.2",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 11273,
+          "peakMb": 435,
+          "renderedPages": 1011
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 977,
+          "peakMb": 156,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 13894,
+          "peakMb": 456,
+          "renderedPages": 1
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 131399,
+          "peakMb": 4047,
+          "renderedPages": 10101
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 8139,
+          "peakMb": 304,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 145943,
+          "peakMb": 4195,
+          "renderedPages": 1
+        }
+      ]
+    },
+    {
+      "runId": 44506427880,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/44506427880",
+      "date": "2026-11-19",
+      "commit": "5f3c0de10173aa6a28bc6c8e9c3fa2a2a2988bb9",
+      "conclusion": "success",
+      "runner": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "node": "v24.22.2",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 10576,
+          "peakMb": 445,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 2342,
+            "renderMs": 4220,
+            "outputsMs": 2123,
+            "writeMs": 1883
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 733,
+          "peakMb": 159,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 10741,
+          "peakMb": 460,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 2777,
+            "renderMs": 25,
+            "outputsMs": 5437,
+            "writeMs": 2490
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 124889,
+          "peakMb": 4060,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 18096,
+            "renderMs": 45219,
+            "outputsMs": 41798,
+            "writeMs": 21553
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 6709,
+          "peakMb": 281,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 123094,
+          "peakMb": 4208,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 20795,
+            "renderMs": 77,
+            "outputsMs": 74216,
+            "writeMs": 28129
+          }
+        }
+      ]
+    },
+    {
+      "runId": 44717219096,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/44717219096",
+      "date": "2026-11-20",
+      "commit": "eb7fd7c9a16a26bee941eb60ca7f3380fc3b7e1b",
+      "conclusion": "success",
+      "runner": "AMD EPYC 9V45 96-Core Processor",
+      "node": "v24.22.2",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 6212,
+          "peakMb": 462,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 1909,
+            "renderMs": 992,
+            "outputsMs": 1575,
+            "writeMs": 1647
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 538,
+          "peakMb": 158,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 6442,
+          "peakMb": 449,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 2197,
+            "renderMs": 17,
+            "outputsMs": 2029,
+            "writeMs": 2237
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 77753,
+          "peakMb": 4109,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 13212,
+            "renderMs": 11080,
+            "outputsMs": 35676,
+            "writeMs": 19925
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 5155,
+          "peakMb": 279,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 82557,
+          "peakMb": 4253,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 15828,
+            "renderMs": 50,
+            "outputsMs": 38866,
+            "writeMs": 27103
+          }
+        }
+      ]
+    },
+    {
+      "runId": 44892065097,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/44892065097",
+      "date": "2026-11-21",
+      "commit": "4c451254cbf780d7c8873da9654b5f3e8ffbbd2b",
+      "conclusion": "success",
+      "runner": "AMD EPYC 9V74 80-Core Processor",
+      "node": "v24.22.3",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 8621,
+          "peakMb": 440,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 1897,
+            "renderMs": 3274,
+            "outputsMs": 1803,
+            "writeMs": 1635
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 648,
+          "peakMb": 159,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 9165,
+          "peakMb": 468,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 2278,
+            "renderMs": 20,
+            "outputsMs": 4489,
+            "writeMs": 2309
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 109639,
+          "peakMb": 4037,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 15760,
+            "renderMs": 36188,
+            "outputsMs": 36704,
+            "writeMs": 20150
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 6865,
+          "peakMb": 277,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 110880,
+          "peakMb": 4202,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 18054,
+            "renderMs": 58,
+            "outputsMs": 66117,
+            "writeMs": 26901
+          }
+        }
+      ]
+    },
+    {
+      "runId": 45010009963,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/45010009963",
+      "date": "2026-11-22",
+      "commit": "4c451254cbf780d7c8873da9654b5f3e8ffbbd2b",
+      "conclusion": "success",
+      "runner": "Intel(R) Xeon(R) 6973P-C",
+      "node": "v24.22.3",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 10133,
+          "peakMb": 437,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 2013,
+            "renderMs": 4000,
+            "outputsMs": 1855,
+            "writeMs": 2182
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 732,
+          "peakMb": 160,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 10206,
+          "peakMb": 479,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 2343,
+            "renderMs": 21,
+            "outputsMs": 5072,
+            "writeMs": 2836
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 115224,
+          "peakMb": 4062,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 14884,
+            "renderMs": 40483,
+            "outputsMs": 36652,
+            "writeMs": 23697
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 6605,
+          "peakMb": 282,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 116707,
+          "peakMb": 4203,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 17447,
+            "renderMs": 53,
+            "outputsMs": 68655,
+            "writeMs": 29785
+          }
+        }
+      ]
+    },
+    {
+      "runId": 45160543230,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/45160543230",
+      "date": "2026-11-23",
+      "commit": "b845a5cd81e242c140054e9804d459bf904b5af4",
+      "conclusion": "success",
+      "runner": "AMD EPYC 7763 64-Core Processor",
+      "node": "v24.22.3",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 11571,
+          "peakMb": 482,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 2495,
+            "renderMs": 4358,
+            "outputsMs": 2256,
+            "writeMs": 2393
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 962,
+          "peakMb": 161,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 11903,
+          "peakMb": 464,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 2993,
+            "renderMs": 27,
+            "outputsMs": 5932,
+            "writeMs": 2986
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 130841,
+          "peakMb": 4055,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 20205,
+            "renderMs": 46636,
+            "outputsMs": 41871,
+            "writeMs": 23075
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 8055,
+          "peakMb": 284,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 135640,
+          "peakMb": 4224,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 23171,
+            "renderMs": 70,
+            "outputsMs": 82107,
+            "writeMs": 30320
+          }
+        }
+      ]
+    },
+    {
+      "runId": 45395966624,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/45395966624",
+      "date": "2026-11-24",
+      "commit": "0d8633106602231f5f6989aa914baad97d42ae4c",
+      "conclusion": "success",
+      "runner": "AMD EPYC 7763 64-Core Processor",
+      "node": "v24.22.3",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 11625,
+          "peakMb": 467,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 2555,
+            "renderMs": 4423,
+            "outputsMs": 2314,
+            "writeMs": 2266
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 966,
+          "peakMb": 161,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 12163,
+          "peakMb": 450,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 3088,
+            "renderMs": 29,
+            "outputsMs": 5992,
+            "writeMs": 3054
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 135584,
+          "peakMb": 4050,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 20849,
+            "renderMs": 47974,
+            "outputsMs": 44361,
+            "writeMs": 22501
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 8118,
+          "peakMb": 303,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 135346,
+          "peakMb": 4232,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 23770,
+            "renderMs": 79,
+            "outputsMs": 81121,
+            "writeMs": 29902
+          }
+        }
+      ]
+    },
+    {
+      "runId": 45604885797,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/45604885797",
+      "date": "2026-11-25",
+      "commit": "7840684ee0b9c6ac4c3c5ce29670b4b1fa3a4e6f",
+      "conclusion": "success",
+      "runner": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "node": "v24.22.3",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 9547,
+          "peakMb": 487,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 2032,
+            "renderMs": 3932,
+            "outputsMs": 1816,
+            "writeMs": 1765
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 632,
+          "peakMb": 164,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 9765,
+          "peakMb": 463,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 2393,
+            "renderMs": 22,
+            "outputsMs": 5006,
+            "writeMs": 2293
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 113692,
+          "peakMb": 4092,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 15604,
+            "renderMs": 41470,
+            "outputsMs": 36475,
+            "writeMs": 20177
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 6235,
+          "peakMb": 309,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 110468,
+          "peakMb": 4232,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 17905,
+            "renderMs": 56,
+            "outputsMs": 65923,
+            "writeMs": 25993
+          }
+        }
+      ]
+    },
+    {
+      "runId": 45807935680,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/45807935680",
+      "date": "2026-11-26",
+      "commit": "fbdd3112e22aff05531f1dee7ba22289c356964f",
+      "conclusion": "failure",
+      "runner": "AMD EPYC 7763 64-Core Processor",
+      "node": "v24.22.3",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 11630,
+          "peakMb": 455,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 2512,
+            "renderMs": 4403,
+            "outputsMs": 2358,
+            "writeMs": 2207
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 985,
+          "peakMb": 163,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 13051,
+          "peakMb": 447,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 3223,
+            "renderMs": 30,
+            "outputsMs": 6504,
+            "writeMs": 3167
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 143179,
+          "peakMb": 4016,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 21746,
+            "renderMs": 49955,
+            "outputsMs": 48532,
+            "writeMs": 23132
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 8312,
+          "peakMb": 306,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 139935,
+          "peakMb": 4228,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 23898,
+            "renderMs": 74,
+            "outputsMs": 85451,
+            "writeMs": 30655
+          }
+        }
+      ]
+    },
+    {
+      "runId": 45987028543,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/45987028543",
+      "date": "2026-11-27",
+      "commit": "fbdd3112e22aff05531f1dee7ba22289c356964f",
+      "conclusion": "success",
+      "runner": "AMD EPYC 7763 64-Core Processor",
+      "node": "v24.22.3",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 11576,
+          "peakMb": 469,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 2531,
+            "renderMs": 4418,
+            "outputsMs": 2285,
+            "writeMs": 2342
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 950,
+          "peakMb": 162,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 12153,
+          "peakMb": 456,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 3076,
+            "renderMs": 28,
+            "outputsMs": 6024,
+            "writeMs": 3024
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 134907,
+          "peakMb": 4048,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 20524,
+            "renderMs": 46952,
+            "outputsMs": 45007,
+            "writeMs": 23198
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 8238,
+          "peakMb": 284,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 138967,
+          "peakMb": 4224,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 23691,
+            "renderMs": 72,
+            "outputsMs": 84377,
+            "writeMs": 30977
+          }
+        }
+      ]
+    },
+    {
+      "runId": 46136195916,
+      "url": "https://github.com/velella-sh/mizzen/actions/runs/46136195916",
+      "date": "2026-11-28",
+      "commit": "fbdd3112e22aff05531f1dee7ba22289c356964f",
+      "conclusion": "success",
+      "runner": "AMD EPYC 7763 64-Core Processor",
+      "node": "v24.22.3",
+      "measurements": [
+        {
+          "records": 1000,
+          "case": "cold",
+          "ms": 11394,
+          "peakMb": 469,
+          "renderedPages": 1011,
+          "timings": {
+            "dataMs": 2505,
+            "renderMs": 4416,
+            "outputsMs": 2306,
+            "writeMs": 2202
+          }
+        },
+        {
+          "records": 1000,
+          "case": "warm",
+          "ms": 969,
+          "peakMb": 164,
+          "renderedPages": 0
+        },
+        {
+          "records": 1000,
+          "case": "one-record",
+          "ms": 12154,
+          "peakMb": 451,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 3008,
+            "renderMs": 27,
+            "outputsMs": 6019,
+            "writeMs": 3085
+          }
+        },
+        {
+          "records": 10000,
+          "case": "cold",
+          "ms": 134949,
+          "peakMb": 4060,
+          "renderedPages": 10101,
+          "timings": {
+            "dataMs": 20882,
+            "renderMs": 46995,
+            "outputsMs": 43295,
+            "writeMs": 23194
+          }
+        },
+        {
+          "records": 10000,
+          "case": "warm",
+          "ms": 7996,
+          "peakMb": 284,
+          "renderedPages": 0
+        },
+        {
+          "records": 10000,
+          "case": "one-record",
+          "ms": 142521,
+          "peakMb": 4224,
+          "renderedPages": 1,
+          "timings": {
+            "dataMs": 23403,
+            "renderMs": 78,
+            "outputsMs": 87846,
+            "writeMs": 31190
+          }
+        }
+      ]
+    }
+  ]
+}
