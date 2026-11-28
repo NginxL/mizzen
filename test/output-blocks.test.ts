@@ -37,7 +37,7 @@ function page(url: string, file: string, blocks?: readonly Block[]): Page {
     title: file,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown: "",
     kind: "doc",

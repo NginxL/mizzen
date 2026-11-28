@@ -39,7 +39,7 @@ function page(url: string, source: SourcePos = installPos): Page {
     title: url,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown: "",
     kind: "doc",

@@ -48,7 +48,7 @@ function page(url: string, markdown: string, bodyLine = 1, kind: Page["kind"] = 
     title: url,
     lang: "en",
     dir: "ltr",
-    headings: [] as Heading[],
+    toc: { min: 2, max: 3 }, headings: [] as Heading[],
     html: "",
     markdown,
     kind,

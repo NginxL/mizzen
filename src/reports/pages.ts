@@ -30,6 +30,7 @@ export function buildReportPages(report: PreparedReport, config: SiteConfig, sou
     lang: config.lang,
     dir: directionFromLang(config.lang),
     headings: [],
+    toc: { min: 2, max: 3 },
     markdown, html, kind: "doc",
   });
 

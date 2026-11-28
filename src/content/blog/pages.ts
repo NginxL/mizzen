@@ -42,6 +42,7 @@ export function buildBlogPages(options: BlogPagesOptions): Page[] {
       lang: config.lang,
       dir: directionFromLang(config.lang),
       headings: [],
+      toc: { min: 2, max: 3 },
       html: "",
       markdown: "",
       kind: "doc",

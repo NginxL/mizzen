@@ -62,7 +62,7 @@ function page(url: string, markdown = "# Page\n", file = POS.file): Page {
     title: url,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown,
     kind: "doc",

@@ -95,6 +95,7 @@ test("moving a block to another page keeps its block id", () => {
     dir: "ltr" as const,
     headings: [],
     blocks: [block],
+    toc: { min: 2 as const, max: 3 as const },
     html: "",
     markdown: "",
     kind: "doc" as const,

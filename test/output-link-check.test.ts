@@ -49,7 +49,7 @@ function page(
     title: url,
     lang: "en",
     dir: "ltr",
-    headings: headings.map(
+    toc: { min: 2, max: 3 }, headings: headings.map(
       (id): Heading => ({ depth: 2, id, text: id, pos: sourcePos(source) }),
     ),
     html: "",

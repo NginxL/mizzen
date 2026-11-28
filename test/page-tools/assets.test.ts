@@ -39,7 +39,7 @@ function page(file: string, tool: string): Page {
     title: file,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown: "",
     kind: "doc",

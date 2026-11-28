@@ -657,6 +657,7 @@ export async function buildRecordPages(options: RecordPagesOptions): Promise<Rec
         title,
         lang: pageLangCode,
         dir,
+        toc: { min: 2, max: 3 },
         headings: headingsOf(tree, rendered.headings, prefixed(source.path, filePrefix)),
         html: rendered.html,
         markdown,

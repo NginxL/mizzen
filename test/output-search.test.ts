@@ -47,7 +47,7 @@ function page(url: string, options: { title?: string; lang?: string; html?: stri
     title,
     lang: options.lang ?? "en",
     dir: options.lang === "fa" ? "rtl" : "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: options.html ?? `<h1>${title}</h1><p>Reports when a rule is missing.</p>`,
     markdown: "",
     kind: "doc",

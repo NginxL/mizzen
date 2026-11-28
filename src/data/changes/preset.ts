@@ -65,6 +65,7 @@ function pageOf(config: SiteConfig, url: string, title: string, list: Readonly<R
     lang: config.lang,
     dir: directionFromLang(config.lang),
     headings: [],
+    toc: { min: 2, max: 3 },
     html: "",
     markdown: "",
     kind: "doc",
