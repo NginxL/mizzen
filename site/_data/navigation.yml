@@ -37,6 +37,14 @@ main:
         url: /change-propagation/
       - title: Compare two builds
         url: /site-diff/
+      - title: Tool island
+        url: /tool-island/
+      - title: Table of contents control
+        url: /toc/
+      - title: Social images from a theme
+        url: /social-images/
+      - title: Theme contract versions
+        url: /theme-contract/
       - title: Performance at scale
         url: /performance/
       - title: Lateen 0.2.5
