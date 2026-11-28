@@ -87,7 +87,7 @@ test("the release tests, checksums, and publishes one tarball", () => {
   assert.match(smoke.run!, /--lateen-tarball "\$RUNNER_TEMP"\/theme/);
   const compat = verify.steps!.find((step) => step.run?.includes("release-compat.ts"))!;
   assert.match(compat.run!, /--candidate "\$RUNNER_TEMP"\/dist/);
-  const install = verify.steps!.find((step) => /install-packed\.ts .*velella-mizzen-\*\.tgz/.test(step.run ?? ""))!;
+  const install = verify.steps!.find((step) => /install-packed\.sh .*velella-mizzen-\*\.tgz/.test(step.run ?? ""))!;
   assert.ok(install, "verify installs the tarball it will publish");
   const gate = verify.steps!.find((step) => /acceptance\.ts/.test(step.run ?? ""))!;
   assert.match(gate.run!, /--release --candidate "\$GITHUB_SHA" --digest "\$digest" --tarball "\$tarball"/);
@@ -95,7 +95,7 @@ test("the release tests, checksums, and publishes one tarball", () => {
   assert.deepEqual(published.needs, ["verify", "publish"]);
   const publishedRuns = published.steps!.map((step) => step.run ?? "").join("\n");
   assert.match(publishedRuns, /npm pack --ignore-scripts "@velella\/mizzen@\$VERSION"/);
-  assert.match(publishedRuns, /"\$DIGEST" "\$tarball" \| sha256sum -c -\nnode scripts\/install-packed\.ts/);
+  assert.match(publishedRuns, /"\$DIGEST" "\$tarball" \| sha256sum -c -\nbash scripts\/install-packed\.sh/);
   assert.match(publishedRuns, /acceptance\.ts/);
   assert.ok(release.jobs.publish!.steps!.some((step) => /sha256sum -c SHA256SUMS/.test(step.run ?? "")));
 });

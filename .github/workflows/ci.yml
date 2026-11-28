@@ -60,7 +60,7 @@ jobs:
           set -euo pipefail
           (cd mizzen && npm ci --no-audit --no-fund && npm run build)
           (cd lateen && npm ci --no-audit --no-fund)
-          bash mizzen/scripts/link-candidate.sh mizzen lateen
+          node mizzen/scripts/link-candidate.ts mizzen lateen
       - name: Test
         run: node --test --test-concurrency=4 --test-shard=${{ matrix.shard }}/2 "test/**/*.test.ts"
         working-directory: mizzen
@@ -114,7 +114,7 @@ jobs:
           set -euo pipefail
           (cd mizzen && npm ci --no-audit --no-fund && npm run build)
           (cd lateen && npm ci --no-audit --no-fund)
-          bash mizzen/scripts/link-candidate.sh mizzen lateen
+          node mizzen/scripts/link-candidate.ts mizzen lateen
       - name: Check the docs site
         run: node bin/mizzen.ts check site
         working-directory: mizzen
@@ -189,7 +189,7 @@ jobs:
           set -euo pipefail
           (cd mizzen && npm ci --no-audit --no-fund && npm run build)
           (cd lateen && npm ci --no-audit --no-fund)
-          bash mizzen/scripts/link-candidate.sh mizzen lateen
+          node mizzen/scripts/link-candidate.ts mizzen lateen
       - name: Measure coverage
         working-directory: mizzen
         run: |

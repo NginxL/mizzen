@@ -25,7 +25,7 @@ if [ -n "$mizzen_tarball" ]; then cp "$mizzen_tarball" "$work/tar/"; else (cd "$
 if [ -n "$lateen_tarball" ]; then cp "$lateen_tarball" "$work/tar/"; else (cd "$lateen" && npm pack --silent --pack-destination "$work/tar" >/dev/null); fi
 
 cd "$work/project"
-node "$mizzen/scripts/install-packed.ts" "$PWD" "$work"/tar/velella-mizzen-*.tgz \
+bash "$mizzen/scripts/install-packed.sh" "$PWD" "$work"/tar/velella-mizzen-*.tgz \
   "$lateen" "$work"/tar/velella-lateen-*.tgz
 
 cp -R "$mizzen/examples/data-site" site

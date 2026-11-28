@@ -146,7 +146,7 @@ jobs:
         if: steps.meta.outputs.published != 'true'
         run: |
           set -euo pipefail
-          node mizzen/scripts/install-packed.ts "$RUNNER_TEMP/acceptance" "$RUNNER_TEMP"/dist/velella-mizzen-*.tgz
+          bash mizzen/scripts/install-packed.sh "$RUNNER_TEMP/acceptance" "$RUNNER_TEMP"/dist/velella-mizzen-*.tgz
       - name: Run the release acceptance cases from the tarball
         if: steps.meta.outputs.published != 'true'
         working-directory: mizzen
@@ -243,7 +243,7 @@ jobs:
           npm pack --ignore-scripts "@velella/mizzen@$VERSION" --pack-destination "$RUNNER_TEMP/published" >/dev/null
           tarball="$RUNNER_TEMP/published/velella-mizzen-$VERSION.tgz"
           printf '%s  %s\n' "$DIGEST" "$tarball" | sha256sum -c -
-          node scripts/install-packed.ts "$RUNNER_TEMP/published" "$tarball"
+          bash scripts/install-packed.sh "$RUNNER_TEMP/published" "$tarball"
       - name: Run the shipped cases against the npm package
         run: |
           set -euo pipefail

@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           (cd mizzen && npm ci --no-audit --no-fund && npm run build)
           (cd lateen && npm ci --no-audit --no-fund)
-          bash mizzen/scripts/link-candidate.sh mizzen lateen
+          node mizzen/scripts/link-candidate.ts mizzen lateen
           # styles/generated.css is not committed; without this build the site has no sailcloth stylesheet.
           (cd lateen && npm run ui:build)
       - name: Add the scheduled benchmark runs to the published history

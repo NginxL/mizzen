@@ -1,9 +1,9 @@
-// Install the tested tarballs as an npm consumer using the two source checkouts' locked dependencies.
+// Prepare an npm consumer lockfile from the tested tarballs and the source lockfiles.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
 const [directory, mizzenTarball, lateenDirectory, lateenTarball] = process.argv.slice(2);
 if (!directory || !mizzenTarball || ![4, 6].includes(process.argv.length)) {
@@ -17,12 +17,15 @@ const manifest = { private: true, dependencies: {} as Record<string, string> };
 
 function addTarball(tarball: string, root: Record<string, unknown>): void {
   const path = resolve(tarball);
-  const packed = JSON.parse(execFileSync("tar", ["-xOf", path, "package/package.json"], { encoding: "utf8" }));
+  const packed = JSON.parse(execFileSync("tar", ["-xOf", basename(path), "package/package.json"], {
+    cwd: dirname(path),
+    encoding: "utf8",
+  }));
   const { name, version, dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta, engines, bin } = packed;
   for (const key of ["name", "version", "dependencies", "optionalDependencies", "peerDependencies", "peerDependenciesMeta", "engines", "bin"]) {
     assert.deepEqual(packed[key], root[key], `${name}: ${key} must match the source lockfile`);
   }
-  const resolved = `file:${path}`;
+  const resolved = `file:${relative(directory, path).split(sep).join("/")}`;
   const integrity = createHash("sha512").update(readFileSync(path)).digest("base64");
   manifest.dependencies[name] = resolved;
   lock.packages[`node_modules/${name}`] = {
@@ -50,7 +53,3 @@ lock.packages[""] = manifest;
 mkdirSync(directory, { recursive: true });
 writeFileSync(join(directory, "package.json"), JSON.stringify(manifest));
 writeFileSync(join(directory, "package-lock.json"), JSON.stringify(lock));
-execFileSync("npm", ["ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], {
-  cwd: directory,
-  stdio: "inherit",
-});

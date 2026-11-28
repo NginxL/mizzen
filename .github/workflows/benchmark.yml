@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           (cd mizzen && npm ci --no-audit --no-fund && npm run build)
           (cd lateen && npm ci --no-audit --no-fund)
-          bash mizzen/scripts/link-candidate.sh mizzen lateen
+          node mizzen/scripts/link-candidate.ts mizzen lateen
       - name: Run the benchmark against the budgets
         run: node scripts/bench-data.ts --check bench/budget.json > bench-data.json
         working-directory: mizzen
