@@ -110,8 +110,10 @@ test("a paginated source validates its record path and mode, and a plain https s
   const noNext = loadConfigText(config("https://api.test/items", { pagination: { mode: "next" } }), "mizzen.yml", "site");
   assert.equal(noNext.diagnostics.some((entry) => entry.id === "config.api-next"), true);
 
-  const local = loadConfigText(config("_data/items.yml"), "mizzen.yml", "site");
+  const local = loadConfigText(config("_data/items.yml", { pagination: { mode: "page", stop: "empty" } }), "mizzen.yml", "site");
   assert.equal(local.diagnostics.some((entry) => entry.id === "config.api-source"), true);
+  const localPath = loadConfigText(config("_data/items.yml"), "mizzen.yml", "site");
+  assert.equal(localPath.diagnostics.some((entry) => entry.id === "config.api-source"), false, "records is a path into a local file");
 });
 
 test("a nested record array is read, and a missing path names its page", async () => {

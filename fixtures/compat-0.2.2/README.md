@@ -41,3 +41,7 @@ change still fails:
 
 The same pages, bodies, tag order, hreflang links, redirects, and sitemap still match byte for byte. A candidate page
 with two canonical links throws.
+
+## Intended difference: redirect page script (0.2.8)
+
+A redirect page's inline script now forwards the visitor's query string and fragment to the target. The comparison writes the candidate's script back to the plain `location.replace(target)` of the baseline (`FORWARD_SCRIPT` in `scripts/release-compat.ts`); the meta refresh, the link, and the rest of the page are still compared byte for byte.

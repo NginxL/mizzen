@@ -34,7 +34,7 @@ env:
   TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
   # The published theme this release is verified with. Bump it when the theme ships a matching release; a moving
   # main branch could hide an engine regression behind a simultaneous theme change.
-  LATEEN_VERSION: "0.2.3"
+  LATEEN_VERSION: "0.2.5"
 
 jobs:
   verify:

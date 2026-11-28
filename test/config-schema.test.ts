@@ -33,7 +33,11 @@ test("every key of SiteConfig is in the schema and vice versa, at every level", 
   assert.deepEqual(sorted(Object.keys(schema.properties!)), sorted(contractKeys("SiteConfig")));
   assert.deepEqual(sorted(Object.keys(defs.language!.properties!)), sorted(contractKeys("LanguageConfig")));
   assert.deepEqual(sorted(Object.keys(defs.defaultsEntry!.properties!)), sorted(contractKeys("DefaultsEntry")));
-  assert.deepEqual(sorted(Object.keys(defs.collection!.properties!)), sorted(contractKeys("CollectionConfig")));
+  // `sources` is the loader's reading of a `source` written as a list; the schema has one key, `source`, for both forms.
+  assert.deepEqual(
+    sorted([...Object.keys(defs.collection!.properties!), "sources"]),
+    sorted(contractKeys("CollectionConfig")),
+  );
   assert.deepEqual(sorted(Object.keys(schema.properties!.repository!.properties!)), sorted(contractKeys("RepositoryConfig")));
   assert.deepEqual(sorted(Object.keys(schema.properties!.theme!.properties!)), sorted(contractKeys("ThemeConfig")));
   assert.deepEqual(sorted(Object.keys(schema.properties!.api!.properties!)), sorted(contractKeys("ApiConfig")));

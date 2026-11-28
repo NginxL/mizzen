@@ -153,6 +153,22 @@ function routeOf(value: string, site: Site): string | undefined {
 }
 
 /**
+ * The script that forwards a reader: it appends the old address's query string and fragment to the target, so a link
+ * like `/old.html?q=node%2018#top` lands on `/new/?q=node%2018#top`. A fragment the target carries wins over the old
+ * one, and a target with its own query joins the old one with `&`. `location.search` and `location.hash` are read at
+ * run time and only concatenated into a URL, never written as markup, so a hostile query stays inert text.
+ *
+ * The meta refresh and the plain link of the page cannot carry the query: a static page does not know it, so they are
+ * the fallback for readers without JavaScript, and those readers land on the bare target.
+ */
+export function forwardScript(target: string): string {
+  return (
+    `(function(t){var i=t.indexOf("#"),f=i<0?location.hash:t.slice(i),s=location.search;` +
+    `if(i>=0)t=t.slice(0,i);if(s&&t.indexOf("?")>=0)s="&"+s.slice(1);location.replace(t+s+f)})(${jsString(target)})`
+  );
+}
+
+/**
  * The redirect page: a meta refresh, a canonical link to the new address, a plain link for readers whose browser does
  * not follow the refresh, and one script that replaces the location without adding a history entry. Every value is
  * escaped for the place it lands in, so a URL with `&`, quotes, or `</script>` cannot break the document.
@@ -168,7 +184,7 @@ function redirectHtml(site: Site, target: string): string {
     `<link rel="canonical" href="${href}">`,
     '<meta name="robots" content="noindex">',
     `<meta http-equiv="refresh" content="0; url=${href}">`,
-    `<script>location.replace(${jsString(target)})</script>`,
+    `<script>${forwardScript(target)}</script>`,
     "</head>",
     "<body>",
     `<p>This page moved to <a href="${href}">${href}</a>.</p>`,

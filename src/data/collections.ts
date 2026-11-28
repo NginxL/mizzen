@@ -35,6 +35,7 @@ import { resolveNpmSource } from "./package-source.ts";
 import { skippedSummary } from "./policy.ts";
 import { fieldPositionsOf, keyPositionsOf, keyText, lineIndex, mappingPairs, nodePos, sourcePosOf } from "./positions.ts";
 import { readRemoteSource } from "./remote-source.ts";
+import { sourcesOf } from "./sources.ts";
 import { compileSchemas, validateRecords } from "./schema.ts";
 import { compareSchemas } from "./schema-evolution.ts";
 import type { SourceFormat } from "./schema-fix.ts";
@@ -64,6 +65,33 @@ export interface LoadCollectionsOptions {
 /** True when a source is a URL or a package address rather than a path in the site. */
 function isAddress(source: string): boolean {
   return /^[a-z][a-z\d+.-]*:/i.test(source);
+}
+
+/** What one source of a collection gave: its text or locked records, and where it came from. */
+interface Acquired {
+  /** The path shown in findings and positions. */
+  readonly display: string;
+  /** The file's text; absent when `lockedRecords` hold the records. */
+  readonly text?: string;
+  /** Records read from a locked extraction. */
+  readonly lockedRecords?: readonly DataRecord[];
+  /** The installed package an `npm:` source came from. */
+  readonly packageInfo?: Collection["package"];
+  /** True for a file in the site that the author edits. */
+  readonly editable: boolean;
+}
+
+/** `file:line:column` of a record's span, for a finding that names two records. */
+function placeOf(pos: RecordPos): string {
+  return `${pos.file}:${pos.startLine}:${pos.startColumn}`;
+}
+
+/**
+ * True for a fetched JSON API: `records` names the array inside each response, and a build reads the one list
+ * `mizzen data fetch` stored. For a local or `npm:` file, `records` is the path to the list inside the file instead.
+ */
+function isApiSource(entry: { readonly source: string; readonly records?: string }): boolean {
+  return entry.records !== undefined && isAddress(entry.source) && !entry.source.startsWith("npm:");
 }
 
 /** The position with the collection's configured source and whether `file` is a local file the author can edit. */
@@ -199,7 +227,51 @@ function errorPos(text: string, file: string, offset: number): SourcePos {
   return { file, line: begin.line, column: begin.column, endLine: begin.line, endColumn: begin.column };
 }
 
-/** Builds records from a parsed YAML or JSON document and its JS value. */
+/**
+ * Follows a dot path of mapping keys from the root of a parsed document to the list or mapping of records. A path
+ * that leaves the document, or ends on a scalar, is a `data.records-path` finding at the deepest key that exists (the
+ * root when even the first key is missing), and the source adds no records.
+ */
+function nodeAtRecordsPath(
+  collection: string,
+  file: string,
+  index: ReturnType<typeof lineIndex>,
+  document: Document.Parsed,
+  contents: Node | null,
+  path: string,
+  diagnostics: Diagnostic[],
+): { readonly node: Node; readonly value: unknown } | undefined {
+  let node: Node | null = contents;
+  let deepest: Node | null = contents;
+  const walked: string[] = [];
+  const fail = (why: string): undefined => {
+    diagnostics.push({
+      id: "data.records-path",
+      severity: "error",
+      message: `Collection "${collection}" has no record list or mapping at "${path}": ${why}.`,
+      pos: sourcePosOf(deepest === null ? { file, startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 } : nodePos(index, file, deepest)),
+      help: "Set `records` to the dot path of an array or mapping of records, such as `rules`.",
+    });
+    return undefined;
+  };
+  for (const segment of path.split(".")) {
+    if (node === null || !isMap(node)) {
+      return fail(walked.length === 0 ? "the document is not a mapping" : `"${walked.join(".")}" is not a mapping`);
+    }
+    const pair = mappingPairs(node).find((candidate) => keyText(candidate) === segment);
+    if (pair === undefined) {
+      return fail(walked.length === 0 ? `the document has no "${segment}" key` : `"${walked.join(".")}" has no "${segment}" key`);
+    }
+    walked.push(segment);
+    deepest = pair.key as Node;
+    const next = pair.value as Node | null;
+    node = next === null || typeof next !== "object" ? null : next;
+  }
+  if (node === null || (!isSeq(node) && !isMap(node))) return fail(`"${path}" is not an array or a mapping`);
+  return { node, value: node.toJS(document) as unknown };
+}
+
+/** Builds records from a parsed YAML or JSON document and its JS value, or from the list at `recordsPath` inside it. */
 function recordsOfDocument(
   collection: string,
   file: string,
@@ -207,11 +279,21 @@ function recordsOfDocument(
   document: Document.Parsed,
   idField: string,
   diagnostics: Diagnostic[],
+  recordsPath?: string,
 ): DataRecord[] | undefined {
   const index = lineIndex(text);
-  const contents = document.contents as Node | null;
+  let contents = document.contents as Node | null;
+  let value: unknown;
+  if (recordsPath === undefined) {
+    if (contents === null) return [];
+    value = document.toJS() as unknown;
+  } else {
+    const found = nodeAtRecordsPath(collection, file, index, document, contents, recordsPath, diagnostics);
+    if (found === undefined) return undefined;
+    contents = found.node;
+    value = found.value;
+  }
   if (contents === null) return [];
-  const value = document.toJS() as unknown;
 
   if (isSeq(contents)) {
     const list = Array.isArray(value) ? value : [];
@@ -339,6 +421,7 @@ export function readText(
   idField: string,
   diagnostics: Diagnostic[],
   kindHint?: "json",
+  recordsPath?: string,
 ): DataRecord[] | undefined {
   const kind = kindHint ?? kindOf(source);
   if (kind === undefined) {
@@ -352,6 +435,15 @@ export function readText(
   }
 
   if (kind === "csv") {
+    if (recordsPath !== undefined) {
+      diagnostics.push({
+        id: "data.records-path",
+        severity: "error",
+        message: `Collection "${collection}" sets \`records: ${recordsPath}\`, but ${display} is a CSV file with no nested records.`,
+        help: "Remove `records`, or point the collection at a YAML or JSON file.",
+      });
+      return undefined;
+    }
     const parsed = parseCsv(text, display);
     diagnostics.push(...parsed.diagnostics);
     if (parsed.header.length === 0) return undefined;
@@ -414,7 +506,7 @@ export function readText(
     return undefined;
   }
 
-  return recordsOfDocument(collection, display, text, document, idField, diagnostics);
+  return recordsOfDocument(collection, display, text, document, idField, diagnostics, recordsPath);
 }
 
 /**
@@ -500,7 +592,7 @@ export async function loadCollections(options: LoadCollectionsOptions): Promise<
         records,
         schema,
         entry,
-        entry.records === undefined && !isExtractedSource(source) ? formatOf(source) : "json",
+        !isApiSource(entry) && !isExtractedSource(source) ? formatOf(source) : "json",
         diagnostics,
         transforming
           ? { stage: "output", stepOf: (field) => (field === undefined ? undefined : lastRuleByField[field]) }
@@ -551,114 +643,152 @@ export async function loadCollections(options: LoadCollectionsOptions): Promise<
     const configPos = configPositions[name]!;
     const idField = entry.id ?? "id";
     const source = entry.source;
-    let display: string;
-    let text: string | undefined;
-    let lockedRecords: readonly DataRecord[] | undefined;
-    let packageInfo: Collection["package"];
-    // Only a file in the site that the author edits is editable; a download, extraction, or package file is not.
-    let editable = false;
 
-    if (source.startsWith("npm:")) {
-      if (lockInvalid) continue;
-      const resolved = await resolveNpmSource(root, source);
-      if (resolved.source === undefined) {
-        diagnostics.push({ ...resolved.diagnostic!, pos: configPos });
-        continue;
+    /** Reads one source of the collection; `undefined` when a finding says why it cannot be read. */
+    const acquire = async (one: string): Promise<Acquired | undefined> => {
+      if (one.startsWith("npm:")) {
+        if (lockInvalid) return undefined;
+        const resolved = await resolveNpmSource(root, one);
+        if (resolved.source === undefined) {
+          diagnostics.push({ ...resolved.diagnostic!, pos: configPos });
+          return undefined;
+        }
+        const display = resolved.source.display;
+        const packageInfo = { name: resolved.source.name, version: resolved.source.version };
+        let size: number;
+        try {
+          size = (await stat(resolved.source.file)).size;
+        } catch {
+          diagnostics.push({
+            id: "data.source-missing",
+            severity: "error",
+            message: `Collection "${name}" reads ${display}, which cannot be read.`,
+            pos: configPos,
+            help: "Install the package, then run `mizzen data fetch`.",
+          });
+          return undefined;
+        }
+        const tooLarge = checkSourceBytes(name, display, size, limits);
+        if (tooLarge !== undefined) {
+          diagnostics.push(tooLarge);
+          return undefined;
+        }
+        const pinned = lock?.sources[one];
+        if (pinned === undefined) {
+          diagnostics.push({
+            id: "data.lock-missing",
+            severity: "error",
+            message: `Collection "${name}" reads "${one}", which has no entry in mizzen.lock.json.`,
+            pos: configPos,
+            help: "Run `mizzen data fetch` to pin the installed package.",
+          });
+          return undefined;
+        }
+        let bytes: Uint8Array;
+        try {
+          bytes = await readFile(resolved.source.file);
+        } catch {
+          diagnostics.push({
+            id: "data.source-unreadable",
+            severity: "error",
+            message: `Collection "${name}" cannot read ${display}.`,
+            pos: configPos,
+            help: "Point the collection at a readable file inside the package.",
+          });
+          return undefined;
+        }
+        if (pinned.version !== resolved.source.version || pinned.bytes !== bytes.byteLength || pinned.sha256 !== sha256Of(bytes)) {
+          diagnostics.push({
+            id: "data.lock-mismatch",
+            severity: "error",
+            message: `Collection "${name}" reads "${one}", which no longer matches its lock entry.`,
+            pos: configPos,
+            help: "Run `mizzen data fetch` to pin the installed version again.",
+          });
+          return undefined;
+        }
+        return { display, text: new TextDecoder().decode(bytes), packageInfo, editable: false };
       }
-      display = resolved.source.display;
-      packageInfo = { name: resolved.source.name, version: resolved.source.version };
-      let size: number;
-      try {
-        size = (await stat(resolved.source.file)).size;
-      } catch {
-        diagnostics.push({
-          id: "data.source-missing",
-          severity: "error",
-          message: `Collection "${name}" reads ${display}, which cannot be read.`,
-          pos: configPos,
-          help: "Install the package, then run `mizzen data fetch`.",
-        });
-        continue;
+      if (isAddress(one)) {
+        if (lockInvalid) return undefined;
+        const result = await readRemoteSource(root, one, lock ?? { version: 1, sources: {} }, limits);
+        if (result.source === undefined) {
+          diagnostics.push({ ...result.diagnostic!, pos: result.diagnostic!.pos ?? configPos });
+          return undefined;
+        }
+        return { display: result.source.display, text: result.source.text, editable: false };
       }
-      const tooLarge = checkSourceBytes(name, display, size, limits);
-      if (tooLarge !== undefined) {
-        diagnostics.push(tooLarge);
-        continue;
+      if (isExtractedSource(one)) {
+        if (lockInvalid) return undefined;
+        const result = await readLockedExtraction(root, name, entry, lock ?? emptyLock());
+        if (result.records === undefined) {
+          diagnostics.push({ ...result.diagnostic!, pos: result.diagnostic!.pos ?? configPos });
+          return undefined;
+        }
+        return { display: one, lockedRecords: result.records, editable: false };
       }
-      const pinned = lock?.sources[source];
-      if (pinned === undefined) {
-        diagnostics.push({
-          id: "data.lock-missing",
-          severity: "error",
-          message: `Collection "${name}" reads "${source}", which has no entry in mizzen.lock.json.`,
-          pos: configPos,
-          help: "Run `mizzen data fetch` to pin the installed package.",
-        });
-        continue;
-      }
-      let bytes: Uint8Array;
-      try {
-        bytes = await readFile(resolved.source.file);
-      } catch {
-        diagnostics.push({
-          id: "data.source-unreadable",
-          severity: "error",
-          message: `Collection "${name}" cannot read ${display}.`,
-          pos: configPos,
-          help: "Point the collection at a readable file inside the package.",
-        });
-        continue;
-      }
-      if (pinned.version !== resolved.source.version || pinned.bytes !== bytes.byteLength || pinned.sha256 !== sha256Of(bytes)) {
-        diagnostics.push({
-          id: "data.lock-mismatch",
-          severity: "error",
-          message: `Collection "${name}" reads "${source}", which no longer matches its lock entry.`,
-          pos: configPos,
-          help: "Run `mizzen data fetch` to pin the installed version again.",
-        });
-        continue;
-      }
-      text = new TextDecoder().decode(bytes);
-    } else if (isAddress(source)) {
-      if (lockInvalid) continue;
-      const result = await readRemoteSource(root, source, lock ?? { version: 1, sources: {} }, limits);
-      if (result.source === undefined) {
-        diagnostics.push({ ...result.diagnostic!, pos: result.diagnostic!.pos ?? configPos });
-        continue;
-      }
-      display = result.source.display;
-      text = result.source.text;
-    } else if (isExtractedSource(source)) {
-      if (lockInvalid) continue;
-      const result = await readLockedExtraction(root, name, entry, lock ?? emptyLock());
-      if (result.records === undefined) {
-        diagnostics.push({ ...result.diagnostic!, pos: result.diagnostic!.pos ?? configPos });
-        continue;
-      }
-      display = source;
-      lockedRecords = result.records;
-    } else {
-      const file = resolve(root, source);
+      const file = resolve(root, one);
       const rel = relative(root, file);
       if (rel.startsWith(`..${sep}`) || rel === ".." || isAbsolute(rel)) {
         diagnostics.push({
           id: "data.source-outside-root",
           severity: "error",
-          message: `Collection "${name}" reads "${source}", which is outside the site root.`,
+          message: `Collection "${name}" reads "${one}", which is outside the site root.`,
           pos: configPos,
           help: "Keep a collection source inside the site.",
         });
-        continue;
+        return undefined;
       }
-      display = rel.split(sep).join("/");
-      editable = true;
-      text = await localBytes(name, file, display, limits, diagnostics, configPos);
-      if (text === undefined) continue;
-    }
+      const display = rel.split(sep).join("/");
+      // Only a file in the site that the author edits is editable; a download, extraction, or package file is not.
+      const text = await localBytes(name, file, display, limits, diagnostics, configPos);
+      return text === undefined ? undefined : { display, text, editable: true };
+    };
 
-    const readRecords = withSource(lockedRecords ?? readText(name, source, display, text ?? "", idField, diagnostics, entry.records === undefined ? undefined : "json"), source, editable);
-    if (readRecords === undefined) continue;
+    // A collection written with a list of sources is the files' records in list order; an id in two files is an error.
+    const api = isApiSource(entry);
+    const readRecords: DataRecord[] = [];
+    const displays: string[] = [];
+    const firstSeen = new Map<string, DataRecord>();
+    let packageInfo: Collection["package"];
+    let unreadable = false;
+    for (const one of sourcesOf(entry)) {
+      const got = await acquire(one);
+      if (got === undefined) {
+        unreadable = true;
+        break;
+      }
+      displays.push(got.display);
+      if (packageInfo === undefined) packageInfo = got.packageInfo;
+      const fromFile = withSource(
+        got.lockedRecords ?? readText(name, one, got.display, got.text ?? "", idField, diagnostics, api ? "json" : undefined, api ? undefined : entry.records),
+        one,
+        got.editable,
+      );
+      if (fromFile === undefined) {
+        unreadable = true;
+        break;
+      }
+      const added: DataRecord[] = [];
+      for (const record of fromFile) {
+        const earlier = firstSeen.get(record.id);
+        if (earlier !== undefined && earlier.position.file !== record.position.file) {
+          diagnostics.push({
+            id: "data.duplicate-id",
+            severity: "error",
+            message: `Record "${record.id}" of "${name}" is in ${placeOf(earlier.position)} and in ${placeOf(record.position)}.`,
+            pos: sourcePosOf(record.position),
+            help: "Keep one record for each id across the files of a collection, or change one id.",
+          });
+          continue;
+        }
+        added.push(record);
+      }
+      for (const record of added) if (!firstSeen.has(record.id)) firstSeen.set(record.id, record);
+      readRecords.push(...added);
+    }
+    if (unreadable) continue;
+    const display = displays.join(", ");
     const records = applySchemaRenames(name, readRecords, entry.schemaRenames ?? {}, diagnostics);
     const tooMany = checkRecordCount(name, display, records.length, limits);
     if (tooMany !== undefined) {
@@ -674,7 +804,7 @@ export async function loadCollections(options: LoadCollectionsOptions): Promise<
     const joining = entry.join !== undefined;
     if (joining) joined.add(name);
     if (!joining && transforming && schema !== undefined && transform?.validate === "before-and-after") {
-      validateRecords(name, kept, schema, entry, entry.records === undefined && !isExtractedSource(source) ? formatOf(source) : "json", diagnostics, { stage: "input", keepInvalid: true });
+      validateRecords(name, kept, schema, entry, !isApiSource(entry) && !isExtractedSource(source) ? formatOf(source) : "json", diagnostics, { stage: "input", keepInvalid: true });
     }
     let lastRuleByField: Readonly<Record<string, string>> = {};
     if (transforming) {

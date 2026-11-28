@@ -49,7 +49,7 @@ test("a Material site imports its components and builds, and names the plugins t
     const html = readFileSync(join(out, "index.html"), "utf8");
     assert.match(html, /class="callout callout-note"/);
     assert.match(html, /Before you start/);
-    assert.match(html, /class="callout callout-warning"/);
+    assert.match(html, /class="callout callout-warning[ "]/);
     assert.match(html, /Rollback/);
     const labels = [...html.matchAll(/<button\b[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((match) => match[1]);
     assert.deepEqual(labels, ["macOS", "Linux"]);

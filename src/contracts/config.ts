@@ -618,12 +618,19 @@ export interface AggregateConfig {
 export interface CollectionConfig {
   /** Data file the records are read from, relative to the site root; the source collection's name on an aggregate. */
   readonly source: string;
+  /**
+   * Every file of a collection written with `source` as a list, in list order: local paths or `npm:` addresses, each
+   * read with the same `records` path. `source` holds the first of them. Absent when `source` is one string.
+   */
+  readonly sources?: readonly string[];
   /** How a `.sqlite`, `.sqlite3`, or `.db` source is queried. */
   readonly sqlite?: SqliteSourceConfig;
   /**
-   * Dot path to the record array inside a JSON API response, such as `data.items`. Setting it marks the source as a
-   * JSON API: `mizzen data fetch` stores the records as one list, and a build reads that list. Default: the source is
-   * already a list or a mapping of id to record.
+   * Dot path to the record array inside a JSON API response, such as `data.items`. On an http or https source it marks
+   * the source as a JSON API: `mizzen data fetch` stores the records as one list, and a build reads that list. On a
+   * local or `npm:` JSON or YAML file it is the path to the list or mapping of records inside the file, such as
+   * `rules`, and each record keeps its position in the original file. Default: the file is already a list or a mapping
+   * of id to record.
    */
   readonly records?: string;
   /** How `mizzen data fetch` walks a paginated API. Unset: one request. See `docs/api-fetch.md`. */

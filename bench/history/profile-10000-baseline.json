@@ -1,0 +1,251 @@
+{
+  "records": 10000,
+  "node": "v24.22.3",
+  "cpu": "Apple M5",
+  "cold": {
+    "ms": 342702,
+    "timings": {
+      "dataMs": 19403.764417000002,
+      "renderMs": 294809.6694860014,
+      "outputsMs": 19070.22188899858,
+      "writeMs": 9416.913667000015
+    }
+  },
+  "oneRecord": {
+    "ms": 43996,
+    "renderedPages": 1,
+    "timings": {
+      "dataMs": 9814.186749999999,
+      "renderMs": 48.698874999998225,
+      "outputsMs": 19752.599541000003,
+      "writeMs": 14380.072374999996
+    }
+  },
+  "outputs": [
+    {
+      "output": "related",
+      "coldMs": 3603,
+      "oneRecordMs": 3392
+    },
+    {
+      "output": "build-hash",
+      "coldMs": 935,
+      "oneRecordMs": 980
+    },
+    {
+      "output": "code-meta-check",
+      "coldMs": 2283,
+      "oneRecordMs": 954
+    },
+    {
+      "output": "link-check",
+      "coldMs": 522,
+      "oneRecordMs": 493
+    },
+    {
+      "output": "app-pages",
+      "coldMs": 338,
+      "oneRecordMs": 367
+    },
+    {
+      "output": "footnote-check",
+      "coldMs": 1287,
+      "oneRecordMs": 316
+    },
+    {
+      "output": "trust",
+      "coldMs": 226,
+      "oneRecordMs": 172
+    },
+    {
+      "output": "page-json",
+      "coldMs": 160,
+      "oneRecordMs": 168
+    },
+    {
+      "output": "search-shared",
+      "coldMs": 139,
+      "oneRecordMs": 151
+    },
+    {
+      "output": "twins",
+      "coldMs": 135,
+      "oneRecordMs": 134
+    },
+    {
+      "output": "html",
+      "coldMs": 251497,
+      "oneRecordMs": 132
+    },
+    {
+      "output": "llms-full",
+      "coldMs": 115,
+      "oneRecordMs": 122
+    },
+    {
+      "output": "search",
+      "coldMs": 79,
+      "oneRecordMs": 86
+    },
+    {
+      "output": "sourcemap",
+      "coldMs": 67,
+      "oneRecordMs": 56
+    },
+    {
+      "output": "sitemap",
+      "coldMs": 22,
+      "oneRecordMs": 31
+    },
+    {
+      "output": "manifest",
+      "coldMs": 26,
+      "oneRecordMs": 23
+    },
+    {
+      "output": "drift-report",
+      "coldMs": 48,
+      "oneRecordMs": 20
+    },
+    {
+      "output": "search-facets",
+      "coldMs": 24,
+      "oneRecordMs": 19
+    },
+    {
+      "output": "urls",
+      "coldMs": 19,
+      "oneRecordMs": 18
+    },
+    {
+      "output": "collection-json",
+      "coldMs": 43,
+      "oneRecordMs": 11
+    },
+    {
+      "output": "feeds",
+      "coldMs": 19,
+      "oneRecordMs": 10
+    },
+    {
+      "output": "page-agent",
+      "coldMs": 17,
+      "oneRecordMs": 10
+    },
+    {
+      "output": "collection-csv",
+      "coldMs": 37,
+      "oneRecordMs": 9
+    },
+    {
+      "output": "feed",
+      "coldMs": 49,
+      "oneRecordMs": 8
+    },
+    {
+      "output": "hreflang",
+      "coldMs": 116,
+      "oneRecordMs": 8
+    },
+    {
+      "output": "version-diff",
+      "coldMs": 7,
+      "oneRecordMs": 8
+    },
+    {
+      "output": "head-meta",
+      "coldMs": 205,
+      "oneRecordMs": 7
+    },
+    {
+      "output": "review-coverage",
+      "coldMs": 10,
+      "oneRecordMs": 6
+    },
+    {
+      "output": "examples-report",
+      "coldMs": 8,
+      "oneRecordMs": 4
+    },
+    {
+      "output": "versions",
+      "coldMs": 4,
+      "oneRecordMs": 4
+    },
+    {
+      "output": "agents-md",
+      "coldMs": 3,
+      "oneRecordMs": 3
+    },
+    {
+      "output": "redirects",
+      "coldMs": 3,
+      "oneRecordMs": 3
+    },
+    {
+      "output": "variables",
+      "coldMs": 1,
+      "oneRecordMs": 3
+    },
+    {
+      "output": "changelog-feed",
+      "coldMs": 2,
+      "oneRecordMs": 2
+    },
+    {
+      "output": "not-found",
+      "coldMs": 1,
+      "oneRecordMs": 2
+    },
+    {
+      "output": "page-tools",
+      "coldMs": 0,
+      "oneRecordMs": 1
+    },
+    {
+      "output": "pages-files",
+      "coldMs": 1,
+      "oneRecordMs": 1
+    },
+    {
+      "output": "reading-time",
+      "coldMs": 3,
+      "oneRecordMs": 1
+    },
+    {
+      "output": "behavior",
+      "coldMs": 0,
+      "oneRecordMs": 0
+    },
+    {
+      "output": "blocks",
+      "coldMs": 0,
+      "oneRecordMs": 0
+    },
+    {
+      "output": "llms",
+      "coldMs": 1,
+      "oneRecordMs": 0
+    },
+    {
+      "output": "opensearch",
+      "coldMs": 9,
+      "oneRecordMs": 0
+    },
+    {
+      "output": "record-calendar",
+      "coldMs": 4558,
+      "oneRecordMs": 0
+    },
+    {
+      "output": "translations",
+      "coldMs": 0,
+      "oneRecordMs": 0
+    },
+    {
+      "output": "verification",
+      "coldMs": 3,
+      "oneRecordMs": 0
+    }
+  ]
+}

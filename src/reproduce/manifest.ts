@@ -16,6 +16,7 @@ import { discover } from "../content/discover.ts";
 import { canonicalJson } from "../data/lock.ts";
 import { EVIDENCE_LOCK_FILE } from "../evidence/store.ts";
 import { version } from "../index.ts";
+import { sourcesOf } from "../data/sources.ts";
 import { fingerprint, hashOf, isIdentityPath } from "../outputs/build-hash.ts";
 import type { SiteConfig } from "../contracts/index.ts";
 
@@ -254,13 +255,14 @@ export async function buildReportOf(options: BuildReportOptions): Promise<BuildR
 
   const data: Record<string, string> = {};
   for (const name of Object.keys(config.collections).sort(byCodePoint)) {
-    const source = config.collections[name]!.source;
-    if (/^[a-z][a-z\d+.-]*:/i.test(source)) continue;
-    const path = resolve(root, source);
-    const rel = relativePath(root, path);
-    if (rel === undefined) continue;
-    const digest = await hashFile(path);
-    if (digest !== undefined) data[rel] = digest;
+    for (const source of sourcesOf(config.collections[name]!)) {
+      if (/^[a-z][a-z\d+.-]*:/i.test(source)) continue;
+      const path = resolve(root, source);
+      const rel = relativePath(root, path);
+      if (rel === undefined) continue;
+      const digest = await hashFile(path);
+      if (digest !== undefined) data[rel] = digest;
+    }
   }
 
   const content: Record<string, string> = {};
