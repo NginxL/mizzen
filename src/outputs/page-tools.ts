@@ -13,7 +13,7 @@ function byCodePoint(a: string, b: string): number {
  * The span of a page's front matter, from its first line to the closing fence. Front matter is parsed by the time the
  * model holds the page, so this is the closest real span a diagnostic about the `tool:` key can name.
  */
-function frontMatterSpan(page: Page): Diagnostic["pos"] {
+export function frontMatterSpan(page: Page): Diagnostic["pos"] {
   const close = page.source.line - 1;
   if (close < 2) return undefined;
   return { file: page.source.file, line: 1, column: 1, endLine: close, endColumn: 1 };
@@ -35,7 +35,7 @@ function toolPath(value: unknown): string | undefined {
 }
 
 /** True when a source-relative path is still inside its folder, so a `..` segment cannot escape it. */
-function isInside(rel: string): boolean {
+export function isInside(rel: string): boolean {
   return rel !== ".." && !rel.startsWith(`..${sep}`) && !rel.startsWith("/");
 }
 
