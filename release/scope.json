@@ -1,5 +1,5 @@
 {
-  "version": "0.2.7",
+  "version": "0.2.8",
   "features": [
     {
       "id": "check-reports",
@@ -2669,6 +2669,13 @@
       "status": "shipped",
       "case": "acc-contract-version",
       "epic": 1462
+    },
+    {
+      "id": "fix-the-data-benchmark",
+      "title": "Gate the data benchmark on CPU time, rebuild one record faster, and publish its history",
+      "status": "shipped",
+      "test": "test/benchmark-publish.test.ts",
+      "epic": 1464
     }
   ]
 }

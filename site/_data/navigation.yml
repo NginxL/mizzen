@@ -6,7 +6,7 @@ main:
         url: /
       - title: Install and quickstart
         url: /install/
-      - title: Upgrade to 0.2.7
+      - title: Upgrade to 0.2.8
         url: /upgrade/
   - title: First project
     children:

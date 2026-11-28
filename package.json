@@ -1,6 +1,6 @@
 {
   "name": "@velella/mizzen",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "A deterministic docs engine with exact source positions.",
   "keywords": [
     "docs",
