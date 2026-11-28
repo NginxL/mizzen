@@ -193,7 +193,7 @@ function page(url: string, kind: Page["kind"] = "doc", frontMatter: Page["frontM
     title: url,
     lang,
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown: "",
     kind,

@@ -58,6 +58,11 @@ export interface FrontMatter {
   readonly knowledge?: unknown;
   /** Product behaviors this page documents, with their public surface, tests, evidence, and versions. */
   readonly behavior?: unknown;
+  /**
+   * The page's table of contents. `false` turns it off for the page; an object overrides the site's heading level
+   * range, `min`, `max`, or both. An invalid range is reported as `toc.range`. Resolved into `Page.toc`.
+   */
+  readonly toc?: false | { readonly min?: number; readonly max?: number };
   /** Any other key, kept for the layout. */
   readonly [key: string]: unknown;
 }
@@ -72,6 +77,11 @@ export interface Heading {
   readonly text: string;
   /** Where the heading starts in the source. */
   readonly pos: SourcePos;
+  /**
+   * `false` only when the heading is excluded from the table of contents with `{.no-toc}`; unset on every other
+   * heading, so a page that uses no flag keeps its model and output unchanged. An excluded heading keeps its `id`.
+   */
+  readonly toc?: boolean;
 }
 
 /** One covered file that differs from a page's review lock. */
@@ -157,8 +167,13 @@ export interface Page {
   readonly lang: string;
   /** Text direction. */
   readonly dir: Direction;
-  /** Headings in document order. */
+  /** Headings in document order. Every heading is listed; a theme filters with `toc` and `Heading.toc`. */
   readonly headings: readonly Heading[];
+  /**
+   * The table of contents setting: `false` when the page turns it off, else the heading levels it lists. Always set
+   * after the model is built, from the site default and the page's front matter.
+   */
+  readonly toc: false | { readonly min: 1 | 2 | 3 | 4 | 5 | 6; readonly max: 1 | 2 | 3 | 4 | 5 | 6 };
   /**
    * The page's blocks in document order, each with its site-wide identifier; unset when the site has no
    * `blocks.lock.json`, so a site that does not use block ids keeps its model and output unchanged.

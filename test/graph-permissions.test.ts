@@ -32,7 +32,7 @@ function page(file: string, title: string, audience?: string): Page {
     title,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     blocks: [{ id: `${file.replace(/\.md$/, "")}-block`, pos: { ...pos, file, line: 3, endLine: 3 }, declared: true }],
     html: "",
     markdown: "",

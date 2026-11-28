@@ -56,7 +56,7 @@ function page(url: string, id: string, lang = "en"): Page {
     title: id,
     lang,
     dir: lang === "fa" ? "rtl" : "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown: "",
     kind: "doc",

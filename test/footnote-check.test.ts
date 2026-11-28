@@ -45,7 +45,7 @@ function page(url: string, markdown: string, file = FILE, bodyLine = 1): Page {
     title: url,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown,
     kind: "doc",

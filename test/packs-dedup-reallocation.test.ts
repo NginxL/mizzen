@@ -21,7 +21,7 @@ function page(url: string, markdown: string, source = SOURCE, line = 1): Page {
     title: "Rollout",
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown,
     kind: "doc",

@@ -56,7 +56,7 @@ function site(source: string, title: string): Site {
     title,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     blocks: [{ id: "intro", pos: POS, declared: true }],
     html: "",
     markdown: "",

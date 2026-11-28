@@ -1,6 +1,7 @@
 import type { Heading, Nodes, Root } from "mdast";
 import type { Data } from "unist";
 import type { Plugin } from "unified";
+import { readHeadingAttrs } from "../heading-attrs.ts";
 
 /**
  * Characters dropped from a slug, taken verbatim from github-slugger 2.0.0 (ISC,
@@ -16,10 +17,11 @@ const REMOVE = /[\0-\x1F!-,\.\/:-@\[-\^`\{-\xA9\xAB-\xB4\xB6-\xB9\xBB-\xBF\xD7\x
 interface HeadingData extends Data {
   readonly id: string;
   readonly hProperties: Readonly<Record<string, string>>;
+  /** `false` when the heading carries `{.no-toc}`. */
+  readonly toc?: false;
+  /** The flags of a trailing attribute block the engine does not know; the block stays in the text. */
+  readonly unknownFlags?: readonly string[];
 }
-
-/** A trailing `{#id}` on the heading's last text overrides the generated slug. */
-const CUSTOM_ID = /^(.*?)\s*\{#([^\s{}]+)\}$/;
 
 export const name = "slug";
 export const order = 10;
@@ -40,14 +42,25 @@ function unique(base: string, seen: Map<string, number>): string {
   return result;
 }
 
-/** Strips a trailing `{#id}` off the heading's last text and returns the id, if any. */
-function takeCustomId(heading: Heading): string | undefined {
+/** What a heading's trailing `{#id}` or `{.no-toc}` block says, after it is stripped off the last text. */
+interface TakenAttrs {
+  readonly id?: string;
+  readonly noToc: boolean;
+  readonly unknownFlags?: readonly string[];
+}
+
+/**
+ * Strips a trailing `{#id}`, `{.no-toc}`, or `{#id .no-toc}` off the heading's last text. A block with an unknown flag
+ * stays in the text as written and its flags are returned, so the build can report them.
+ */
+function takeAttrs(heading: Heading): TakenAttrs {
   const last = heading.children[heading.children.length - 1];
-  if (last?.type !== "text") return undefined;
-  const match = CUSTOM_ID.exec(last.value);
-  if (!match) return undefined;
-  last.value = match[1] ?? "";
-  return match[2] ?? "";
+  if (last?.type !== "text") return { noToc: false };
+  const read = readHeadingAttrs(last.value);
+  if (read.kind === "none") return { noToc: false };
+  if (read.kind === "unknown") return { noToc: false, unknownFlags: read.flags };
+  last.value = read.attrs.text;
+  return { ...(read.attrs.id === undefined ? {} : { id: read.attrs.id }), noToc: read.attrs.noToc };
 }
 
 /** Concatenates the literal text a heading renders with: text and code, not markup or breaks. */
@@ -65,9 +78,15 @@ export const plugin: Plugin<[], Root> = () => (tree) => {
   const seen = new Map<string, number>();
   for (const node of tree.children) {
     if (node.type !== "heading") continue;
-    const custom = takeCustomId(node);
-    const id = custom ?? unique(slugify(textOf(node)), seen);
-    const data: HeadingData = { ...node.data, id, hProperties: { id } };
+    const taken = takeAttrs(node);
+    const id = taken.id ?? unique(slugify(textOf(node)), seen);
+    const data: HeadingData = {
+      ...node.data,
+      id,
+      hProperties: { id },
+      ...(taken.noToc ? { toc: false as const } : {}),
+      ...(taken.unknownFlags === undefined ? {} : { unknownFlags: taken.unknownFlags }),
+    };
     node.data = data;
   }
 };

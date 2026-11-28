@@ -43,7 +43,7 @@ function page(file: string, url = `/${file.replace(/\.md$/i, "")}/`): Page {
     title: file,
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown: "",
     kind: "doc",

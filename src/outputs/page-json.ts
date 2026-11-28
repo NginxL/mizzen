@@ -6,6 +6,7 @@ import { publicEvidenceOf } from "../data/evidence/public.ts";
 import type { EvidenceClaims } from "../data/evidence/validate.ts";
 import { localizeFields } from "../data/record-context.ts";
 import { publicFields } from "../data/public.ts";
+import { DEFAULT_TOC } from "../model/toc.ts";
 
 /** Characters per token the estimator assumes, until a tokenizer is chosen. */
 const CHARS_PER_TOKEN = 4;
@@ -97,6 +98,11 @@ function listOf(page: Page): PageJsonList | undefined {
   };
 }
 
+/** True for the 2 to 3 range every page has unless a flag changes it; JSON leaves it out so an unchanged page keeps its bytes. */
+function isDefaultToc(toc: Page["toc"]): boolean {
+  return toc !== false && toc.min === DEFAULT_TOC.min && toc.max === DEFAULT_TOC.max;
+}
+
 /** The page's description, trimmed; empty or non-string values read as no description. */
 function descriptionOf(page: Page): string | null {
   const value = page.frontMatter.description;
@@ -108,6 +114,8 @@ interface PageHeading {
   readonly depth: number;
   readonly id: string;
   readonly text: string;
+  /** `false` when the heading is excluded from the table of contents; absent otherwise. */
+  readonly toc?: false;
 }
 
 /** One record field as the page JSON publishes it. */
@@ -154,6 +162,8 @@ interface PageJson {
   readonly lastModified: string | null;
   /** Estimated tokens in the page's Markdown body, rounded up, at {@link CHARS_PER_TOKEN} characters per token. */
   readonly tokens: number;
+  /** The page's table-of-contents range when it is not the default 2 to 3, or `false` when the page has none. */
+  readonly toc?: Page["toc"];
   /** The record this page was built from; absent on every other page. */
   readonly record?: PageJsonRecord;
   /** The list this page shows; absent on every other page. */
@@ -249,10 +259,11 @@ export const pageJson: Output = {
         url: page.url,
         title: page.title,
         description: descriptionOf(page),
-        headings: page.headings.map(({ depth, id, text }) => ({ depth, id, text })),
+        headings: page.headings.map(({ depth, id, text, toc }) => ({ depth, id, text, ...(toc === false ? { toc } : {}) })),
         source: page.source.file,
         lastModified: isoDate(page.frontMatter.last_modified_at),
         tokens: Math.ceil(page.markdown.length / CHARS_PER_TOKEN),
+        ...(isDefaultToc(page.toc) ? {} : { toc: page.toc }),
         ...(record === undefined ? {} : { record }),
         ...(list === undefined ? {} : { list }),
         ...(page.stale === undefined ? {} : { stale: page.stale }),

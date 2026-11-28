@@ -4,6 +4,7 @@ import { basename, join, relative, resolve } from "node:path";
 import type { ErrorObject } from "ajv";
 import type { Ajv2020 as Ajv2020Class } from "ajv/dist/2020.js";
 import { checkAsOf } from "../dates/as-of.ts";
+import { resolveSiteToc } from "../model/toc.ts";
 import { readQueryProblem } from "../data/sqlite-query.ts";
 import {
   isMap,
@@ -37,6 +38,7 @@ import type {
   CollectionSeoConfig,
   CollectionViewConfig,
   DatesConfig,
+  TocConfig,
   DefaultsEntry,
   FederationConfig,
   DerivedBandConfig,
@@ -189,6 +191,18 @@ export function loadConfigText(source: string, file: string, folderTitle: string
         help: "Write a real day as YYYY-MM-DD.",
       });
     }
+  }
+
+  const tocProblems = resolveSiteToc(tocFrom(raw.toc)).problems;
+  if (tocProblems.length > 0) {
+    const pair = getMapPair(doc, ["toc"]);
+    diagnostics.push({
+      id: "toc.range",
+      severity: "error",
+      message: tocProblems.join(" "),
+      pos: posFromNode(file, lineCounter, isNode(pair?.value) ? pair.value : doc.contents),
+      help: "Write `toc: { min: 2, max: 3 }` with levels from 1 to 6, and `min` not above `max`.",
+    });
   }
 
   const collections = collectionsFrom(raw.collections);
@@ -645,7 +659,9 @@ function applyDefaults(raw: Record<string, unknown>, folderTitle: string): SiteC
   const api = apiFrom(raw.api);
   const apiReference = apiReferenceFrom(raw.apiReference);
   const blog = blogFrom(raw.blog);
-  const dates = datesFrom(raw.dates);  const social = socialFrom(raw.social);
+  const dates = datesFrom(raw.dates);
+  const toc = tocFrom(raw.toc);
+  const social = socialFrom(raw.social);
   const stale = staleFrom(raw.stale);
   const drift = driftFrom(raw.drift);
   const surface = surfaceFrom(raw.surface);
@@ -681,6 +697,7 @@ function applyDefaults(raw: Record<string, unknown>, folderTitle: string): SiteC
     ...(network === undefined ? {} : { network }),
     ...(typeof raw.asOf === "string" && checkAsOf(raw.asOf) === undefined ? { asOf: raw.asOf } : {}),
     ...(dates === undefined ? {} : { dates }),
+    ...(toc === undefined ? {} : { toc }),
     ...(snapshot === undefined ? {} : { snapshot }),
     ...(quality === undefined ? {} : { quality }),
     ...(api === undefined ? {} : { api }),
@@ -906,6 +923,15 @@ export function apiFrom(value: unknown): ApiConfig | undefined {
 function datesFrom(value: unknown): DatesConfig | undefined {
   if (!isPlainObject(value)) return undefined;
   return value.calendar === "gregorian" || value.calendar === "jalali" ? { calendar: value.calendar } : undefined;
+}
+
+/** The toc key, keeping numeric `min` and `max` as written; `toc.range` reports a value that is not a valid range. */
+function tocFrom(value: unknown): TocConfig | undefined {
+  if (!isPlainObject(value)) return undefined;
+  const out: { min?: number; max?: number } = {};
+  if (typeof value.min === "number") out.min = value.min;
+  if (typeof value.max === "number") out.max = value.max;
+  return Object.keys(out).length === 0 ? undefined : out;
 }
 
 /** The stale key, keeping a string `root` and a known `severity`; the schema check reports an invalid one. */

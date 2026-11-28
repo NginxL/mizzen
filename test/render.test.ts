@@ -44,7 +44,7 @@ function page(html: string, overrides: Partial<Page> = {}): Page {
     title: "Install",
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html,
     markdown: "# Install\n",
     kind: "doc",

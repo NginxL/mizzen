@@ -49,7 +49,7 @@ const page: Page = {
   title: "Install",
   lang: "en",
   dir: "ltr",
-  headings: [{ depth: 2, id: "build", text: "Build", pos }],
+  toc: { min: 2, max: 3 }, headings: [{ depth: 2, id: "build", text: "Build", pos }],
   html: '<h1 data-source="docs/guide/install.md:3">Install</h1>',
   markdown: "# Install\n",
   kind: "doc",

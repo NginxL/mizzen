@@ -42,7 +42,7 @@ function page(overrides: Partial<Page> = {}): Page {
     title: "Guide",
     lang: "en",
     dir: "ltr",
-    headings: [{ depth: 1, id: "guide", text: "Guide", pos }],
+    toc: { min: 2, max: 3 }, headings: [{ depth: 1, id: "guide", text: "Guide", pos }],
     blocks: [{ id: "intro", pos, declared: true }],
     html: "",
     markdown: "",
