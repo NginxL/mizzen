@@ -15,11 +15,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # The released theme, not a moving main: the numbers must be comparable between runs, and the release gate must
-  # measure the theme the engine ships against. Keep in sync with LATEEN_VERSION in release.yml.
-  LATEEN_VERSION: "0.2.5"
-
 jobs:
   bench:
     runs-on: ubuntu-latest
@@ -33,7 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: velella-sh/lateen
-          ref: v${{ env.LATEEN_VERSION }}
+          ref: 9ba39f7f6dc39bc995931f00f4c41c60d446e3d6 # v0.2.5
           path: lateen
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -46,8 +41,9 @@ jobs:
       - name: Install both repositories
         run: |
           set -euo pipefail
-          (cd mizzen && npm ci --no-audit --no-fund)
-          (cd lateen && npm ci --no-audit --no-fund && npm install --no-audit --no-fund --no-save ../mizzen)
+          (cd mizzen && npm ci --no-audit --no-fund && npm run build)
+          (cd lateen && npm ci --no-audit --no-fund)
+          bash mizzen/scripts/link-candidate.sh mizzen lateen
       - name: Run the benchmark against the budgets
         run: node scripts/bench-data.ts --check bench/budget.json > bench-data.json
         working-directory: mizzen

@@ -10,12 +10,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # The released theme, not a moving main: an unrelated theme change must not decide whether an engine change is
-  # green, and a theme that renders differently on two clean builds blocks every pull request. Keep in sync with
-  # LATEEN_VERSION in release.yml and benchmark.yml.
-  LATEEN_VERSION: "0.2.5"
-
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -51,7 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: velella-sh/lateen
-          ref: v${{ env.LATEEN_VERSION }}
+          ref: 9ba39f7f6dc39bc995931f00f4c41c60d446e3d6 # v0.2.5
           path: lateen
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -65,7 +59,8 @@ jobs:
         run: |
           set -euo pipefail
           (cd mizzen && npm ci --no-audit --no-fund && npm run build)
-          (cd lateen && npm ci --no-audit --no-fund && npm install --no-audit --no-fund --no-save ../mizzen)
+          (cd lateen && npm ci --no-audit --no-fund)
+          bash mizzen/scripts/link-candidate.sh mizzen lateen
       - name: Test
         run: node --test --test-concurrency=4 --test-shard=${{ matrix.shard }}/2 "test/**/*.test.ts"
         working-directory: mizzen
@@ -104,7 +99,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: velella-sh/lateen
-          ref: v${{ env.LATEEN_VERSION }}
+          ref: 9ba39f7f6dc39bc995931f00f4c41c60d446e3d6 # v0.2.5
           path: lateen
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -118,7 +113,8 @@ jobs:
         run: |
           set -euo pipefail
           (cd mizzen && npm ci --no-audit --no-fund && npm run build)
-          (cd lateen && npm ci --no-audit --no-fund && npm install --no-audit --no-fund --no-save ../mizzen)
+          (cd lateen && npm ci --no-audit --no-fund)
+          bash mizzen/scripts/link-candidate.sh mizzen lateen
       - name: Check the docs site
         run: node bin/mizzen.ts check site
         working-directory: mizzen
@@ -178,7 +174,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: velella-sh/lateen
-          ref: v${{ env.LATEEN_VERSION }}
+          ref: 9ba39f7f6dc39bc995931f00f4c41c60d446e3d6 # v0.2.5
           path: lateen
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -192,7 +188,8 @@ jobs:
         run: |
           set -euo pipefail
           (cd mizzen && npm ci --no-audit --no-fund && npm run build)
-          (cd lateen && npm ci --no-audit --no-fund && npm install --no-audit --no-fund --no-save ../mizzen)
+          (cd lateen && npm ci --no-audit --no-fund)
+          bash mizzen/scripts/link-candidate.sh mizzen lateen
       - name: Measure coverage
         working-directory: mizzen
         run: |

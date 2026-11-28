@@ -20,7 +20,6 @@ interface Job {
 }
 interface Workflow {
   readonly on: Record<string, unknown>;
-  readonly env?: Record<string, string>;
   readonly concurrency?: { readonly group: string; readonly "cancel-in-progress": string };
   readonly jobs: Record<string, Job>;
 }
@@ -88,14 +87,16 @@ test("the release tests, checksums, and publishes one tarball", () => {
   assert.match(smoke.run!, /--lateen-tarball "\$RUNNER_TEMP"\/theme/);
   const compat = verify.steps!.find((step) => step.run?.includes("release-compat.ts"))!;
   assert.match(compat.run!, /--candidate "\$RUNNER_TEMP"\/dist/);
-  const install = verify.steps!.find((step) => /npm install .*velella-mizzen-\*\.tgz/.test(step.run ?? ""))!;
+  const install = verify.steps!.find((step) => /install-packed\.ts .*velella-mizzen-\*\.tgz/.test(step.run ?? ""))!;
   assert.ok(install, "verify installs the tarball it will publish");
   const gate = verify.steps!.find((step) => /acceptance\.ts/.test(step.run ?? ""))!;
   assert.match(gate.run!, /--release --candidate "\$GITHUB_SHA" --digest "\$digest" --tarball "\$tarball"/);
   const published = release.jobs["acceptance-published"]!;
   assert.deepEqual(published.needs, ["verify", "publish"]);
-  assert.match(published.steps!.map((step) => step.run ?? "").join("\n"), /npm install --no-audit --no-fund "@velella\/mizzen@\$VERSION"/);
-  assert.match(published.steps!.map((step) => step.run ?? "").join("\n"), /acceptance\.ts/);
+  const publishedRuns = published.steps!.map((step) => step.run ?? "").join("\n");
+  assert.match(publishedRuns, /npm pack --ignore-scripts "@velella\/mizzen@\$VERSION"/);
+  assert.match(publishedRuns, /"\$DIGEST" "\$tarball" \| sha256sum -c -\nnode scripts\/install-packed\.ts/);
+  assert.match(publishedRuns, /acceptance\.ts/);
   assert.ok(release.jobs.publish!.steps!.some((step) => /sha256sum -c SHA256SUMS/.test(step.run ?? "")));
 });
 
@@ -115,7 +116,7 @@ test("the GitHub release carries the tested tarball, its checksum, and a verifie
   for (const step of [download, attest]) assert.match(step.if ?? "", /published != 'true'/);
   const permissions = (job as { permissions?: Record<string, string> }).permissions!;
   assert.deepEqual(Object.keys(permissions).sort(), ["attestations", "contents", "id-token"]);
-  for (const name of ["ci", "benchmark", "release", "scorecard"]) {
+  for (const name of ["ci", "benchmark", "release", "scorecard", "codeql", "deploy-site"]) {
     const text = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8");
     for (const [, action] of text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) {
       if (action!.startsWith("./")) continue;
@@ -145,19 +146,17 @@ test("nightly failures notify without executing code or artifacts from the faile
 });
 
 test("every workflow tests the same pinned released theme, with npm download caching", () => {
-  const release = workflow("release").env!.LATEEN_VERSION;
-  for (const name of ["ci", "benchmark"]) {
-    assert.equal(workflow(name).env!.LATEEN_VERSION, release, `${name} measures the theme the release ships against`);
-  }
-  for (const name of ["ci", "benchmark", "release"]) {
-    for (const job of Object.values(workflow(name).jobs)) {
-      for (const step of job.steps ?? []) {
-        if (step.with?.repository === "velella-sh/lateen") {
-          assert.equal(step.with.ref, "v${{ env.LATEEN_VERSION }}");
-        }
-        if (step.uses?.startsWith("actions/setup-node@") && step.with?.["registry-url"] === undefined) {
-          assert.equal(step.with?.cache, "npm", name);
-        }
+  const release = workflow("release").jobs.verify!.steps!.find((step) => step.with?.repository === "velella-sh/lateen");
+  const ref = release?.with?.ref;
+  assert.match(String(ref), /^[0-9a-f]{40}$/);
+  for (const name of ["ci", "benchmark", "release", "deploy-site"]) {
+    const steps = Object.values(workflow(name).jobs).flatMap((job) => job.steps ?? []);
+    const checkouts = steps.filter((step) => step.with?.repository === "velella-sh/lateen");
+    assert.ok(checkouts.length > 0, name);
+    for (const step of checkouts) assert.equal(step.with?.ref, ref, name);
+    for (const step of steps) {
+      if (name !== "deploy-site" && step.uses?.startsWith("actions/setup-node@") && step.with?.["registry-url"] === undefined) {
+        assert.equal(step.with?.cache, "npm", name);
       }
     }
   }

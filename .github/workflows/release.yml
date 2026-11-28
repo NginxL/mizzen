@@ -48,6 +48,7 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       dist-tag: ${{ steps.meta.outputs.dist-tag }}
       published: ${{ steps.meta.outputs.published }}
+      digest: ${{ steps.pack.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,7 +59,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: velella-sh/lateen
-          ref: v${{ env.LATEEN_VERSION }}
+          ref: 9ba39f7f6dc39bc995931f00f4c41c60d446e3d6 # v0.2.5
           path: lateen
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -114,6 +115,7 @@ jobs:
         run: npm run typecheck
         working-directory: mizzen
       - name: Pack the one release tarball and the pinned theme
+        id: pack
         if: steps.meta.outputs.published != 'true'
         run: |
           set -euo pipefail
@@ -122,6 +124,7 @@ jobs:
           (cd mizzen && npm pack --silent --pack-destination "$RUNNER_TEMP/dist" >/dev/null)
           (cd lateen && npm pack --silent --pack-destination "$RUNNER_TEMP/theme" >/dev/null)
           (cd "$RUNNER_TEMP/dist" && sha256sum ./*.tgz > SHA256SUMS && cat SHA256SUMS)
+          echo "digest=$(cut -d' ' -f1 "$RUNNER_TEMP/dist/SHA256SUMS")" >> "$GITHUB_OUTPUT"
           echo "theme @velella/lateen@$LATEEN_VERSION: $(cd "$RUNNER_TEMP/theme" && sha256sum ./*.tgz)" >> "$GITHUB_STEP_SUMMARY"
       - name: Smoke-test the release tarball
         if: steps.meta.outputs.published != 'true'
@@ -143,10 +146,7 @@ jobs:
         if: steps.meta.outputs.published != 'true'
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/acceptance"
-          cd "$RUNNER_TEMP/acceptance"
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund "$RUNNER_TEMP"/dist/velella-mizzen-*.tgz
+          node mizzen/scripts/install-packed.ts "$RUNNER_TEMP/acceptance" "$RUNNER_TEMP"/dist/velella-mizzen-*.tgz
       - name: Run the release acceptance cases from the tarball
         if: steps.meta.outputs.published != 'true'
         working-directory: mizzen
@@ -198,7 +198,7 @@ jobs:
     steps:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24"
+          node-version: "24.22.3" # Bundles npm 11.19.1, which supports trusted publishing.
           registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -212,7 +212,6 @@ jobs:
           cd "$RUNNER_TEMP/dist"
           sha256sum -c SHA256SUMS
           test "$(find . -maxdepth 1 -name '*.tgz' | wc -l)" -eq 1
-          npm install --global --silent npm@^11.5.1
           npm publish ./*.tgz --access public --provenance --tag "$DIST_TAG"
           echo "Published ${{ needs.verify.outputs.version }} to \`$DIST_TAG\` from $(cat SHA256SUMS)" >> "$GITHUB_STEP_SUMMARY"
 
@@ -237,13 +236,14 @@ jobs:
       - name: Install the published version from npm
         env:
           VERSION: ${{ needs.verify.outputs.version }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/published"
-          cd "$RUNNER_TEMP/published"
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund "@velella/mizzen@$VERSION"
-          npm pack "@velella/mizzen@$VERSION" --pack-destination "$RUNNER_TEMP/published" >/dev/null
+          npm pack --ignore-scripts "@velella/mizzen@$VERSION" --pack-destination "$RUNNER_TEMP/published" >/dev/null
+          tarball="$RUNNER_TEMP/published/velella-mizzen-$VERSION.tgz"
+          printf '%s  %s\n' "$DIGEST" "$tarball" | sha256sum -c -
+          node scripts/install-packed.ts "$RUNNER_TEMP/published" "$tarball"
       - name: Run the shipped cases against the npm package
         run: |
           set -euo pipefail

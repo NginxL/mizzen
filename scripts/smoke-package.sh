@@ -26,8 +26,8 @@ if [ -n "$mizzen_tarball" ]; then cp "$mizzen_tarball" "$work/tar/"; else (cd "$
 if [ -n "$lateen_tarball" ]; then cp "$lateen_tarball" "$work/tar/"; else (cd "$lateen" && npm pack --silent --pack-destination "$work/tar" >/dev/null); fi
 
 cd "$work/project"
-npm init -y >/dev/null
-npm install --silent --no-audit --no-fund "$work"/tar/velella-mizzen-*.tgz "$work"/tar/velella-lateen-*.tgz preact
+node "$mizzen/scripts/install-packed.ts" "$PWD" "$work"/tar/velella-mizzen-*.tgz \
+  "$lateen" "$work"/tar/velella-lateen-*.tgz
 
 cp -R "$lateen/site" site
 rm -rf site/.mizzen
@@ -37,7 +37,7 @@ node -e '
   fs.writeFileSync("site/mizzen.yml", text.replace(/^theme:$/m, "theme:\n  name: \"@velella/lateen\""));
 '
 
-npx mizzen build site --out out
+./node_modules/.bin/mizzen build site --out out
 test -s out/index.html
 mermaid_page=out/components/mermaid/index.html
 if grep -q 'class="mermaid-fallback"' "$mermaid_page"; then
@@ -55,8 +55,7 @@ echo "packages build the Lateen site from node_modules"
 # tarball ships must name the commands the capability document reports, or the docs and the binary disagree.
 mkdir "$work/agent"
 cd "$work/agent"
-npm init -y >/dev/null
-npm install --silent --no-audit --no-fund "$work"/tar/velella-mizzen-*.tgz
+node "$mizzen/scripts/install-packed.ts" "$PWD" "$work"/tar/velella-mizzen-*.tgz
 mkdir -p site/guide
 printf 'title: Agent smoke\n' > site/mizzen.yml
 printf '# Home\n\nThe agent smoke site.\n' > site/index.md
@@ -204,8 +203,7 @@ JS
 # checkout, so a theme can typecheck against a published pre-release.
 mkdir "$work/contract"
 cd "$work/contract"
-npm init -y >/dev/null
-npm install --silent --no-audit --no-fund "$work"/tar/velella-mizzen-*.tgz
+node "$mizzen/scripts/install-packed.ts" "$PWD" "$work"/tar/velella-mizzen-*.tgz
 cat > contract-check.ts <<'TS'
 import type { Collection, DataRecord, LayoutProps, ListProps, RecordProps } from "@velella/mizzen/contracts";
 export type Check = [Collection, DataRecord, ListProps, RecordProps, LayoutProps["record"], LayoutProps["list"]];

@@ -71,6 +71,7 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^26.6.6",
+    "fast-check": "4.11.0",
     "ical.js": "^2.2.1",
     "preact": "^11.2.0",
     "typescript": "^7.0.2"

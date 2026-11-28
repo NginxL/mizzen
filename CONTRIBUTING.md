@@ -29,9 +29,13 @@ A change to behavior needs a test beside the others in `test/`. A change to the 
 
 PRs run type checking and the theme boundary, all tests in two shards (up to four test files at once per runner), package smoke tests, the docs site check, and
 social-image checks on Linux, macOS, and Windows in parallel. Nothing is selected by changed paths. Configure branch
-protection to require **`ci-required`**, which fails if any correctness job fails, is cancelled, or is skipped.
+protection in GitHub to require pull requests and **`ci-required`**, which fails if any correctness job fails, is
+cancelled, or is skipped. Block force pushes and deletion on `main`, and require an independent human approval
+when another maintainer is available to review.
 Superseded runs are cancelled only on the same PR; each `main` commit keeps its own checks and 95% coverage gate.
-All theme-dependent jobs check out Lateen's latest `main`; a failure can therefore come from either repository.
+Theme-dependent workflows check out a specific Lateen release commit. Update the commit in CI, benchmark, Pages,
+and release workflows together when changing the pinned release. Package smoke tests use both source lockfiles to
+install the candidate tarballs. CodeQL analyzes JavaScript and TypeScript on pull requests and pushes to `main`.
 
 The full data benchmark runs nightly at 02:23 UTC, manually from the **data benchmark** workflow (select a branch to
 check before merging a performance-sensitive PR), and against the exact release tag before publishing. It retains all
