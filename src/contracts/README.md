@@ -6,7 +6,7 @@ The TypeScript types every engine, output, and theme task codes against. The ent
 
 ## Version numbers
 
-`version.ts` exports `THEME_CONTRACT_MAJOR` (1) and `THEME_CONTRACT_MINOR` (0). They describe the 0.2.7 theme surface, so a theme can read which contract it was written against. A breaking change to a theme-facing type bumps the major; an additive one bumps the minor. Every runtime export of the entry is an integer constant whose name ends in `_VERSION`, `_MAJOR`, or `_MINOR`. `test/contracts-import.test.ts` enforces that, so a new version number needs no test edit.
+`version.ts` exports `THEME_CONTRACT_MAJOR` (1) and `THEME_CONTRACT_MINOR` (1). Contract 1.0 is the 0.2.7 theme surface and 1.1 is 0.2.8 (see `site/theme-contract.md`), so a theme can read which contract it was written against. A breaking change to a theme-facing type bumps the major; an additive one bumps the minor. Every runtime export of the entry is an integer constant whose name ends in `_VERSION`, `_MAJOR`, or `_MINOR`. `test/contracts-import.test.ts` enforces that, so a new version number needs no test edit.
 
 `TOOL_CONTRACT_VERSION` (1) versions the tool contract in `tool.ts`, on its own schedule; see `docs/design/tool-island.md`. It is defined in `version.ts`, not `tool.ts`, so the entry still loads only the version module.
 

@@ -1997,6 +1997,28 @@ const toolIsland: AcceptanceCase = {
   },
 };
 
+const contractVersion: AcceptanceCase = {
+  id: "acc-contract-version",
+  title: "A theme's declared contract range is checked when it loads",
+  run: (ctx) => {
+    const site = join(ctx.dir, "contract-site");
+    tree(site, { "mizzen.yml": "title: Contract\nlang: en\nurl: https://example.com\n", "index.md": "---\ntitle: Contract\n---\n# Contract\n" });
+    const declare = (name: string, contract: string | undefined): string => {
+      const root = theme(join(ctx.dir, name));
+      tree(root, { "src/index.ts": `export const theme = { name: "acceptance", folders: ["layouts"]${contract === undefined ? "" : `, contract: ${contract}`} };\n` });
+      return root;
+    };
+    // The tarball's contract numbers are the range a current theme declares.
+    ok(ctx.mizzen(["build", site, "--out", join(ctx.dir, "out-contract-1"), "--theme", declare("minor-1", "{ major: 1, minMinor: 1 }")], ctx.dir), "a theme that needs contract 1.1");
+    ok(ctx.mizzen(["build", site, "--out", join(ctx.dir, "out-contract-2"), "--theme", declare("none", undefined)], ctx.dir), "a theme that declares nothing");
+    for (const [name, contract] of [["newer", "{ major: 1, minMinor: 99 }"], ["other-major", "{ major: 2 }"]] as const) {
+      const refused = ctx.mizzen(["build", site, "--out", join(ctx.dir, `out-contract-${name}`), "--theme", declare(name, contract)], ctx.dir);
+      check(refused.status !== 0, `a theme with contract ${contract} was accepted`);
+      check(`${refused.stdout}${refused.stderr}`.includes("theme.contract-unsupported"), `the refusal for ${contract} did not name theme.contract-unsupported:\n${refused.stdout}${refused.stderr}`);
+    }
+  },
+};
+
 const SOCIAL_THEME_TEMPLATE = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="token(bg)"/>
   <text data-slot="title" x="80" y="260" data-width="1040" data-max-lines="3" font-family="token(family)" font-size="token(title-size)" data-min-size="40" fill="token(ink)">Page title</text>
@@ -2096,4 +2118,5 @@ export const CASES: readonly AcceptanceCase[] = [
   tocFlags,
   toolIsland,
   socialThemeTemplate,
+  contractVersion,
 ];
