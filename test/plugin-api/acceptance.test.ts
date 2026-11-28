@@ -54,7 +54,7 @@ test("the example's validator, Markdown transform, and custom output each reach 
     assert.deepEqual(errorsOf(result), []);
 
     const index = readFileSync(join(parent, "out", "index.html"), "utf8");
-    assert.match(index, /<h2[^>]*>1\. What the plugins do<\/h2>/u, "the Markdown hook numbered the section");
+    assert.match(index, /<h2[^>]*>(?:<span[^>]*>)?1\. What the plugins do</u, "the Markdown hook numbered the section");
 
     const inventory = readFileSync(join(parent, "out", "plugin-api", "pages.json"), "utf8");
     assert.deepEqual(JSON.parse(inventory), [
