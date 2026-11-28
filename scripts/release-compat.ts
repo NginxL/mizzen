@@ -86,7 +86,8 @@ export const hasDifferences = (diff: ReleaseDiff): boolean =>
  * The head tags the build prints for a baseline that predates the head wiring, so a candidate can be compared with
  * every published baseline through 0.2.6: Open Graph and Twitter meta tags, JSON-LD scripts, a canonical link on a page
  * the baseline gave none, and the description meta on the pages named in `descriptions` (the site-description
- * fallback). Nothing else is removed, so any other head or body change still fails the comparison. `trust.json`'s
+ * fallback), and, since 0.2.8, the redirect page's script that forwards the query and fragment is written back as the plain
+ * `location.replace`. Nothing else is removed, so any other head or body change still fails the comparison. `trust.json`'s
  * `build.id` is a hash of the rendered HTML and moves with it.
  */
 export interface AddedHead {
@@ -100,10 +101,12 @@ const META_TAG = /<meta (?:property="og:|name="twitter:)[^>]*\/?>/g;
 const JSON_LD = /<script type="application\/ld\+json">[\s\S]*?<\/script>/g;
 const CANONICAL = /<link rel="canonical" href="[^"]+"\s*\/?>/g;
 const DESCRIPTION = /<meta name="description" content="[^"]*"\s*\/?>/g;
+/** The script a redirect page runs since 0.2.8: it forwards the query and fragment, where it was `location.replace(target)`. */
+const FORWARD_SCRIPT = /<script>\(function\(t\)\{var i=t\.indexOf\("#"\)[\s\S]*?location\.replace\(t\+s\+f\)\}\)\(([\s\S]*?)\)<\/script>/g;
 
 /** `html` without the tags 0.2.6 added; `keepCanonical` is true for a page whose baseline already had its canonical. */
 export function withoutAddedHead(html: string, keepCanonical: boolean, dropDescription: boolean): string {
-  let text = html.replace(META_TAG, "").replace(JSON_LD, "");
+  let text = html.replace(META_TAG, "").replace(JSON_LD, "").replace(FORWARD_SCRIPT, "<script>location.replace($1)</script>");
   if (!keepCanonical) text = text.replace(CANONICAL, "");
   if (dropDescription) text = text.replace(DESCRIPTION, "");
   return text;

@@ -10,6 +10,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, wri
 import { DatabaseSync } from "node:sqlite";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { write as writeOrgPages } from "../../fixtures/org-pages/generate.ts";
 
 /** Runs one CLI command and returns its exit status and output. */
 export interface RunResult {
@@ -1456,6 +1457,36 @@ const externalEvidence: AcceptanceCase = {
   },
 };
 
+const orgSiteGaps: AcceptanceCase = {
+  id: "acc-org-site-gaps",
+  title: "Dashboard, lookup, and progress-board pages from one site",
+  run: (ctx) => {
+    const site = join(ctx.dir, "org-pages-site");
+    writeOrgPages(site);
+    const themeRoot = theme(join(ctx.dir, "org-pages-theme"), { record: PAGE, list: PAGE });
+    const out = build(ctx, site, themeRoot, ["--as-of", "2026-02-20"]);
+
+    const dashboard = read(out, "dashboard/index.md");
+    check(dashboard.includes("| windows |  |  |"), "the unmeasured build lost its row");
+    check(read(out, "runs/run-c/index.md").includes("Band: stale."), "the stale band was not derived from the as-of date");
+
+    const urls = JSON.parse(read(out, "urls.json")) as { collections?: Record<string, Record<string, string>> };
+    check(Object.keys(urls.collections?.["rules"] ?? {}).length === 800, "the lookup lost advisories from one of the two files");
+    const record = JSON.parse(read(out, "rules/adv-0401/index.json")) as { source?: string; record?: { id?: string } };
+    check(record.record?.id === "adv-0401" && record.source === "_data/registry/more.json", "a record does not name its own file");
+    check(read(out, "rules/adv-0001.html").includes("url=https://example.com/rules/adv-0001/"), "the .html alias does not forward");
+    check(existsSync(join(out, "rules/ecosystem/npm/index.html")), "an ecosystem has no expanded page");
+    const lookup = read(out, "lookup.html");
+    check(lookup.includes("location.search") && lookup.includes("https://example.com/rules/"), "/lookup.html does not forward a query");
+    check(/<loc>https:\/\/example\.com\/rules\/adv-0001\/<\/loc>\s*<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(read(out, "sitemap.xml")), "the sitemap lost the review date");
+
+    const board = read(out, "board/index.md");
+    check(board.includes("| active | 4 | Active repositories |"), "the summary collection was not read from the state file");
+    check(/Idle days: 2\./.test(read(out, "repositories/atlas/index.md")), "the day count did not use the as-of date");
+    check(/## data[\s\S]*## docs[\s\S]*## platform/.test(read(out, "repositories/index.md")), "the list is not grouped by owner");
+  },
+};
+
 const executableExamples: AcceptanceCase = {
   id: "executable-examples",
   title: "Run executable examples and publish their evidence",
@@ -1951,4 +1982,5 @@ export const CASES: readonly AcceptanceCase[] = [
   readiness,
   verifiablePublishing,
   executableExamples,
+  orgSiteGaps,
 ];

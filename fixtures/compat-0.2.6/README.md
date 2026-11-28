@@ -72,3 +72,7 @@ node scripts/release-compat.ts \
 
 Without registry access, `test/compat-0.2.6.test.ts` compares the checkout with the committed baseline instead and
 must say that the baseline was not re-fetched.
+
+## Intended difference: redirect page script (0.2.8)
+
+A redirect page's inline script now forwards the visitor's query string and fragment to the target. The comparison writes the candidate's script back to the plain `location.replace(target)` of the baseline (`FORWARD_SCRIPT` in `scripts/release-compat.ts`); the meta refresh, the link, and the rest of the page are still compared byte for byte.
