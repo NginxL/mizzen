@@ -1909,6 +1909,33 @@ const changePropagation: AcceptanceCase = {
   },
 };
 
+const TOC_SITE = join(ROOT, "test/toc/fixtures/site");
+const TOC_EXPECTED = join(ROOT, "test/toc/fixtures/expected.json");
+
+const tocFlags: AcceptanceCase = {
+  id: "acc-toc-flags",
+  title: "Heading and page TOC flags reach the page JSON",
+  run: (ctx) => {
+    const site = join(ctx.dir, "toc-site");
+    cpSync(TOC_SITE, site, { recursive: true });
+    const themeRoot = theme(site, { doc: PAGE });
+    const out = build(ctx, site, themeRoot);
+    const expected = JSON.parse(readFileSync(TOC_EXPECTED, "utf8")) as {
+      pages: Record<string, { toc: unknown; headings: unknown[] }>;
+    };
+    for (const [source, want] of Object.entries(expected.pages)) {
+      const url = `${source.replace(/\.md$/, "")}/index.json`;
+      const page = JSON.parse(read(out, url)) as { toc?: unknown; headings: { depth: number; id: string; text: string; toc?: false }[] };
+      check(JSON.stringify(page.toc ?? { min: 2, max: 3 }) === JSON.stringify(want.toc), `${source} published the wrong toc: ${JSON.stringify(page.toc)}`);
+      check(JSON.stringify(page.headings) === JSON.stringify(want.headings), `${source} published the wrong headings`);
+    }
+    const html = read(out, "excluded/index.html");
+    check(!html.includes("no-toc") && !html.includes("{"), "the heading flag leaked into the HTML");
+    const twin = read(out, "excluded/index.md");
+    check(twin.includes("## Internal notes") && !twin.includes("no-toc"), "the Markdown twin kept the heading flag");
+  },
+};
+
 /** Every required case, in the order a release runs them. */
 export const CASES: readonly AcceptanceCase[] = [
   checkReports,
@@ -1951,4 +1978,5 @@ export const CASES: readonly AcceptanceCase[] = [
   readiness,
   verifiablePublishing,
   executableExamples,
+  tocFlags,
 ];
