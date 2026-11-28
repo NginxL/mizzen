@@ -59,7 +59,8 @@ test("the converted fixture builds into readable tabs, callouts, and a link", as
   assert.match(page.html, />Write it once</);
   assert.match(page.html, /Add the token to your shell profile, then start a new shell:/);
   assert.match(page.html, /<ol\b[^>]*>/);
-  assert.match(page.html, /<code>export BEACON_TOKEN=&#x3C;token>/);
+  // The theme may highlight the code into spans, so the command is checked as the page's text.
+  assert.match(page.html.replace(/<[^>]+>/g, ""), /export BEACON_TOKEN=(?:&#x3C;|&lt;)token(?:>|&gt;)/);
   assert.match(page.html, /<code>beacon login<\/code>/);
   assert.match(page.html, /data-lang="powershell"/);
   assert.match(page.html, /Add the token to your profile, then start a new shell:/);

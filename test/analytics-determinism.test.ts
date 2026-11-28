@@ -57,7 +57,10 @@ test("builds with analytics on are byte-identical, verified, and differ from off
     const added = filesOf(outOne).filter((path) => !filesOf(outOff).includes(path));
     assert.deepEqual(added, ["BingSiteAuth.xml"]);
     for (const path of filesOf(outOff).filter((p) => p.endsWith(".html"))) {
-      assert.equal(readFileSync(join(outOff, path), "utf8"), readFileSync(join(outOne, path), "utf8"), path);
+      // A theme that renders the head tags puts the analytics script in every page it adds it to; without it the
+      // pages are the same bytes.
+      const withoutTag = readFileSync(join(outOne, path), "utf8").replace(/<script defer src="https:\/\/plausible\.io\/js\/script\.js"[^>]*><\/script>/, "");
+      assert.equal(readFileSync(join(outOff, path), "utf8"), withoutTag, path);
     }
     const manifest = (out: string) => JSON.parse(readFileSync(join(out, MANIFEST_PATH), "utf8")) as { pages: unknown; origins?: string[] };
     assert.deepEqual(manifest(outOne).pages, manifest(outOff).pages);
