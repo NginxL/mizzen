@@ -25,9 +25,9 @@ collections:
 
 | Key | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `source` | string | required | Where the records come from: a file in the site, an `https://` URL, or an `npm:` address. |
+| `source` | string or list | required | Where the records come from: a file in the site, an `https://` URL, or an `npm:` address. A list reads several local or `npm:` JSON, YAML, or CSV files as one collection; ids must be unique across the files. |
 | `sqlite` | object | | How a `.sqlite`, `.sqlite3`, or `.db` source is queried: `query` (one SELECT statement), `id` (the query id the lock records), `params`, `key`, `order`, and `binary`. See [`docs/db-input.md`](https://github.com/velella-sh/mizzen/blob/main/docs/db-input.md). |
-| `records` | string | | Dot path to the record array in a JSON API response, such as `data.items`. Setting it makes `mizzen data fetch` store the records as one list. See `docs/api-fetch.md`. |
+| `records` | string | | Dot path to the records: in a JSON API response, such as `data.items` (`mizzen data fetch` then stores the records as one list; see `docs/api-fetch.md`), or inside a local or `npm:` JSON or YAML file, such as `rules`. The path leads to a list, or to a mapping of id to record. |
 | `pagination` | object | | How `mizzen data fetch` walks a paginated API: `mode` (`page`, `offset`, `cursor`, or `next`), `param`, `start`, `pageSize`, `stop`, `cursor`, `next`, `origins`, `auth` (`env`, `header`, `prefix`), `maxPages`, `maxBytes`, and `retries`. See `docs/api-fetch.md`. |
 | `id` | string | the mapping key | Field that holds a record's id. A source that is a mapping of id to record needs none. |
 | `template` | string | | Markdown template under `_templates/`. Example: `_templates/components.md`. |

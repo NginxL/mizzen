@@ -97,7 +97,7 @@ test("redirect_from and a record alias use the same forwarding page", async () =
     collection: "rules",
     id: "r1",
     previousUrls: ["/rules/r1.html"],
-  } as unknown as Page["record"];
+  } as unknown as NonNullable<Page["record"]>;
   const model = site(
     [
       page("/guide/", { frontMatter: { redirect_from: "/old-guide.html" } }),

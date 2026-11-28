@@ -13,6 +13,7 @@ import { checkQuality } from "../data/quality.ts";
 import type { Diagnostic } from "../contracts/index.ts";
 import { loadCollections } from "../data/collections.ts";
 import { loadConfig } from "../config/load.ts";
+import { sourcesOf } from "../data/sources.ts";
 import { dataFetch, type FetchLike } from "./data.ts";
 
 /** The report format version. */
@@ -159,16 +160,17 @@ function totalsOf(collections: readonly RefreshCollection[]): RefreshTotals {
 
 /** The sources the selected collections read, grouped by address. A file source has no lock entry. */
 function addressesOf(
-  config: { readonly collections: Readonly<Record<string, { readonly source: string }>> },
+  config: { readonly collections: Readonly<Record<string, { readonly source: string; readonly sources?: readonly string[] }>> },
   names: readonly string[],
 ): Map<string, string[]> {
   const addresses = new Map<string, string[]>();
   for (const name of names) {
-    const source = config.collections[name]!.source;
-    if (!/^[a-z][a-z\d+.-]*:/i.test(source)) continue;
-    const owners = addresses.get(source) ?? [];
-    owners.push(name);
-    addresses.set(source, owners);
+    for (const source of sourcesOf(config.collections[name]!)) {
+      if (!/^[a-z][a-z\d+.-]*:/i.test(source)) continue;
+      const owners = addresses.get(source) ?? [];
+      owners.push(name);
+      addresses.set(source, owners);
+    }
   }
   return addresses;
 }

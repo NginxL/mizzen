@@ -60,6 +60,11 @@ export async function dataMigrate(options: { readonly root: string; readonly nam
       lines.push(`skipped ${name}: ${compiled.unchecked.includes(name) ? "no schema is declared" : "the schema cannot be read"}`);
       continue;
     }
+    if (entry.sources !== undefined) {
+      errors.push(`${name}: data migrate previews one local file, and this collection reads a list of sources.`);
+      code = 1;
+      continue;
+    }
     if (/^[a-z][a-z\d+.-]*:/i.test(entry.source)) {
       errors.push(`${name}: data migrate previews a local source, and "${entry.source}" is an address.`);
       code = 1;
@@ -83,7 +88,7 @@ export async function dataMigrate(options: { readonly root: string; readonly nam
     }
 
     const sourceDiagnostics: Diagnostic[] = [];
-    const read = readText(name, entry.source, display, text, entry.id ?? "id", sourceDiagnostics);
+    const read = readText(name, entry.source, display, text, entry.id ?? "id", sourceDiagnostics, undefined, entry.records);
     if (read === undefined) {
       for (const finding of sourceDiagnostics) lines.push(lineOf(finding));
       code = sourceDiagnostics.some((finding) => finding.severity === "error") ? 1 : code;

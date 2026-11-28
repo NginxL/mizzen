@@ -534,14 +534,39 @@ function apiFetchDiagnostics(
     const collection = collections[name];
     const pagination = collection?.pagination;
     const isUrl = typeof entry.source === "string" && /^https?:\/\//i.test(entry.source);
-    if (typeof entry.records === "string" && entry.records !== "" && !isUrl) {
-      found.push({
-        id: "config.api-source",
-        severity: "error",
-        message: `Collection "${name}" names a record array, so its source must be an http or https URL.`,
-        pos: at(["collections", name, "source"]),
-        help: "Point `source` at the API, or remove `records`.",
-      });
+    // `records` on a URL is the record array of a response; on a local or `npm:` file it is a path into a JSON or YAML
+    // file. Any other source has no record array to walk, and only `pagination` needs a URL.
+    if (typeof entry.records === "string" && entry.records !== "" && typeof entry.source === "string") {
+      const walkable =
+        isUrl || entry.source.startsWith("npm:") || (!/^[a-z][a-z\d+.-]*:/i.test(entry.source) && /\.(json|ya?ml)$/i.test(entry.source));
+      if (!walkable) {
+        found.push({
+          id: "config.api-source",
+          severity: "error",
+          message: `Collection "${name}" names a record array, so its source must be an http or https URL, or a JSON or YAML file.`,
+          pos: at(["collections", name, "source"]),
+          help: "Point `source` at the API or a JSON or YAML file, or remove `records`.",
+        });
+      }
+    }
+    for (const item of collection?.sources ?? []) {
+      if (/^[a-z][a-z\d+.-]*:/i.test(item) && !item.startsWith("npm:")) {
+        found.push({
+          id: "config.source-list",
+          severity: "error",
+          message: `Collection "${name}" lists the source "${item}", but a list of sources holds only site paths and npm: addresses.`,
+          pos: at(["collections", name, "source"]),
+          help: "Give a URL its own collection, or list the files the package installs.",
+        });
+      } else if (/\.(sqlite3?|db|ndjson|jsonl)$/i.test(item)) {
+        found.push({
+          id: "config.source-list",
+          severity: "error",
+          message: `Collection "${name}" lists the source "${item}", but a list of sources holds only YAML, JSON, and CSV files.`,
+          pos: at(["collections", name, "source"]),
+          help: "Give a database or NDJSON file its own collection.",
+        });
+      }
     }
     if (pagination === undefined) continue;
     if (!isUrl) {
@@ -1020,11 +1045,20 @@ function searchFrom(value: unknown): false | SearchConfig {
   return typeof value.text === "number" ? { text: value.text } : {};
 }
 
+/** The files of a `source` written as a non-empty list of strings; `undefined` for a string or anything else. */
+function sourceListFrom(value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  if (!value.every((item): item is string => typeof item === "string" && item.trim() !== "")) return undefined;
+  return value;
+}
+
 function collectionsFrom(value: unknown): Readonly<Record<string, CollectionConfig>> {
   if (!isPlainObject(value)) return {};
   const collections: Record<string, CollectionConfig> = {};
   for (const [name, entry] of Object.entries(value)) {
-    if (!isPlainObject(entry) || typeof entry.source !== "string") continue;
+    if (!isPlainObject(entry)) continue;
+    const list = sourceListFrom(entry.source);
+    if (typeof entry.source !== "string" && list === undefined) continue;
     const unique = fieldsFrom(entry.unique);
     const references = stringMapFrom(entry.references);
     const renames = stringMapFrom(entry.schemaRenames);
@@ -1046,7 +1080,8 @@ function collectionsFrom(value: unknown): Readonly<Record<string, CollectionConf
     const pagination = paginationFrom(entry.pagination);
     const sqlite = sqliteFrom(entry.sqlite);
     collections[name] = {
-      source: entry.source,
+      source: list === undefined ? (entry.source as string) : list[0]!,
+      ...(list === undefined ? {} : { sources: list }),
       ...(sqlite === undefined ? {} : { sqlite }),
       ...(typeof entry.records === "string" && entry.records !== "" ? { records: entry.records } : {}),
       ...(pagination === undefined ? {} : { pagination }),
