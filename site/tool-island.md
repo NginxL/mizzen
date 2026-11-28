@@ -107,3 +107,16 @@ The command builds the module into a temporary folder, imports it in Node, and r
 - the module is pure and inside its budget.
 
 With no `--input`, the module runs once with an empty input of its first declared kind. `--format json` prints the report as JSON. The exit code is 0 when every check passes, 1 when one fails, and 2 for a bad command line. See the [command reference](/cli/) for every flag.
+
+## What the theme receives
+
+A layout gets a `tool` prop on a page that declares a tool module, and none on any other page:
+
+| Field | Meaning |
+| --- | --- |
+| `src` | The URL of the compiled entry module under the site's base path, with a content hash in its name. |
+| `data` | Each declared data file's name and its URL under the base path. |
+| `network` | `true` when the page lets the module use `fetch`. |
+| `contractVersion` | The tool contract version the build was made for. |
+
+The theme loads `src` with a dynamic `import()` from its own island and gives the module a context whose `data(name)` fetches the URL in `data`. The engine writes the module files and data files only for a tool that built without an error; a tool with an error gives its page no `tool` prop. A module that several pages declare is built once and shared. The hash in each file name changes when any byte of the module or its data changes, and the page's rendered HTML changes with it.
