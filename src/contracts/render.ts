@@ -61,6 +61,22 @@ export interface Island {
 }
 
 /**
+ * A page's tool module, built for the browser. The theme loads `src` with a dynamic `import()` from its own island and
+ * hands the module a `ToolContext` whose `data(name)` fetches the URL `data[name]`. Set only on a page whose front
+ * matter declares a tool module.
+ */
+export interface ToolIsland {
+  /** URL of the tool's entry module, including `base`, with a content hash in its name. */
+  readonly src: string;
+  /** Each declared data file's name to its URL, including `base`, in name order. */
+  readonly data: Readonly<Record<string, string>>;
+  /** True when the page lets the module use `fetch`. */
+  readonly network: boolean;
+  /** The tool contract version the build was made for. A module that declares a newer one must be refused. */
+  readonly contractVersion: number;
+}
+
+/**
  * Requests a layout makes of the engine while it renders one page. They change only what the engine
  * adds around the page's own HTML, never the layout's output.
  */
@@ -106,6 +122,8 @@ export interface LayoutProps {
   readonly record?: RecordProps;
   /** The records, groups, and pagination of a list page; unset on every other page. */
   readonly list?: ListProps;
+  /** The tool module of a page that declares one in its front matter; unset on every other page. */
+  readonly tool?: ToolIsland;
   /** Renders a component by name; see {@link RenderComponent}. */
   readonly renderComponent: RenderComponent;
 }

@@ -8,6 +8,8 @@ The TypeScript types every engine, output, and theme task codes against. The ent
 
 `version.ts` exports `THEME_CONTRACT_MAJOR` (1) and `THEME_CONTRACT_MINOR` (0). They describe the 0.2.7 theme surface, so a theme can read which contract it was written against. A breaking change to a theme-facing type bumps the major; an additive one bumps the minor. Every runtime export of the entry is an integer constant whose name ends in `_VERSION`, `_MAJOR`, or `_MINOR`. `test/contracts-import.test.ts` enforces that, so a new version number needs no test edit.
 
+`TOOL_CONTRACT_VERSION` (1) versions the tool contract in `tool.ts`, on its own schedule; see `docs/design/tool-island.md`. It is defined in `version.ts`, not `tool.ts`, so the entry still loads only the version module.
+
 `CLIENT_CONTRACT_VERSION` stays with the client adapter and is not the theme version. It versions the contract between the engine and agent clients, which changes on its own schedule and which a theme never consumes. Folding it into the theme numbers would force theme releases for client changes, and the reverse.
 
 **Design note for this change:** it adds `version.ts` and two runtime exports to `index.ts`. Units affected: the contracts entry (`@velella/mizzen/contracts`), `test/contracts-import.test.ts` (the entry is no longer types only), and themes, which may now read the numbers. No existing type changes.
@@ -24,6 +26,7 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 | `output.ts` | `Output`, `OutputFile`, `OutputContext` |
 | `render.ts` | `Layout`, `Chrome`, `Component` and their props, `Island`, `Head` |
 | `plugin.ts` | `Plugin` and its hooks |
-| `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR` |
+| `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, `TOOL_CONTRACT_VERSION` |
+| `tool.ts` | `ToolModule`, `ToolInput`, `ToolContext`, `ToolResult` and their parts |
 
 Every exported type has a doc comment. Types are `readonly` throughout: a stage returns a new value instead of changing its input.

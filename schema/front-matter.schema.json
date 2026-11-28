@@ -199,6 +199,45 @@
       "minLength": 1,
       "description": "Page title. Without it, the first `h1` of the body; without that, the file name."
     },
+    "tool": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module"],
+          "properties": {
+            "module": {
+              "type": "string",
+              "pattern": "\\.(ts|js)$",
+              "description": "The tool module, a `.ts` or `.js` file inside the site source."
+            },
+            "data": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "description": "Data files inside the site source that `context.data(name)` can read; they are copied byte for byte."
+            },
+            "network": {
+              "type": "boolean",
+              "default": false,
+              "description": "`true` lets the module use `fetch`; without it the purity check reports a `fetch` call."
+            },
+            "maxBytes": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "default": 262144,
+              "description": "The byte budget of the minified module graph; data files are not counted."
+            },
+            "allowImpure": {
+              "type": "object",
+              "additionalProperties": { "type": "string", "minLength": 1 },
+              "description": "Packages the purity check skips, each with the reason their use of the DOM or `fetch` is not reachable from `run`."
+            }
+          }
+        }
+      ],
+      "description": "A page tool. A string copies that one file under the same path (the 0.2.7 form). An object names a tool module the build compiles for the browser, with its data files, network use, and size budget; see the tool island guide."
+    },
     "translation_key": {
       "type": "string",
       "minLength": 1,

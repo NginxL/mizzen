@@ -1967,6 +1967,36 @@ const tocFlags: AcceptanceCase = {
   },
 };
 
+const TOOL_SITE = join(ROOT, "examples/tool-island");
+
+const toolIsland: AcceptanceCase = {
+  id: "acc-tool-island",
+  title: "A tool module passes mizzen tool check with file, paste, and url input",
+  run: (ctx) => {
+    const site = join(ctx.dir, "tool-site");
+    cpSync(TOOL_SITE, site, { recursive: true });
+    const install = spawnSync("npm", ["install", "--offline", "--no-audit", "--no-fund", "--ignore-scripts"], { cwd: site, encoding: "utf8" });
+    check(install.status === 0, `npm install failed: ${install.stderr}`);
+    const page = join(site, "index.md");
+    const result = ctx.mizzen(
+      ["tool", "check", join(site, "tool/word-stats.ts"), "--root", site, "--data", site, "--input", `paste=${page}`, "--input", `file=${page}`, "--input", `url=${page}`, "--format", "json"],
+      ctx.dir,
+    );
+    check(result.status === 0, `tool check failed: ${result.stdout}${result.stderr}`);
+    const report = JSON.parse(result.stdout) as { ok: boolean; runs: unknown[] };
+    check(report.ok && report.runs.length === 3, "tool check did not run all three input kinds");
+
+    // The same site builds: the layout receives the module and data URLs under the base.
+    const themeRoot = theme(ctx.dir, { doc: 'export default (p: any) => `<html><body>${p.page.html}<p id="tool">${p.tool ? p.tool.src : "none"}</p></body></html>`;\n' });
+    const out = build(ctx, site, themeRoot);
+    const html = read(out, "tool/index.html");
+    const src = /<p id="tool">([^<]*)<\/p>/.exec(html)?.[1] ?? "";
+    check(/^\/sample\/assets\/tools\/tool-word-stats\/word-stats\.[0-9a-f]{10}\.js$/.test(src), `the layout got the wrong tool URL: ${src}`);
+    check(existsSync(join(out, src.replace("/sample/", ""))), "the tool module was not written");
+    check(read(out, "index.html").includes('<p id="tool">none</p>'), "a page without a tool got an island");
+  },
+};
+
 /** Every required case, in the order a release runs them. */
 export const CASES: readonly AcceptanceCase[] = [
   checkReports,
@@ -2011,4 +2041,5 @@ export const CASES: readonly AcceptanceCase[] = [
   executableExamples,
   orgSiteGaps,
   tocFlags,
+  toolIsland,
 ];

@@ -2648,6 +2648,13 @@
       "status": "shipped",
       "case": "acc-toc-flags",
       "epic": 1460
+    },
+    {
+      "id": "run-a-page-tool-in-the-browser",
+      "title": "Compile a tool module for the browser and check it in Node",
+      "status": "shipped",
+      "case": "acc-tool-island",
+      "epic": 1459
     }
   ]
 }

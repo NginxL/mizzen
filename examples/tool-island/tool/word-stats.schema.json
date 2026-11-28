@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "required": ["word", "count"],
+  "properties": {
+    "word": { "type": "string" },
+    "count": { "type": "integer", "minimum": 1 }
+  }
+}

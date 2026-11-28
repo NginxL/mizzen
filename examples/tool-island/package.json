@@ -1,0 +1,9 @@
+{
+  "name": "tool-island-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "word-split": "file:packages/word-split"
+  }
+}

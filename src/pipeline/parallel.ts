@@ -41,6 +41,7 @@ import { loadRegistry, type ThemeRegistry } from "../render/registry.ts";
 import { recordPropsWithCalendar } from "../outputs/record-calendar.ts";
 import { renderPage, type ThemeComponent } from "../render/render.ts";
 import { islandUrl } from "../render/islands.ts";
+import { toolIslandOf } from "../tools/props.ts";
 import type { Island } from "../contracts/render.ts";
 
 /** One page after rendering: its HTML document and what rendering found. */
@@ -222,6 +223,7 @@ export function renderOnePage(
   const registered = registry.layouts[name]!;
   const record = recordPropsWithCalendar(site, page);
   const list = page.list;
+  const tool = toolIslandOf(site, page);
   const result = renderPage({
     site,
     page,
@@ -233,6 +235,7 @@ export function renderOnePage(
     head: headMeta(site, page, trail, images),
     ...(record === undefined ? {} : { record }),
     ...(list === undefined ? {} : { list }),
+    ...(tool === undefined ? {} : { tool }),
   });
   const css = registered.css === undefined ? result.css : [registered.css, ...result.css];
   return {

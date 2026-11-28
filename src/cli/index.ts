@@ -38,6 +38,7 @@ import { runPropagation } from "./propagation.ts";
 import { runAuthor } from "./author.ts";
 import { runImport } from "./import.ts";
 import { runInputs } from "./inputs.ts";
+import { runTool } from "./tool.ts";
 import { staleDiagnostics } from "../stale/diagnostics.ts";
 import { buildModel } from "../model/build.ts";
 import { urlsReport } from "./urls.ts";
@@ -75,7 +76,7 @@ import type { ReadinessDimension } from "../contracts/readiness.ts";
 export const NAME = "mizzen";
 
 /** Every command the parser registers, in the order the help lists them. */
-export const COMMANDS = ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "decisions", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "federation", "graph", "import", "init", "knowledge", "mcp", "network", "pack", "propagate", "published-site", "readiness", "references", "reproduce", "stale", "surface", "trace", "urls", "verify", "versions", "watch", "inputs"] as const;
+export const COMMANDS = ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "decisions", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "federation", "graph", "import", "init", "knowledge", "mcp", "network", "pack", "propagate", "published-site", "readiness", "references", "reproduce", "stale", "surface", "trace", "urls", "verify", "versions", "watch", "inputs", "tool"] as const;
 
 const FORMATS = ["text", "json", "sarif"] as const;
 type Format = (typeof FORMATS)[number];
@@ -207,6 +208,7 @@ Commands:
   inputs verify <file>      Check every content hash and that no undeclared bytes follow; changes nothing
   inputs import <file> [dir]
                             Install a package's inputs and lock entries (--accept on a conflict)
+  tool check <module>       Build a tool module, import it in Node with no DOM, run it per input, and validate each result (--input, --data, --root, --network, --timeout, --format)
 
 Options:
   --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
@@ -478,6 +480,11 @@ type InputsOpts = {
   readonly args: readonly string[];
 };
 
+type ToolOpts = {
+  readonly command: "tool";
+  readonly args: readonly string[];
+};
+
 type InitOpts = {
   readonly command: "init";
   readonly root: string;
@@ -706,6 +713,7 @@ type Parsed =
         | InitOpts
         | ImportOpts
         | InputsOpts
+        | ToolOpts
         | McpOpts
         | EvidenceOpts
         | NetworkOpts
@@ -1717,6 +1725,10 @@ export function parseArgs(args: readonly string[]): Parsed {
     if (rest[0] === "-h" || rest[0] === "--help") return { help: true };
     return { options: { command: "inputs", args: rest } };
   }
+  if (command === "tool") {
+    if (rest[0] === "-h" || rest[0] === "--help") return { help: true };
+    return { options: { command: "tool", args: rest } };
+  }
   if (command === "data") return parseData(rest);
   if (command === "urls") return parseUrls(rest);
   if (command === "init") return parseInit(rest);
@@ -2240,6 +2252,15 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
         return await runSiteAttestation(options.args, { log, error });
       }
       return await runPublishedSite(options.args, { log, error });
+    } catch (err) {
+      error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
+      return 2;
+    }
+  }
+
+  if (options.command === "tool") {
+    try {
+      return await runTool(options.args, { log, error });
     } catch (err) {
       error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
       return 2;
