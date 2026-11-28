@@ -3,9 +3,9 @@ import { relative, resolve, sep } from "node:path";
 import type { Page } from "../contracts/content.ts";
 import type { Diagnostic } from "../contracts/diagnostic.ts";
 import { frontMatterSpan, isInside } from "../outputs/page-tools.ts";
+import { DEFAULT_MODULE_BYTES } from "./budget.ts";
 
-/** The default size budget of a tool's module graph, in bytes. */
-export const DEFAULT_MODULE_BYTES = 256 * 1024;
+export { DEFAULT_MODULE_BYTES };
 
 /** A page's `tool:` object, resolved: every path is relative to the site source, with `/` separators. */
 export interface ToolDeclaration {
