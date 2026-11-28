@@ -20,6 +20,7 @@ This release adds a compiled tool module for a page, control over the table of c
 
 - Fix the data benchmark: the gate compares CPU time, a one-record rebuild is faster, and the results are published from data. See [Performance](/performance/). Case: `acc-benchmark`.
 - Fix the docs site deploy: build Lateen's stylesheet (`npm run ui:build`) and pin Lateen to `v0.2.5`, so the published site is no longer unstyled. The home page now uses Lateen's showpiece layout.
+- Sign the GitHub Release: it now carries the tarball that was tested and published to npm, its `SHA256SUMS`, and a build provenance attestation made with the job's OIDC token, verified with `gh attestation verify` in the same workflow. The repository also runs OpenSSF Scorecard weekly and publishes the result. Tests: `test/ci-workflows.test.ts`.
 - Release comparison: the baseline is the published `0.2.7` package. A changed public file passes only when `fixtures/compat-0.2.7/intended.json` names it with a reason; the report lists each one. Tests: `test/compat-0.2.7.test.ts`.
 
 ## 0.2.7 — 2026-11-25
