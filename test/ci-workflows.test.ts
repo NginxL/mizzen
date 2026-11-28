@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { parse } from "yaml";
 
 interface Step {
+  readonly if?: string;
   readonly run?: string;
   readonly uses?: string;
   readonly with?: Record<string, unknown>;
