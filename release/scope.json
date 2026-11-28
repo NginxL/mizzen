@@ -2655,6 +2655,13 @@
       "status": "shipped",
       "case": "acc-tool-island",
       "epic": 1459
+    },
+    {
+      "id": "draw-social-images-from-a-theme",
+      "title": "Draw social images from templates and presets a theme ships",
+      "status": "shipped",
+      "case": "acc-social-theme-template",
+      "epic": 1461
     }
   ]
 }

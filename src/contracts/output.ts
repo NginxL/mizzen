@@ -17,6 +17,20 @@ export interface OutputBuild {
   readonly workers: number;
   /** Absolute folder an output may keep reusable results in, or absent when the build does not cache. */
   readonly cacheDir?: string;
+  /** Absolute path of the theme folder; absent where an output is run without a build. */
+  readonly themeRoot?: string;
+  /** What the theme's `social.resolve` returned for this build; absent when the theme has no `social` hook. */
+  readonly themeSocial?: OutputThemeSocial;
+}
+
+/** A theme's social hook after the engine validated it and called `resolve` once for the build. */
+export interface OutputThemeSocial {
+  /** The folder of templates, relative to the theme root, as `ThemeSocial.templates` named it (default `social`). */
+  readonly templates: string;
+  /** Validated token values by name. */
+  readonly tokens: Readonly<Record<string, string>>;
+  /** Font files relative to the theme root, in the theme's order. */
+  readonly fonts: readonly string[];
 }
 
 /** What the engine hands an output besides the site model. */
