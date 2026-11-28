@@ -59,8 +59,8 @@ test("a page with a bad toc value keeps the site default and reports toc.range a
     const found = diagnostics.filter((d) => d.id === "toc.range");
     assert.equal(found.length, 1, bad);
     assert.equal(found[0]!.severity, "error");
-    assert.equal(found[0]!.pos.file, "page.md");
-    assert.equal(found[0]!.pos.line, 3, bad);
+    assert.equal(found[0]!.pos!.file, "page.md");
+    assert.equal(found[0]!.pos!.line, 3, bad);
   }
 });
 
@@ -70,7 +70,7 @@ test("a bad toc in mizzen.yml is a toc.range error at the key and the default st
     assert.deepEqual(page.toc, { min: 2, max: 3 }, bad);
     const found = diagnostics.filter((d) => d.id === "toc.range");
     assert.equal(found.length, 1, bad);
-    assert.equal(found[0]!.pos.file, "mizzen.yml");
+    assert.equal(found[0]!.pos!.file, "mizzen.yml");
   }
 });
 
