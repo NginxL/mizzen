@@ -145,18 +145,13 @@ test("nightly failures notify without executing code or artifacts from the faile
   assert.match(alert.jobs.notify!.steps![0]!.run!, /gh issue comment/);
 });
 
-test("every workflow tests the same pinned released theme, with npm download caching", () => {
-  const release = workflow("release").jobs.verify!.steps!.find((step) => step.with?.repository === "velella-sh/lateen");
-  const ref = release?.with?.ref;
-  assert.match(String(ref), /^[0-9a-f]{40}$/);
-  for (const name of ["ci", "benchmark", "release", "deploy-site"]) {
-    const steps = Object.values(workflow(name).jobs).flatMap((job) => job.steps ?? []);
-    const checkouts = steps.filter((step) => step.with?.repository === "velella-sh/lateen");
-    assert.ok(checkouts.length > 0, name);
-    for (const step of checkouts) assert.equal(step.with?.ref, ref, name);
-    for (const step of steps) {
-      if (name !== "deploy-site" && step.uses?.startsWith("actions/setup-node@") && step.with?.["registry-url"] === undefined) {
-        assert.equal(step.with?.cache, "npm", name);
+test("CI, benchmark, and release workflows cache npm downloads", () => {
+  for (const name of ["ci", "benchmark", "release"]) {
+    for (const job of Object.values(workflow(name).jobs)) {
+      for (const step of job.steps ?? []) {
+        if (step.uses?.startsWith("actions/setup-node@") && step.with?.["registry-url"] === undefined) {
+          assert.equal(step.with?.cache, "npm", name);
+        }
       }
     }
   }

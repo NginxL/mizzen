@@ -34,9 +34,6 @@ concurrency:
 
 env:
   TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
-  # The published theme this release is verified with. Bump it when the theme ships a matching release; a moving
-  # main branch could hide an engine regression behind a simultaneous theme change.
-  LATEEN_VERSION: "0.2.5"
 
 jobs:
   verify:
@@ -125,7 +122,7 @@ jobs:
           (cd lateen && npm pack --silent --pack-destination "$RUNNER_TEMP/theme" >/dev/null)
           (cd "$RUNNER_TEMP/dist" && sha256sum ./*.tgz > SHA256SUMS && cat SHA256SUMS)
           echo "digest=$(cut -d' ' -f1 "$RUNNER_TEMP/dist/SHA256SUMS")" >> "$GITHUB_OUTPUT"
-          echo "theme @velella/lateen@$LATEEN_VERSION: $(cd "$RUNNER_TEMP/theme" && sha256sum ./*.tgz)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Lateen: $(cd "$RUNNER_TEMP/theme" && sha256sum ./*.tgz)" >> "$GITHUB_STEP_SUMMARY"
       - name: Smoke-test the release tarball
         if: steps.meta.outputs.published != 'true'
         working-directory: mizzen
