@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: velella-sh/lateen
-          ref: v0.2.5
+          ref: 9ba39f7f6dc39bc995931f00f4c41c60d446e3d6 # v0.2.5
           path: lateen
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -47,8 +47,9 @@ jobs:
       - name: Install both repositories
         run: |
           set -euo pipefail
-          (cd mizzen && npm install --no-audit --no-fund && npm run build)
-          (cd lateen && npm install --no-audit --no-fund --no-save ../mizzen)
+          (cd mizzen && npm ci --no-audit --no-fund && npm run build)
+          (cd lateen && npm ci --no-audit --no-fund)
+          node mizzen/scripts/link-candidate.ts mizzen lateen
           # styles/generated.css is not committed; without this build the site has no sailcloth stylesheet.
           (cd lateen && npm run ui:build)
       - name: Add the scheduled benchmark runs to the published history

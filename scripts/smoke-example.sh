@@ -25,8 +25,8 @@ if [ -n "$mizzen_tarball" ]; then cp "$mizzen_tarball" "$work/tar/"; else (cd "$
 if [ -n "$lateen_tarball" ]; then cp "$lateen_tarball" "$work/tar/"; else (cd "$lateen" && npm pack --silent --pack-destination "$work/tar" >/dev/null); fi
 
 cd "$work/project"
-npm init -y >/dev/null
-npm install --silent --no-audit --no-fund "$work"/tar/velella-mizzen-*.tgz "$work"/tar/velella-lateen-*.tgz preact
+bash "$mizzen/scripts/install-packed.sh" "$PWD" "$work"/tar/velella-mizzen-*.tgz \
+  "$lateen" "$work"/tar/velella-lateen-*.tgz
 
 cp -R "$mizzen/examples/data-site" site
 node -e '
@@ -35,12 +35,12 @@ node -e '
   fs.writeFileSync("site/mizzen.yml", text.replace(/^collections:$/m, "theme:\n  name: \"@velella/lateen\"\ncollections:"));
 '
 
-npx mizzen build site --out first
-npx mizzen build site --out second
-npx mizzen verify first
-npx mizzen verify second
-npx mizzen urls check site
-npx mizzen diff first first --format json > self-diff.json
+./node_modules/.bin/mizzen build site --out first
+./node_modules/.bin/mizzen build site --out second
+./node_modules/.bin/mizzen verify first
+./node_modules/.bin/mizzen verify second
+./node_modules/.bin/mizzen urls check site
+./node_modules/.bin/mizzen diff first first --format json > self-diff.json
 node -e '
   const assert = require("node:assert/strict");
   const report = require("./self-diff.json");
@@ -101,7 +101,7 @@ build_first_project_sample() {
     const text = fs.readFileSync(file, "utf8");
     fs.writeFileSync(file, text.replace(/^collections:$/m, "theme:\n  name: \"@velella/lateen\"\ncollections:"));
   ' "sample-$sample/mizzen.yml"
-  npx mizzen build "sample-$sample" --out "out-$sample"
+  ./node_modules/.bin/mizzen build "sample-$sample" --out "out-$sample"
   for page in "$@"; do test -s "out-$sample/$page"; done
   echo "the $sample first-project sample builds from the installed package"
 }

@@ -1,18 +1,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { parse } from "yaml";
 
-const pin = (name: string): string => {
-  const workflow = parse(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8")) as { env?: Record<string, string> };
-  const version = workflow.env?.LATEEN_VERSION;
-  assert.ok(version !== undefined, `${name}.yml sets LATEEN_VERSION`);
-  return version;
-};
-
-test("the benchmark and release workflows pin the same released theme version, never a moving branch", () => {
-  const benchmark = pin("benchmark");
-  const release = pin("release");
-  assert.equal(benchmark, release, `benchmark.yml pins ${benchmark} but release.yml pins ${release}`);
-  assert.match(release, /^\d+\.\d+\.\d+$/, "a released version, not a branch or a range");
+test("CI, benchmark, Pages, and release check out the same Lateen release commit", () => {
+  const pins = new Set<string>();
+  for (const name of ["ci", "benchmark", "deploy-site", "release"]) {
+    const workflow = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8");
+    const checkouts = [...workflow.matchAll(/repository: velella-sh\/lateen\n[ \t]+ref: ([^\n]+)/g)];
+    assert.ok(checkouts.length > 0, `${name}.yml checks out Lateen`);
+    for (const [, ref] of checkouts) {
+      assert.match(ref!, /^[0-9a-f]{40} # v\d+\.\d+\.\d+$/, name);
+      pins.add(ref!);
+    }
+  }
+  assert.equal(pins.size, 1, `Lateen checkout pins differ: ${[...pins].join(", ")}`);
 });
