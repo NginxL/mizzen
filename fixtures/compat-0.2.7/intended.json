@@ -1,0 +1,10 @@
+[
+  {
+    "path": "legacy.html",
+    "reason": "A redirect page now carries the script that appends the old address's query string and fragment to the target. The target URL, the meta refresh, and the canonical link are unchanged."
+  },
+  {
+    "path": "old-guide/index.html",
+    "reason": "A redirect page now carries the script that appends the old address's query string and fragment to the target. The target URL, the meta refresh, and the canonical link are unchanged."
+  }
+]

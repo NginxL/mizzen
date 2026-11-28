@@ -1,0 +1,12 @@
+# A small site that uses the two 0.2.7 forms the 0.2.8 release must not change: the string form of `tool:` and a
+# site-only social image template.
+title: Sample tools
+description: A site with a copied page tool and a site-only social image template.
+lang: en
+url: https://example.com
+base: /tools
+social:
+  template: default
+  fonts:
+    - fonts/geist-sans-latin-400-normal.woff
+    - fonts/vazirmatn-arabic-400-normal.woff
