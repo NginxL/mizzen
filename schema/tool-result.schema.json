@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://velella.sh/mizzen/schema/tool-result.schema.json",
+  "title": "Mizzen tool result",
+  "description": "The serialisable part of a `ToolResult`: what a tool module's `run` returns, as `mizzen tool check` reads it. Data only: no markup and no rendering hint. A download's `bytes` are written as a base64 string when a result is serialised; in memory they are a `Uint8Array`.",
+  "type": "object",
+  "required": ["status", "message", "records"],
+  "properties": {
+    "status": {
+      "enum": ["ok", "no-data", "error"],
+      "description": "`no-data` means the input was valid and held nothing to report; `error` carries the reason in `message`."
+    },
+    "message": {
+      "type": "string",
+      "description": "One plain-text sentence a reader can be shown for any status."
+    },
+    "records": {
+      "type": "array",
+      "description": "Objects whose shape the module's `recordsSchema` describes.",
+      "items": { "type": "object" }
+    },
+    "summary": {
+      "type": "array",
+      "description": "Label and number pairs to show beside the records.",
+      "items": {
+        "type": "object",
+        "required": ["label", "value"],
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "type": "number" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "groups": {
+      "type": "array",
+      "description": "A grouping of `records`: a label and the indexes of the records in it.",
+      "items": {
+        "type": "object",
+        "required": ["label", "records"],
+        "properties": {
+          "label": { "type": "string" },
+          "records": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "downloads": {
+      "type": "array",
+      "description": "Files the reader may save. Each has `text` or `bytes`, never both.",
+      "items": {
+        "type": "object",
+        "required": ["name", "mediaType"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "mediaType": { "type": "string", "minLength": 1 },
+          "text": { "type": "string" },
+          "bytes": { "type": "string", "description": "Base64 of the file's bytes." }
+        },
+        "oneOf": [{ "required": ["text"], "properties": { "text": {} } }, { "required": ["bytes"], "properties": { "bytes": {} } }],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
