@@ -36,6 +36,7 @@ import { pageLang } from "../content/lang.ts";
 import { normalizeBase, permalink } from "../content/permalink.ts";
 import { resolveTitle } from "../content/title.ts";
 import type { Block, Diagnostic, FrontMatter, Heading, NavItem, NavTree, Page, Plugin, PreviewPolicy, Site, SourcePos } from "../contracts/index.ts";
+import { stripHeadingFlags } from "../markdown/heading-attrs.ts";
 import { markdownToHtml } from "../markdown/to-html.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
 import { applyRecordLinks } from "../markdown/plugins/links.ts";
@@ -157,7 +158,7 @@ function withBlockIds(html: string, blocks: readonly Block[]): string {
 /** Headings with their positions, from the top-level `h` nodes and the expanded body's source spans. */
 function headingsOf(
   tree: { readonly children: readonly { readonly type: string }[] },
-  collected: readonly { readonly depth: number; readonly text: string; readonly id: string }[],
+  collected: readonly { readonly depth: number; readonly text: string; readonly id: string; readonly toc?: false }[],
   file: string,
   spans: readonly IncludeSpan[] = [],
 ): Heading[] {
@@ -177,6 +178,7 @@ function headingsOf(
       id: h.id,
       text: h.text,
       pos: mapped ?? { file, line, column, endLine, endColumn },
+      ...(h.toc === false ? { toc: false as const } : {}),
     };
   });
 }
@@ -517,6 +519,15 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       const out = await markdownToHtml(tree, rel, spans);
       html = out.html;
       headings = headingsOf(tree, out.headings, rel, spans);
+      out.headings.forEach((h, i) => {
+        const heading = headings[i];
+        if (h.unknownFlags === undefined || heading === undefined) return;
+        diagnostics.warn(
+          "toc.flag",
+          `Unknown heading flag ${h.unknownFlags.map((flag) => `"${flag}"`).join(", ")}; the block is left as text.`,
+          { pos: heading.pos, help: "Use {.no-toc} to keep a heading out of the table of contents, and {#id} to set its anchor." },
+        );
+      });
     }
 
     const draft: Page = {
@@ -530,7 +541,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       toc: { min: 2, max: 3 },
       ...(pageBlocks === undefined ? {} : { blocks: pageBlocks.blocks }),
       html,
-      markdown: directives.markdown,
+      markdown: stripHeadingFlags(directives.markdown),
       kind: "doc",
       ...(pageKnowledge === undefined ? {} : { knowledge: pageKnowledge }),
       ...(behaviors.declarations.length === 0 ? {} : { behaviors: behaviors.declarations }),

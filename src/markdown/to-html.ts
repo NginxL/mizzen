@@ -39,6 +39,10 @@ export interface PageHeading {
   readonly depth: number;
   readonly text: string;
   readonly id: string;
+  /** `false` when the heading is excluded from the table of contents with `{.no-toc}`. */
+  readonly toc?: false;
+  /** Flags of a trailing attribute block the engine does not know, left as literal text. */
+  readonly unknownFlags?: readonly string[];
 }
 
 /** The HTML of one page and the headings it contains. */
@@ -134,8 +138,14 @@ function collectHeadings(tree: Root): PageHeading[] {
   for (const node of tree.children) {
     if (node.type !== "heading") continue;
     const heading = node as Heading;
-    const id = (heading.data as { id?: string } | undefined)?.id ?? "";
-    headings.push({ depth: heading.depth, text: textOf(heading), id });
+    const data = heading.data as { id?: string; toc?: false; unknownFlags?: readonly string[] } | undefined;
+    headings.push({
+      depth: heading.depth,
+      text: textOf(heading),
+      id: data?.id ?? "",
+      ...(data?.toc === false ? { toc: false as const } : {}),
+      ...(data?.unknownFlags === undefined ? {} : { unknownFlags: data.unknownFlags }),
+    });
   }
   return headings;
 }
