@@ -49,10 +49,11 @@ export function renderPageKey(
   records = "",
   asOf?: string,
   image = "",
+  tool = "",
 ): string {
   const hash = createHash("sha256");
   hash.update(
-    `mizzen-render-page\0${RENDER_CACHE_FORMAT}\0${settings}\0${defaultLayout ?? ""}\0${evidence}\0${records}\0${asOf ?? ""}\0${image}\0`,
+    `mizzen-render-page\0${RENDER_CACHE_FORMAT}\0${settings}\0${defaultLayout ?? ""}\0${evidence}\0${records}\0${asOf ?? ""}\0${image}\0${tool}\0`,
   );
   hash.update(JSON.stringify(page));
   return hash.digest("hex");

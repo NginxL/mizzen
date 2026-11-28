@@ -3,7 +3,7 @@ import { render as renderToString } from "preact-render-to-string";
 import type { Page, Site } from "../contracts/content.ts";
 import type { Diagnostic } from "../contracts/diagnostic.ts";
 import type { Pager, Trail } from "../contracts/nav.ts";
-import type { Component, Head, Island, Layout, RenderNode } from "../contracts/render.ts";
+import type { Component, Head, Island, Layout, RenderNode, ToolIsland } from "../contracts/render.ts";
 import type { ListProps, RecordProps } from "../contracts/data.ts";
 import type { SourcePos } from "../contracts/source.ts";
 import { parseSpan } from "../source/spans.ts";
@@ -35,6 +35,8 @@ export interface RenderOptions {
   readonly record?: RecordProps;
   /** The list of a list page; unset on every other page. */
   readonly list?: ListProps;
+  /** The built tool module of a page that declares one; unset on every other page. */
+  readonly tool?: ToolIsland;
 }
 
 /** The HTML document plus the islands and CSS the page actually used. */
@@ -342,6 +344,7 @@ export function renderPage(options: RenderOptions): RenderResult {
     renderComponent,
     ...(options.record === undefined ? {} : { record: options.record }),
     ...(options.list === undefined ? {} : { list: options.list }),
+    ...(options.tool === undefined ? {} : { tool: options.tool }),
   });
   const body = stringOf(node);
   // Existing layouts may append client modules to the list they receive.

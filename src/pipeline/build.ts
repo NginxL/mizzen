@@ -36,6 +36,7 @@ import { moduleName } from "../runtime/modules.ts";
 import { EXAMPLES_LOCK_FILE, pinnedExamplesOf, readExamplesLock } from "../examples/pinned.ts";
 import { plannedSocialImages } from "../social/plan.ts";
 import { createRenderPool, renderOnePage, type RenderPool } from "./parallel.ts";
+import { buildPageTools, TOOL_ISLANDS_KEY } from "../tools/props.ts";
 import { placeholderDiagnostics } from "./placeholder-diagnostic.ts";
 
 /** Options of {@link build}. */
@@ -537,6 +538,14 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     }
   }
 
+  // A page's tool module is compiled and checked before any page renders: the layout gets its URL as `props.tool`, handed
+  // through `site.data` so the render workers see it too. A page's tool hash is part of its render key.
+  const toolBuild = await buildPageTools(site, root);
+  for (const d of toolBuild.diagnostics) diagnostics.report(d);
+  if (toolBuild.islands.size > 0 && !Object.hasOwn(site.data, TOOL_ISLANDS_KEY)) {
+    renderSite = { ...renderSite, data: { ...renderSite.data, [TOOL_ISLANDS_KEY]: Object.fromEntries(toolBuild.islands) } };
+  }
+
   // Its key stands in for the collection sources with the site's shape (see `recordShapeOf`), so it is computed once the
   // model exists: a record's fields are keyed by the page that shows them, not by the settings every page shares.
   const settingsKey =
@@ -571,6 +580,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
         recordKey(page),
         page.dates === true ? site.config.asOf : undefined,
         socialPages.has(page.url) ? "1" : "",
+        toolBuild.hashes.get(page.url) ?? "",
       );
       pageKeys.set(page.url, key);
     }
@@ -787,6 +797,10 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     const file = { path: EVIDENCE_REPORT_PATH, contents: externalEvidence };
     produced.push(file);
     owner.set(file, "external-evidence");
+  }
+  for (const file of toolBuild.files) {
+    produced.push(file);
+    owner.set(file, "page-tools");
   }
   const outputsStartedAt = performance.now();
   /** Renders happen inside an output that asks for a page; that time belongs to rendering, not to the output. */
