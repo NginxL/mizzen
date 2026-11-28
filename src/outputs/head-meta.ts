@@ -137,7 +137,7 @@ export function headMeta(site: Site, page: Page, trail: Trail, images?: Readonly
   const social = page.frontMatter.og !== false;
 
   const ownImage = text(page.frontMatter.image);
-  const imageValue = ownImage ?? (images === undefined || images.has(page.url) ? socialImagePath(site, page) : undefined);
+  const imageValue = ownImage ?? (images === undefined || images.has(page.url) ? socialImagePath(site, page, images === undefined ? undefined : "default") : undefined);
   const image = social && imageValue !== undefined ? absolute(site, imageValue) : undefined;
 
   const meta: MetaTag[] = [];

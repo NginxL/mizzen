@@ -14,11 +14,19 @@ export interface CachedImage {
 
 /**
  * The key of one image: the template's bytes, the fonts' bytes and order, and the slot values. Nothing else can change
- * a picture, so nothing else is in it.
+ * a picture, so nothing else is in it. The theme's tokens count only as far as the template uses them, sorted by name,
+ * so editing a token redraws the images of the templates that use it and no others. A template with no tokens has the
+ * key it had before themes supplied tokens.
  */
-export function imageKey(templateHash: string, fontsKey: string, values: Readonly<Record<string, string>>): string {
+export function imageKey(
+  templateHash: string,
+  fontsKey: string,
+  values: Readonly<Record<string, string>>,
+  tokens: readonly (readonly [string, string])[] = [],
+): string {
   const sorted = Object.keys(values).sort().map((field) => [field, values[field]]);
-  return createHash("sha256").update(`${FORMAT}\0${templateHash}\0${fontsKey}\0${JSON.stringify(sorted)}`).digest("hex");
+  const used = tokens.length === 0 ? "" : `\0${JSON.stringify([...tokens].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)))}`;
+  return createHash("sha256").update(`${FORMAT}\0${templateHash}\0${fontsKey}\0${JSON.stringify(sorted)}${used}`).digest("hex");
 }
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

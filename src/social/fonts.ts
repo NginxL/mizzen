@@ -211,31 +211,40 @@ function fail(path: string, id: string, message: string, help: string): Diagnost
  * @param root Absolute site root; a font path is relative to it and may not leave it.
  * @param declared The `social.fonts` list.
  */
-export async function loadFonts(root: string, declared: readonly string[]): Promise<FontSet> {
+export async function loadFonts(root: string, declared: readonly string[], theme?: { readonly root: string; readonly fonts: readonly string[] }): Promise<FontSet> {
   const fonts: LoadedFont[] = [];
   const diagnostics: Diagnostic[] = [];
   const key = createHash("sha256");
-  for (const path of declared) {
+  const lists: { base: string; paths: readonly string[]; theme: boolean }[] = [{ base: root, paths: declared, theme: false }];
+  // The theme's fonts come after the site's, so a site font is the first the renderer tries. The marker keeps a site
+  // font list and a theme font list with the same files apart in the key.
+  if (theme !== undefined && theme.fonts.length > 0) lists.push({ base: theme.root, paths: theme.fonts, theme: true });
+  for (const { base, paths, theme: fromTheme } of lists) {
+  if (fromTheme) key.update("theme\0");
+  for (const path of paths) {
     key.update(`${path}\0`);
-    const target = resolve(root, path);
-    const inside = relative(root, target);
+    const where = fromTheme ? "theme folder" : "site root";
+    const target = resolve(base, path);
+    const inside = relative(base, target);
     if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
-      diagnostics.push(fail(path, "social.font-outside", "is outside the site root.", "Declare a font file inside the site."));
+      diagnostics.push(fail(path, "social.font-outside", `is outside the ${where}.`, fromTheme ? "A theme font must be a file inside the theme." : "Declare a font file inside the site."));
       continue;
     }
     let real: string;
     let file: Buffer;
     try {
       real = await realpath(target);
-      const realRoot = await realpath(root);
+      const realRoot = await realpath(base);
       const realInside = relative(realRoot, real);
       if (realInside === ".." || realInside.startsWith(`..${sep}`) || isAbsolute(realInside)) {
-        diagnostics.push(fail(path, "social.font-outside", "resolves to a file outside the site root.", "Declare a font file inside the site."));
+        diagnostics.push(fail(path, "social.font-outside", `resolves to a file outside the ${where}.`, fromTheme ? "A theme font must be a file inside the theme." : "Declare a font file inside the site."));
         continue;
       }
       file = await readFile(real);
     } catch {
-      diagnostics.push(fail(path, "social.font-missing", "could not be read.", "Fix the path in `social.fonts`, or remove it. No system font is used instead."));
+      diagnostics.push(
+        fail(path, "social.font-missing", "could not be read.", fromTheme ? "The theme names a font file it does not ship. No system font is used instead." : "Fix the path in `social.fonts`, or remove it. No system font is used instead."),
+      );
       continue;
     }
     key.update(createHash("sha256").update(file).digest());
@@ -268,6 +277,7 @@ export async function loadFonts(root: string, declared: readonly string[]): Prom
       const reason = error instanceof Error ? error.message : String(error);
       diagnostics.push(fail(path, "social.font-format", `could not be read as a font (${reason}).`, "Use an undamaged `.ttf`, `.otf`, or `.woff` file."));
     }
+  }
   }
   return { fonts, key: key.digest("hex"), diagnostics };
 }

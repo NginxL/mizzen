@@ -5,7 +5,7 @@ import { loadFonts, missingCharacters } from "../social/fonts.ts";
 import { socialImageFile } from "../social/image-path.ts";
 import { drawImages, type ImageResult } from "../social/batch.ts";
 import { ImageCache, imageKey } from "../social/cache.ts";
-import { loadTemplate, templateNameFor, type SocialTemplate } from "../social/template.ts";
+import { loadTemplate, templateNameFor, themeDefaultTemplate, themeTemplatesOf, type SocialTemplate } from "../social/template.ts";
 
 /**
  * Writes one 1200 by 630 PNG per page under `assets/social/`, drawn from the SVG template the site names in
@@ -46,13 +46,15 @@ export const socialImages: Output = {
     if (config === undefined || build === undefined) return [];
     const sourceDir = resolve(build.root, site.config.source);
 
-    const fonts = await loadFonts(build.root, config.fonts);
+    const theme = themeTemplatesOf(build);
+    const fonts = await loadFonts(build.root, config.fonts, theme === undefined || build.themeSocial === undefined ? undefined : { root: theme.root, fonts: build.themeSocial.fonts });
+    const fallback = await themeDefaultTemplate(theme);
     for (const diagnostic of fonts.diagnostics) ctx.report(diagnostic);
 
     const templates = new Map<string, SocialTemplate | undefined>();
     const jobs: { page: Page; file: string; template: SocialTemplate }[] = [];
     for (const page of site.pages) {
-      const choice = templateNameFor(site.config, page);
+      const choice = templateNameFor(site.config, page, fallback);
       if (choice.invalid !== undefined) {
         ctx.report({
           id: "social.template-invalid",
@@ -63,10 +65,10 @@ export const socialImages: Output = {
         });
         continue;
       }
-      const file = socialImageFile(site, page);
+      const file = socialImageFile(site, page, fallback);
       if (choice.name === undefined || file === undefined) continue;
       if (!templates.has(choice.name)) {
-        const loaded = await loadTemplate(build.root, sourceDir, choice.name);
+        const loaded = await loadTemplate(build.root, sourceDir, choice.name, theme);
         if (loaded.ok) templates.set(choice.name, loaded.template);
         else {
           templates.set(choice.name, undefined);
@@ -81,7 +83,7 @@ export const socialImages: Output = {
     const cache = build.cacheDir === undefined ? undefined : new ImageCache(build.cacheDir);
     const prepared = jobs.map(({ page, file, template }) => {
       const values = valuesOf(site, page, template.slots.map((slot) => slot.field));
-      return { page, file, template, values, key: imageKey(template.hash, fonts.key, values) };
+      return { page, file, template, values, key: imageKey(template.hash, fonts.key, values, template.tokens) };
     });
 
     // Reuse what an earlier build drew from the same template, fonts, and text; draw only the rest.

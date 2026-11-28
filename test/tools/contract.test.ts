@@ -67,4 +67,5 @@ test("a sample result validates against the schema, and a bad one does not", () 
 test("the contract declarations match their recorded hashes", () => {
   assert.equal(declarationHash("src/contracts/tool.ts"), recorded("tool.ts"), "update test/fixtures/theme-contract/tool.ts.sha256 with the change");
   assert.equal(declarationHash("src/contracts/render.ts"), recorded("render.ts"), "update test/fixtures/theme-contract/render.ts.sha256 with the change");
+  assert.equal(declarationHash("src/contracts/theme.ts"), recorded("theme.ts"), "update test/fixtures/theme-contract/theme.ts.sha256 with the change");
 });

@@ -63,8 +63,22 @@ export interface SocialTemplate {
   readonly svg: string;
   /** The text slots in document order. */
   readonly slots: readonly SlotSpec[];
-  /** A hash of {@link SocialTemplate.svg}, for the cache key. */
+  /** A hash of the template as written, with its images inlined and its tokens not yet filled, for the cache key. */
   readonly hash: string;
+  /** Where the file was found: the site's `_templates/social/`, or the theme's template folder. */
+  readonly origin: "site" | "theme";
+  /** The tokens the template uses, by name and value, sorted by name; a token it does not use is not here. */
+  readonly tokens: readonly (readonly [string, string])[];
+}
+
+/** The theme's side of a template lookup. */
+export interface ThemeTemplates {
+  /** Absolute theme folder; a template, an image it names, and every link they go through stay inside it. */
+  readonly root: string;
+  /** The folder of `<name>.svg` files, relative to the theme root. */
+  readonly folder: string;
+  /** The theme's resolved tokens; a template writes `token(<name>)` in an attribute value to use one. */
+  readonly tokens: Readonly<Record<string, string>>;
 }
 
 /** The outcome of reading one template. */
@@ -82,12 +96,17 @@ const SLOT_FIELD = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 /** A `url(` that is not a reference to an element in the same file. */
 const EXTERNAL_URL = /url\(\s*(?!["']?#)/i;
 
-/** The name of the template a page uses, `undefined` for none, or the reason the name is not usable. */
-export function templateNameFor(config: SiteConfig, page: Page): { readonly name: string | undefined; readonly invalid?: string } {
+/**
+ * The name of the template a page uses, `undefined` for none, or the reason the name is not usable.
+ *
+ * @param fallback The name used when neither the page nor `social.template` names one: `default` when a theme
+ * supplies a `default` template, else none, as before themes supplied templates.
+ */
+export function templateNameFor(config: SiteConfig, page: Page, fallback?: string): { readonly name: string | undefined; readonly invalid?: string } {
   if (config.social === undefined) return { name: undefined };
   const own = page.frontMatter.social;
   if (own === false) return { name: undefined };
-  if (own === undefined) return { name: config.social.template };
+  if (own === undefined) return { name: config.social.template ?? fallback };
   if (typeof own !== "string" || !TEMPLATE_NAME.test(own)) {
     return { name: undefined, invalid: `The \`social\` front matter value ${JSON.stringify(own)} is not a template name.` };
   }
@@ -122,35 +141,80 @@ function whole(value: number | undefined): value is number {
  * @param sourceDir Absolute source folder that holds `_templates/`.
  * @param name The template's name.
  */
-export async function loadTemplate(root: string, sourceDir: string, name: string): Promise<TemplateResult> {
-  const path = join(sourceDir, TEMPLATE_FOLDER, `${name}.svg`);
-  const file = relative(root, path).split(sep).join("/");
-  const at: SourcePos = { file, line: 1, column: 1, endLine: 1, endColumn: 1 };
+export async function loadTemplate(root: string, sourceDir: string, name: string, theme?: ThemeTemplates): Promise<TemplateResult> {
+  const sitePath = join(sourceDir, TEMPLATE_FOLDER, `${name}.svg`);
+  const siteFile = relative(root, sitePath).split(sep).join("/");
+  let origin: "site" | "theme" = "site";
+  let path = sitePath;
+  let file = siteFile;
   let source: string;
   try {
-    source = await readFile(path, "utf8");
+    source = await readFile(sitePath, "utf8");
   } catch {
-    return {
+    const themePath = theme === undefined ? undefined : join(theme.root, theme.folder, `${name}.svg`);
+    const themeFile = theme === undefined || themePath === undefined ? undefined : relative(theme.root, themePath).split(sep).join("/");
+    const missing = (looked: string): TemplateResult => ({
       ok: false,
       diagnostics: [
         {
           id: "social.template-missing",
           severity: "error",
-          message: `The social image template "${name}" has no file: ${file} could not be read.`,
-          pos: at,
-          help: `Add the file under \`${TEMPLATE_FOLDER}/\` in the source folder, or name a template that exists.`,
+          message: looked,
+          pos: { file: siteFile, line: 1, column: 1, endLine: 1, endColumn: 1 },
+          help:
+            theme === undefined
+              ? `Add the file under \`${TEMPLATE_FOLDER}/\` in the source folder, or name a template that exists.`
+              : `Add the file under \`${TEMPLATE_FOLDER}/\` in the source folder to override the theme, or name a template the theme ships.`,
         },
       ],
-    };
+    });
+    if (theme === undefined || themePath === undefined || themeFile === undefined) {
+      return missing(`The social image template "${name}" has no file: ${siteFile} could not be read.`);
+    }
+    let real: string;
+    let realRoot: string;
+    try {
+      real = await realpath(themePath);
+      realRoot = await realpath(theme.root);
+    } catch {
+      return missing(`The social image template "${name}" has no file: neither ${siteFile} in the site nor ${themeFile} in the theme could be read.`);
+    }
+    const inside = relative(realRoot, real);
+    if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
+      return {
+        ok: false,
+        diagnostics: [
+          {
+            id: "social.template-invalid",
+            severity: "error",
+            message: `The social image template "${name}" in the theme resolves outside the theme folder: ${themeFile}.`,
+            pos: { file: themeFile, line: 1, column: 1, endLine: 1, endColumn: 1 },
+            help: "A theme template and every link it goes through must stay inside the theme.",
+          },
+        ],
+      };
+    }
+    try {
+      source = await readFile(real, "utf8");
+    } catch {
+      return missing(`The social image template "${name}" has no file: neither ${siteFile} in the site nor ${themeFile} in the theme could be read.`);
+    }
+    origin = "theme";
+    path = themePath;
+    file = themeFile;
   }
+  /** The folder a template and its images belong to: the site root, or the theme folder. */
+  const base = origin === "theme" && theme !== undefined ? theme.root : root;
+  const rooted = origin === "theme" && theme !== undefined ? theme.root : sourceDir;
+  const tokens = theme?.tokens ?? {};
   source = source.replace(/\r\n?/g, "\n");
   if (source.charCodeAt(0) === 0xfeff) source = source.slice(1);
 
   const diagnostics: Diagnostic[] = [];
-  const reject = (offset: number, message: string, help?: string): void => {
+  const reject = (offset: number, message: string, help?: string, id = "social.template-invalid"): void => {
     const { line, column } = lineColumn(source, offset);
     diagnostics.push({
-      id: "social.template-invalid",
+      id,
       severity: "error",
       message: `The social image template "${name}" ${message}`,
       pos: { file, line, column, endLine: line, endColumn: column },
@@ -158,9 +222,48 @@ export async function loadTemplate(root: string, sourceDir: string, name: string
     });
   };
 
-  const doc = readXml(source);
-  for (const problem of doc.problems) reject(0, `cannot be read: ${problem}.`);
-  if (doc.problems.length > 0) return { ok: false, diagnostics };
+  const parsed = readXml(source);
+  for (const problem of parsed.problems) reject(0, `cannot be read: ${problem}.`);
+  if (parsed.problems.length > 0) return { ok: false, diagnostics };
+
+  // Tokens: every `token(<name>)` in an attribute value becomes the theme's value, so the checks below read what will
+  // be drawn. A token may not stand in a link or a style, where a value could reach outside the file or run as code.
+  const used = new Map<string, string>();
+  const edits: [number, number, string][] = [];
+  const elements = parsed.elements.map((element) => {
+    let changed = false;
+    const attributes = element.attributes.map((attr) => {
+      if (!attr.value.includes("token(")) return attr;
+      if (/^(xlink:)?href$/.test(attr.name) || attr.name === "style") {
+        reject(element.start, `uses token() in ${attr.name}, which a template may not do.`, "A token is for a color, a size, or a font family, not a link or a style.", "social.token-forbidden");
+        return attr;
+      }
+      let bad = false;
+      const value = attr.value.replace(/token\(([^()]*)\)/g, (whole, tokenName: string) => {
+        const found = Object.hasOwn(tokens, tokenName) ? tokens[tokenName] : undefined;
+        if (found === undefined) {
+          bad = true;
+          const known = Object.keys(tokens).sort();
+          reject(
+            attr.valueStart,
+            `uses the token "${tokenName}", which the theme does not define.`,
+            known.length === 0 ? "The theme defines no tokens for this site." : `The theme defines: ${known.join(", ")}.`,
+            "social.token-unknown",
+          );
+          return whole;
+        }
+        used.set(tokenName, found);
+        return found;
+      });
+      if (bad) return attr;
+      changed = true;
+      // The text between the quotes is written as the file has it, so entities outside the token stay as they were.
+      edits.push([attr.valueStart, attr.valueEnd, source.slice(attr.valueStart, attr.valueEnd).replace(/token\(([^()]*)\)/g, (_whole, tokenName: string) => tokens[tokenName] ?? "")]);
+      return { ...attr, value };
+    });
+    return changed ? { ...element, attributes } : element;
+  });
+  const doc = { elements };
 
   const svg = doc.elements[0]!;
   if (svg.name !== "svg") reject(svg.start, `must start with an <svg> element, not <${svg.name}>.`);
@@ -218,7 +321,7 @@ export async function loadTemplate(root: string, sourceDir: string, name: string
         reject(element.start, `has an <image> that is not a PNG, JPEG, GIF, or WebP file (${href}).`);
         continue;
       }
-      const target = href.startsWith("/") ? resolve(sourceDir, href.slice(1)) : resolve(dirname(path), href);
+      const target = href.startsWith("/") ? resolve(rooted, href.slice(1)) : resolve(dirname(path), href);
       let real: string;
       try {
         real = await realpath(target);
@@ -228,13 +331,13 @@ export async function loadTemplate(root: string, sourceDir: string, name: string
       }
       let realRoot: string;
       try {
-        realRoot = await realpath(root);
+        realRoot = await realpath(base);
       } catch {
-        realRoot = root;
+        realRoot = base;
       }
       const inside = relative(realRoot, real);
       if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
-        reject(element.start, `has an <image> that points outside the site root (${href}).`, "Move the file inside the site, or use an inline data URI.");
+        reject(element.start, `has an <image> that points outside the ${origin === "theme" ? "theme folder" : "site root"} (${href}).`, "Move the file inside the folder, or use an inline data URI.");
         continue;
       }
       const bytes = await readFile(real);
@@ -283,18 +386,42 @@ export async function loadTemplate(root: string, sourceDir: string, name: string
   if (diagnostics.length > 0) return { ok: false, diagnostics };
 
   // Replace image paths with their bytes, last first so earlier offsets stay true. Slot offsets move with them.
-  let text = source;
-  const shifted = slots.map((slot) => ({ ...slot }));
-  for (const [from, to, data] of [...inlined].sort((a, b) => b[0] - a[0])) {
-    text = text.slice(0, from) + data + text.slice(to);
-    const delta = data.length - (to - from);
-    for (const slot of shifted) {
-      if (slot.start > from) (slot as { start: number }).start += delta;
-      if (slot.end > from) (slot as { end: number }).end += delta;
+  // The hash is of the template with its images and without its tokens, so a changed token value changes the key only
+  // of the templates that use it (the used tokens are part of the key beside the hash).
+  const apply = (all: readonly (readonly [number, number, string])[]): { text: string; shifted: SlotSpec[] } => {
+    let text = source;
+    const shifted = slots.map((slot) => ({ ...slot }));
+    for (const [from, to, data] of [...all].sort((a, b) => b[0] - a[0])) {
+      text = text.slice(0, from) + data + text.slice(to);
+      const delta = data.length - (to - from);
+      for (const slot of shifted) {
+        if (slot.start > from) (slot as { start: number }).start += delta;
+        if (slot.end > from) (slot as { end: number }).end += delta;
+      }
     }
-  }
+    return { text, shifted };
+  };
+  const hash = createHash("sha256").update(apply(inlined).text).digest("hex");
+  const { text, shifted } = apply([...inlined, ...edits]);
   return {
     ok: true,
-    template: { name, file, svg: text, slots: shifted, hash: createHash("sha256").update(text).digest("hex") },
+    template: { name, file, svg: text, slots: shifted, hash, origin, tokens: [...used].sort((a, b) => (a[0] < b[0] ? -1 : 1)) },
   };
+}
+
+/** The name `social` uses when it names no template: `default`, when the theme ships that template; otherwise none. */
+export async function themeDefaultTemplate(theme: ThemeTemplates | undefined): Promise<string | undefined> {
+  if (theme === undefined) return undefined;
+  try {
+    await readFile(join(theme.root, theme.folder, "default.svg"));
+    return "default";
+  } catch {
+    return undefined;
+  }
+}
+
+/** The theme's lookup settings from what a build tells an output, or `undefined` when the theme supplies no templates. */
+export function themeTemplatesOf(build: { readonly themeRoot?: string; readonly themeSocial?: { readonly templates: string; readonly tokens: Readonly<Record<string, string>> } }): ThemeTemplates | undefined {
+  if (build.themeRoot === undefined || build.themeSocial === undefined) return undefined;
+  return { root: build.themeRoot, folder: build.themeSocial.templates, tokens: build.themeSocial.tokens };
 }
