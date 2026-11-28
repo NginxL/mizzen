@@ -4,6 +4,24 @@ Releases of this package are tagged `v<version>`. Add a one-line fragment in `ch
 
 ## Unreleased
 
+## 0.2.8 — 2026-11-28
+
+This release adds a compiled tool module for a page, control over the table of contents, social image templates a theme can ship, theme contract version numbers, and the data-site gaps an organization site needs. An existing `0.2.7` site needs no content migration: every new key is optional, and the only output that differs from `0.2.7` is the redirect page. The [upgrade notes](docs/upgrade-0.2.8.md) show each change with an example, and `fixtures/compat-0.2.7/README.md` records the compatibility check against the published `0.2.7`. Each item names the acceptance case in `release/scope.json` that proves it.
+
+### Added
+
+- Add the tool island. A page's `tool:` accepts an object form with `module`, `data`, `network`, `maxBytes`, and `allowImpure`: the build compiles the module for the browser with a content hash in its name, refuses CommonJS, `node:`, unattributed JSON, cyclic, and escaping imports, checks that the module is pure and inside its byte budget, copies its data files byte for byte, and hands the layout a `tool` prop. `mizzen tool check <module>` builds the module, imports it in Node with no DOM, runs it per `--input kind=path`, and validates each result against the new `tool-result.schema.json`. The string form of `tool:` is unchanged. See [Tool island](/tool-island/). Case: `acc-tool-island`.
+- Add table of contents control. `{.no-toc}` leaves one heading out; `toc: { min, max }` in `mizzen.yml` or a page's front matter sets the listed levels, and `toc: false` turns the table off for a page. A page's `index.json` carries `toc` on the page and on an excluded heading only where it is used. An out-of-range level is `toc.range` and an unknown heading flag is `toc.flag`. See [Table of contents control](/toc/). Case: `acc-toc-flags`.
+- Let a theme ship social image templates, tokens, and fonts: the manifest exports `social` with `resolve(options)` returning tokens and fonts, the `social-images` output looks in the site's `_templates/social/` and then the theme's folder, fills `token(<name>)` in attribute values, loads the theme's fonts after the site's, and uses the theme's `default.svg` when `social` names no template. See [Social images from a theme](/social-images/). Case: `acc-social-theme-template`.
+- Export `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, and `TOOL_CONTRACT_VERSION` from `@velella/mizzen/contracts`. The theme contract is now version 1.1, and a per-file hash test guards the theme-facing contract files. A theme can declare the range it needs (`contract: { major, minMinor? }` in its manifest), and Mizzen reports `theme.contract-unsupported` when the major differs or the minor is newer than its own. See [Theme contract versions](/theme-contract/). Case: `acc-contract-version`.
+- Close the data-site gaps of an organization site: `records` reads a dot path inside a local or `npm:` JSON or YAML source, a collection's `source` may be a list of files read as one collection, and a redirect page forwards the old address's query string and fragment to its target. Case: `acc-org-site-gaps`.
+
+### Changed
+
+- Fix the data benchmark: the gate compares CPU time, a one-record rebuild is faster, and the results are published from data. See [Performance](/performance/). Case: `acc-benchmark`.
+- Fix the docs site deploy: build Lateen's stylesheet (`npm run ui:build`) and pin Lateen to `v0.2.5`, so the published site is no longer unstyled. The home page now uses Lateen's showpiece layout.
+- Release comparison: the baseline is the published `0.2.7` package. A changed public file passes only when `fixtures/compat-0.2.7/intended.json` names it with a reason; the report lists each one. Tests: `test/compat-0.2.7.test.ts`.
+
 ## 0.2.7 — 2026-11-25
 
 This release makes the engine a living source of truth for code, documentation, and agents: it shows what the product exposes that no page documents, runs the examples and records proof, ties each behavior to tests and ingested evidence, remembers why a decision was made, composes knowledge across repositories, proposes downstream tasks when a change lands, drafts evidence-first pages, and lets a consumer verify a published site offline. An existing `0.2.6` site needs no content migration; every new key, contract, and command is opt-in. The [upgrade guide](site/upgrade.md) lists the schemas and the compatibility result, and `release/scope.json` records the public acceptance case or test for each of the 100 features.
