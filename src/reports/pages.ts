@@ -2,6 +2,7 @@ import { directionFromLang } from "../content/lang.ts";
 import type { Page, PreparedReport, ReportPagination, ReportView, SiteConfig, SourcePos } from "../contracts/index.ts";
 import { escapeAttribute } from "../outputs/search-shared.ts";
 import { ROWS_PER_REPORT_PAGE } from "./prepare.ts";
+import { DEFAULT_TOC } from "../model/toc.ts";
 
 function tablePages(url: string, count: number) {
   const pages = Math.max(1, Math.ceil(count / ROWS_PER_REPORT_PAGE));
@@ -30,6 +31,7 @@ export function buildReportPages(report: PreparedReport, config: SiteConfig, sou
     lang: config.lang,
     dir: directionFromLang(config.lang),
     headings: [],
+    toc: DEFAULT_TOC,
     markdown, html, kind: "doc",
   });
 

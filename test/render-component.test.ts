@@ -17,7 +17,7 @@ const pos = { file: "a.md", line: 1, column: 1, endLine: 1, endColumn: 1 };
 const site = { config: { base: "" }, pages: [], nav: {}, collections: {}, data: {} } as unknown as Site;
 const head: Head = { title: "T", meta: [], links: [], jsonLd: [] };
 function page(html: string): Page {
-  return { url: "/", source: pos, frontMatter: {}, title: "T", lang: "en", dir: "ltr", headings: [], html, markdown: "", kind: "doc" };
+  return { url: "/", source: pos, frontMatter: {}, title: "T", lang: "en", dir: "ltr", toc: { min: 2, max: 3 }, headings: [], html, markdown: "", kind: "doc" };
 }
 const plain: Layout = ({ page: p, islands }) =>
   h("body", null, h("main", { dangerouslySetInnerHTML: { __html: p.html } }), ...islands.map((i) => h("i", { "data-src": i.src })));

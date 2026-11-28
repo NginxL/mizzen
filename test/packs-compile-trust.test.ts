@@ -30,7 +30,7 @@ function page(url: string, source: string, text: string): Page {
     title: "Deploy the site",
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown: text,
     kind: "doc",

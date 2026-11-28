@@ -227,7 +227,7 @@ test("the README's plugin example loads and runs", async () => {
       title: "Install",
       lang: "en",
       dir: "ltr",
-      headings: [],
+      toc: { min: 2, max: 3 }, headings: [],
       html: "",
       markdown: "",
       kind: "doc",

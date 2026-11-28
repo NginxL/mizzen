@@ -9,7 +9,7 @@ import { sliceSpan, spanFromPosition } from "../source/spans.ts";
 import { autoBlockId, blockFingerprint, isBlockId } from "./id.ts";
 
 /** A trailing `{#id}` on a heading line, mirroring the slug plugin's syntax. */
-const HEADING_ID = /\{#([^\s{}]+)\}\s*#*\s*$/;
+const HEADING_ID = /\{(?:\.[^\s{}]+\s+)*#([^\s{}]+)(?:\s+\.[^\s{}]+)*\}\s*#*\s*$/;
 
 /** A whole-line comment that declares the identifier of the block after it. */
 const MARKER = /^<!--\s*\{#([^\s{}]*)\}\s*-->$/;

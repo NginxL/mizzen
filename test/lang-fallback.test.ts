@@ -45,7 +45,7 @@ function page(url: string, lang: string, translationKey?: string): Page {
     title: url,
     lang,
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html: "",
     markdown: "",
     kind: "doc",

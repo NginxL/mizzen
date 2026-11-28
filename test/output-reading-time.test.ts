@@ -48,7 +48,7 @@ function page(url: string, overrides: Partial<Page> = {}): Page {
     title: url,
     lang: "en",
     dir: "ltr",
-    headings: [] as Heading[],
+    toc: { min: 2, max: 3 }, headings: [] as Heading[],
     html: "",
     markdown: "",
     kind: "doc",

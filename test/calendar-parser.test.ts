@@ -30,7 +30,7 @@ function page(collection: string, id: string): Page {
   return {
     url: `/docs/${collection}/${id}/`,
     source: { file: "t.md", line: 1, column: 1, endLine: 1, endColumn: 1 },
-    frontMatter: {}, title: id, lang: "en", dir: "ltr", headings: [], html: "", markdown: "", kind: "doc",
+    frontMatter: {}, title: id, lang: "en", dir: "ltr", toc: { min: 2, max: 3 }, headings: [], html: "", markdown: "", kind: "doc",
     record: { collection, id, position: pos, template: "t.md", templateLine: 1, fallbacks: [] },
   };
 }

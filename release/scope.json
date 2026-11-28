@@ -2635,6 +2635,13 @@
       "test": "test/external-evidence.test.ts",
       "epic": 1321,
       "issue": 1406
+    },
+    {
+      "id": "control-the-table-of-contents",
+      "title": "Control the table of contents with heading and page flags",
+      "status": "shipped",
+      "case": "acc-toc-flags",
+      "epic": 1460
     }
   ]
 }

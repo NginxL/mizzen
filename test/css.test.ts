@@ -60,7 +60,7 @@ function page(html: string): Page {
     title: "Guide",
     lang: "en",
     dir: "ltr",
-    headings: [],
+    toc: { min: 2, max: 3 }, headings: [],
     html,
     markdown: "# Guide\n",
     kind: "doc",

@@ -1,0 +1,6 @@
+---
+title: Inherited
+---
+## One
+
+##### Five
