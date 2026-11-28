@@ -45,6 +45,7 @@ import { URLS_LOCK_FILE } from "../data/urls-lock.ts";
 import { BLOCKS_LOCK_FILE } from "../blocks/lock.ts";
 import { NETWORK_LOCK_FILE } from "../network/lock.ts";
 import { resolveNpmSource } from "../data/package-source.ts";
+import { sourcesOf } from "../data/sources.ts";
 import { historyPath } from "../data/changes/format.ts";
 
 /** Bumped when the meaning of an entry changes, so an entry written by an older engine is never trusted. */
@@ -460,23 +461,34 @@ async function collectionInputs(
   ];
   const lock = (await readLock(options.root).catch(() => undefined))?.lock;
   for (const name of names.sort(byCodePoint)) {
-    const source = options.config.collections[name]!.source;
-    if (!withSources) {
-      // The records' own bytes are keyed one by one, by the page each reaches; only what shapes every record stays.
-    } else if (source.startsWith("npm:")) {
-      const resolved = await resolveNpmSource(options.root, source).catch(() => undefined);
-      if (resolved?.source === undefined) continue;
-      inputs.push({ label: `collection/${name}/package`, path: resolved.source.packageFile });
-      inputs.push({ label: `collection/${name}/source`, path: resolved.source.file });
-    } else if (/^https:\/\//.test(source)) {
-      const pinned = lock?.sources[source];
-      if (pinned !== undefined) inputs.push({ label: `collection/${name}/source`, path: storedPath(options.root, pinned.sha256) });
-    } else if (!/^[a-z][a-z\d+.-]*:/i.test(source)) {
-      const path = resolve(options.root, source);
-      const rel = relative(options.root, path);
-      if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) continue;
-      inputs.push({ label: `collection/${name}/source`, path });
+    // A collection written with a list of sources keys every file; the first keeps the label a single source has.
+    let unusable = false;
+    const sources = withSources ? sourcesOf(options.config.collections[name]!) : [];
+    // The records' own bytes are keyed one by one, by the page each reaches; only what shapes every record stays.
+    for (const [position, source] of sources.entries()) {
+      const suffix = position === 0 ? "" : `-${position + 1}`;
+      if (source.startsWith("npm:")) {
+        const resolved = await resolveNpmSource(options.root, source).catch(() => undefined);
+        if (resolved?.source === undefined) {
+          unusable = true;
+          break;
+        }
+        inputs.push({ label: `collection/${name}/package${suffix}`, path: resolved.source.packageFile });
+        inputs.push({ label: `collection/${name}/source${suffix}`, path: resolved.source.file });
+      } else if (/^https:\/\//.test(source)) {
+        const pinned = lock?.sources[source];
+        if (pinned !== undefined) inputs.push({ label: `collection/${name}/source${suffix}`, path: storedPath(options.root, pinned.sha256) });
+      } else if (!/^[a-z][a-z\d+.-]*:/i.test(source)) {
+        const path = resolve(options.root, source);
+        const rel = relative(options.root, path);
+        if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+          unusable = true;
+          break;
+        }
+        inputs.push({ label: `collection/${name}/source${suffix}`, path });
+      }
     }
+    if (unusable) continue;
     // A history file is read as the `<name>.changes` collection, so its events shape pages even when no record source does.
     inputs.push({ label: `collection/${name}/history`, path: join(options.root, historyPath(name)) });
     const schema = options.config.collections[name]!.schema;
@@ -690,9 +702,10 @@ function overrideInputs(options: { readonly root: string; readonly config: SiteC
 function localCollectionSources(options: { readonly root: string; readonly config: SiteConfig }): Set<string> {
   const paths = new Set<string>();
   for (const collection of Object.values(options.config.collections)) {
-    const source = collection.source;
-    if (source.startsWith("npm:") || /^[a-z][a-z\d+.-]*:/i.test(source)) continue;
-    paths.add(resolve(options.root, source));
+    for (const source of sourcesOf(collection)) {
+      if (source.startsWith("npm:") || /^[a-z][a-z\d+.-]*:/i.test(source)) continue;
+      paths.add(resolve(options.root, source));
+    }
   }
   return paths;
 }

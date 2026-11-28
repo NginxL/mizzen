@@ -2637,6 +2637,12 @@
       "issue": 1406
     },
     {
+      "id": "org-pages-from-one-site",
+      "title": "Dashboard, lookup, and progress board from one site",
+      "status": "shipped",
+      "case": "acc-org-site-gaps"
+    },
+    {
       "id": "control-the-table-of-contents",
       "title": "Control the table of contents with heading and page flags",
       "status": "shipped",

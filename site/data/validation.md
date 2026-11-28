@@ -199,7 +199,8 @@ its help names the two accepted formats.
 | `data.schema-rename-conflict` | A record holds both the old and the new name of a `schemaRenames` pair; the new value is kept. A warning. | Remove the old field from the record, or drop the rename. |
 | `data.record-invalid` | A record fails its collection's schema. The message names the record and the field, and points at the field's value. | Fix the field the message names. |
 | `data.records-skipped` | Info: how many records the build left out because they failed validation. | Fix each record's finding, or set `collections.<name>.onInvalid: skip`. |
-| `data.duplicate-id` | Two records share an id. | Give each record its own id. |
+| `data.records-path` | `collections.<name>.records` does not lead to the records: a key is missing along the dot path, the value there is not a list or a mapping of records, or the source is CSV. The finding points at the deepest key that exists. | Fix the dot path, or point it at the list that holds the records. |
+| `data.duplicate-id` | Two records share an id. With a list of sources, the message names both files and positions; the later record is left out. | Give each record its own id. |
 | `data.duplicate-value` | Two records share a value in a field listed under `unique`. | Make the value unique. |
 | `data.reference-missing` | A reference field names an id the target collection does not have. | Use an id from the target collection. |
 | `data.reference-invalid` | A reference field holds something other than an id or a list of ids. | Write an id, or a list of ids. |

@@ -192,30 +192,45 @@ export async function dataFetch(options: DataFetchOptions): Promise<DataFetchRes
   const manifests = new Map<string, readonly ApiPage[]>();
   let changed = false;
 
+  /** Reads an installed package file into `current`; false, with the reason in `errors`, when it cannot be pinned. */
+  const pinNpm = async (source: string, limits: ReturnType<typeof dataLimitsOf>): Promise<boolean> => {
+    const resolved = await resolveNpmSource(root, source);
+    if (resolved.source === undefined) {
+      errors.push(resolved.diagnostic?.message ?? `Cannot resolve ${source}`);
+      return false;
+    }
+    let bytes: Uint8Array;
+    try {
+      bytes = await readFile(resolved.source.file);
+    } catch {
+      errors.push(`Cannot read ${source}`);
+      return false;
+    }
+    if (bytes.byteLength > limits.bytes) {
+      errors.push(`${source} is larger than the ${limits.bytes} byte limit`);
+      return false;
+    }
+    current.set(source, { address: source, bytes, version: resolved.source.version, packageName: resolved.source.name });
+    return true;
+  };
+
   for (const name of names) {
     const entry = config.collections[name]!;
     const source = entry.source;
     const limits = dataLimitsOf(name, entry);
 
+    // A list of sources pins every package file in it; the collection's snapshot describes the first.
+    if (entry.sources !== undefined) {
+      for (const one of entry.sources) {
+        if (one.startsWith("npm:") && (await pinNpm(one, limits))) {
+          if (!remote.has(name)) remote.set(name, one);
+        }
+      }
+      continue;
+    }
+
     if (source.startsWith("npm:")) {
-      const resolved = await resolveNpmSource(root, source);
-      if (resolved.source === undefined) {
-        errors.push(resolved.diagnostic?.message ?? `Cannot resolve ${source}`);
-        continue;
-      }
-      let bytes: Uint8Array;
-      try {
-        bytes = await readFile(resolved.source.file);
-      } catch {
-        errors.push(`Cannot read ${source}`);
-        continue;
-      }
-      if (bytes.byteLength > limits.bytes) {
-        errors.push(`${source} is larger than the ${limits.bytes} byte limit`);
-        continue;
-      }
-      current.set(source, { address: source, bytes, version: resolved.source.version, packageName: resolved.source.name });
-      remote.set(name, source);
+      if (await pinNpm(source, limits)) remote.set(name, source);
     } else if (isFetchedAddress(source)) {
       if (entry.records !== undefined) {
         const fetched = await fetchApiSource({
@@ -470,8 +485,11 @@ export async function dataSnapshot(options: DataSnapshotOptions): Promise<DataFe
 
   const entry = loaded.config.collections[name];
   if (entry === undefined) return { code: 2, messages, errors: [`No collection named "${name}" in mizzen.yml.`] };
+  if (entry.sources !== undefined) {
+    return { code: 2, messages, errors: [`Collection "${name}" reads a list of sources; \`mizzen data fetch\` records the packages, and a snapshot names one file's commit.`] };
+  }
   if (/^[a-z][a-z\d+.-]*:/i.test(entry.source)) {
-    return { code: 2, messages, errors: [`Collection "${name}" reads "${entry.source}"; \`mizzen data fetch\` records it. Only a file in the site has a commit.`] };
+    return { code: 2, messages, errors: [`Collection "${name}" reads "${entry.source}";\`mizzen data fetch\` records it. Only a file in the site has a commit.`] };
   }
 
   const pinned = await readLock(root);
