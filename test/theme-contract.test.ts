@@ -17,12 +17,10 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const FIXTURES = join(ROOT, "test/fixtures/theme-contract");
 
 /**
- * The contract files this test hashes. `render.ts` and `tool.ts` keep the hashes recorded by `test/tools/contract.test.ts`;
- * `theme.ts` is hashed here, with its own hash file, as soon as its epic adds the file.
+ * The contract files this test hashes. `render.ts`, `tool.ts`, and `theme.ts` keep the hashes recorded by
+ * `test/tools/contract.test.ts`.
  */
-const FILES = ["config.ts", "content.ts", "data.ts", "nav.ts", "output.ts", "theme.ts"].filter(
-  (file) => file !== "theme.ts" || existsSync(join(ROOT, "src/contracts/theme.ts")),
-);
+const FILES = ["config.ts", "content.ts", "data.ts", "nav.ts", "output.ts"];
 
 let dts: string;
 

@@ -2019,6 +2019,59 @@ const contractVersion: AcceptanceCase = {
   },
 };
 
+const SOCIAL_THEME_TEMPLATE = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="token(bg)"/>
+  <text data-slot="title" x="80" y="260" data-width="1040" data-max-lines="3" font-family="token(family)" font-size="token(title-size)" data-min-size="40" fill="token(ink)">Page title</text>
+</svg>
+`;
+
+const socialThemeTemplate: AcceptanceCase = {
+  id: "acc-social-theme-template",
+  title: "A theme ships social templates and presets; the engine draws them and a site template wins",
+  run: (ctx) => {
+    const themeRoot = join(ctx.dir, "social-theme");
+    tree(themeRoot, {
+      "src/index.ts": `const presets = {
+  warm: { bg: "#14213d", ink: "#ffffff", family: "Geist", "title-size": "76" },
+  cool: { bg: "#0b3d2e", ink: "#f0fff4", family: "Geist", "title-size": "64" },
+};
+export const theme = { name: "social-acceptance", folders: ["layouts"] };
+export const social = {
+  resolve(options: Record<string, unknown>) {
+    const name = options.preset === "cool" ? "cool" : "warm";
+    return { tokens: presets[name], fonts: ["fonts/geist-sans-latin-400-normal.woff"] };
+  },
+};
+`,
+      "layouts/doc.ts": 'export default (p: any) => `<html><body>${p.page.html}</body></html>`;\n',
+      "social/default.svg": SOCIAL_THEME_TEMPLATE,
+    });
+    mkdirSync(join(themeRoot, "fonts"), { recursive: true });
+    cpSync(join(ROOT, "fixtures/social-site/fonts/geist-sans-latin-400-normal.woff"), join(themeRoot, "fonts/geist-sans-latin-400-normal.woff"));
+
+    const siteFor = (name: string, preset: string, extra: Readonly<Record<string, string>> = {}): string => {
+      const site = join(ctx.dir, name);
+      tree(site, {
+        "mizzen.yml": `title: Evergreen\nurl: https://example.com\nsocial: {}\ntheme:\n  options:\n    preset: ${preset}\n`,
+        "index.md": "---\ntitle: Home\nlayout: doc\n---\n\nHello\n",
+        ...extra,
+      });
+      return site;
+    };
+    const image = (out: string): string => createHash("sha256").update(readFileSync(join(out, "assets/social/index.png"))).digest("hex");
+
+    const warm = build(ctx, siteFor("social-warm", "warm"), themeRoot);
+    const warmAgain = build(ctx, siteFor("social-warm-2", "warm"), themeRoot);
+    const cool = build(ctx, siteFor("social-cool", "cool"), themeRoot);
+    check(image(warm) === image(warmAgain), "the same preset drew two different images");
+    check(image(warm) !== image(cool), "two presets drew the same image");
+
+    const template = SOCIAL_THEME_TEMPLATE.replace('fill="token(bg)"', 'fill="#aa0000"');
+    const own = build(ctx, siteFor("social-own", "warm", { "_templates/social/default.svg": template }), themeRoot);
+    check(image(own) !== image(warm), "the site's template did not replace the theme's");
+  },
+};
+
 /** Every required case, in the order a release runs them. */
 export const CASES: readonly AcceptanceCase[] = [
   checkReports,
@@ -2064,5 +2117,6 @@ export const CASES: readonly AcceptanceCase[] = [
   orgSiteGaps,
   tocFlags,
   toolIsland,
+  socialThemeTemplate,
   contractVersion,
 ];

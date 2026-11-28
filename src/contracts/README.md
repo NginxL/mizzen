@@ -27,6 +27,7 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 | `render.ts` | `Layout`, `Chrome`, `Component` and their props, `Island`, `Head` |
 | `plugin.ts` | `Plugin` and its hooks |
 | `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, `TOOL_CONTRACT_VERSION` |
+| `theme.ts` | `ThemeSocial`, `ThemeSocialResolved` (the theme's social card templates, tokens, and fonts) |
 | `tool.ts` | `ToolModule`, `ToolInput`, `ToolContext`, `ToolResult` and their parts |
 
 Every exported type has a doc comment. Types are `readonly` throughout: a stage returns a new value instead of changing its input.

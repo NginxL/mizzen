@@ -17,8 +17,8 @@ function decode(segment: string): string {
  * name is a pure function of the page's URL, so the head can point at the file before the file is made, and two pages
  * can never share one.
  */
-export function socialImageFile(site: Site, page: Page): string | undefined {
-  if (page.kind === "asset" || templateNameFor(site.config, page).name === undefined) return undefined;
+export function socialImageFile(site: Site, page: Page, fallback?: string): string | undefined {
+  if (page.kind === "asset" || templateNameFor(site.config, page, fallback).name === undefined) return undefined;
   // A page that names its own image keeps it; drawing another would write a file nothing points at.
   const own = page.frontMatter.image;
   if (typeof own === "string" && own.trim() !== "") return undefined;
@@ -35,8 +35,8 @@ export function socialImageFile(site: Site, page: Page): string | undefined {
 }
 
 /** The URL path of the page's social image, including `base`, or `undefined` for a page with none. */
-export function socialImagePath(site: Site, page: Page): string | undefined {
-  const file = socialImageFile(site, page);
+export function socialImagePath(site: Site, page: Page, fallback?: string): string | undefined {
+  const file = socialImageFile(site, page, fallback);
   if (file === undefined) return undefined;
   const encoded = file.split("/").map(encodeURIComponent).join("/");
   return `${site.config.base}/${encoded}`;

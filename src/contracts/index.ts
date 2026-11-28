@@ -1,13 +1,14 @@
 /** The package's contract surface: every contract type a consumer may import, plus the theme contract version numbers. */
 export { THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR, TOOL_CONTRACT_VERSION } from "./version.ts";
 export type { SourcePos } from "./source.ts";
+export type { ThemeSocial, ThemeSocialResolved } from "./theme.ts";
 export type { ToolContext, ToolDownload, ToolGroup, ToolInput, ToolInputKind, ToolModule, ToolResult, ToolStatus, ToolSummaryItem } from "./tool.ts";
 export type { Diagnostic, DiagnosticFix, Severity } from "./diagnostic.ts";
 export type { AggregateConfig, AggregateGroupConfig, AggregateMetricConfig, AggregateMetricOp, AnalyticsConfig, ApiCollectionConfig, ApiConfig, ApiReferenceConfig, ApiVersionConfig, AnalyticsProvider, BlogConfig, CalendarConfig, CalendarEventConfig, VerifyConfig, ChangelogEventType, CollectionChangelogConfig, CollectionConfig, CollectionIndexConfig, CollectionJsonConfig, CollectionLifecycleConfig, CollectionRawConfig, CollectionSearchConfig, CollectionSeoConfig, CollectionViewConfig, DataLimitsConfig, DatesConfig, DecisionsConfig, DefaultsEntry, DerivedBandConfig, DerivedBandsConfig, DerivedCountConfig, DerivedKind, DerivedRuleConfig, Direction, DriftConfig, ExamplesConfig, FeedConfig, FeedFormat, FeedWindowConfig, JoinConfig, JoinConflict, JoinMany, JoinMissingKey, JoinNull, JoinSourceConfig, JoinType, LanguageConfig, NetworkConfig, QualityConfig, QualityException, QualityRule, QualityRuleKind, RepositoryConfig, SearchConfig, SiteConfig, SnapshotConfig, SocialConfig, StaleConfig, ThemeConfig, ThemeOverridesConfig, TocConfig } from "./config.ts";
 export type { CalendarLink, ChangeEvent, Collection, CollectionSnapshot, DataRecord, DataStats, JoinedField, JoinedOutput, ListGroup, ListPagination, ListProps, PageRecord, RecordPos, RecordProps, RecordRelations, RelatedRecord, SchemaFieldSnapshot, SchemaSnapshot } from "./data.ts";
 export type { AgentInstructions, Block, BlockReference, FrontMatter, Heading, Page, PageKind, PageStale, PageStaleFile, PageStatus, PreviewPolicy, ReferenceResolution, ReferenceStatus, Site } from "./content.ts";
 export type { NavGroup, NavItem, NavLink, NavTree, Pager, Trail } from "./nav.ts";
-export type { Output, OutputBuild, OutputContext, OutputFile } from "./output.ts";
+export type { Output, OutputBuild, OutputContext, OutputFile, OutputThemeSocial } from "./output.ts";
 export type { Chrome, ChromeProps, Component, ComponentProps, Head, Island, Layout, LayoutProps, LinkTag, MetaTag, RenderComponent, RenderHints, RenderNode, ScriptTag, ToolIsland } from "./render.ts";
 export type { CodeConfig, MarkdownSource, MaybePromise, Plugin, PluginHooks } from "./plugin.ts";
 export type { CodeAnnotation, CodeLineRange, CodeMeta, ExampleRunStatus, FenceExampleResult, RecordedExampleResult } from "./code.ts";

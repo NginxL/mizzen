@@ -6,10 +6,10 @@ One file per contract file a theme imports: `<file>.sha256` holds the SHA-256 of
 
 - `test/theme-contract.test.ts` builds the declarations the way `npm pack` does (`tsc` with `tsconfig.build.json`),
   removes comments, collapses whitespace, and hashes each file. It covers `config.ts`, `content.ts`, `data.ts`,
-  `nav.ts`, and `output.ts`, and `theme.ts` once that file exists. A doc comment or a reformat does not change a hash;
-  an added field, type, or export does.
-- `render.ts.sha256` and `tool.ts.sha256` are the SHA-256 of the source file with LF line endings, checked by
-  `test/tools/contract.test.ts`. They belong to the tool-island epic and are not rewritten here.
+  `nav.ts`, and `output.ts`. A doc comment or a reformat does not change a hash; an added field, type, or export does.
+- `render.ts.sha256`, `tool.ts.sha256`, and `theme.ts.sha256` are the SHA-256 of the source file with LF line endings,
+  checked by `test/tools/contract.test.ts`. They belong to the tool-island and social-image epics and are not rewritten
+  here.
 
 The MCP, eval, and trace contracts are not hashed: themes do not import them.
 

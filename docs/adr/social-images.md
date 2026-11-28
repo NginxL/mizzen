@@ -49,6 +49,16 @@ The epic says its scope changes in that case. The fallback is: write no PNG, and
 - Two font files of the same family name and weight collide in the renderer: one hides the other and a character only the hidden one has is not drawn. A script needs its own family (for example a Latin family plus an Arabic-script family, listed in the slot's `font-family`), or one font that covers both. The engine reports a character that no declared font has.
 - Wrapping uses the ink width of a text run plus its side bearings, so a line is measured a little wide, never narrow.
 
+## Theme templates
+
+A theme can ship templates, and the engine still knows no theme name. The theme's manifest exports `social` with a `resolve(options)` that turns the site's `theme.options` into tokens and font files; the build calls it once in the main thread (workers load the registry too, so a hook run there would run many times) and hands the result to the output as data.
+
+- **Lookup.** The site's `_templates/social/<name>.svg` first, then the theme's folder. A site can replace one theme template and keep the rest. A theme template is read only from inside the theme root, including through links.
+- **Tokens.** `token(<name>)` in an attribute value is replaced before slots are fitted. Values are limited to colors, plain numbers, and font family names, and `href`, `xlink:href`, and `style` never take a token, so a theme cannot smuggle a URL or markup into an image.
+- **Cache.** The image key holds the template's hash before substitution and only the tokens the template uses, sorted. Editing one token redraws the images that use it and no others; a template with no tokens keeps the key it had before.
+- **Presets stay out of the engine.** A preset is a theme's own idea. If the engine named presets, every new look would be an engine change and the engine would carry a list of themes. It sees only tokens and fonts, so a theme adds a preset without a release of the engine.
+- **Default.** With `social` on and no `template`, the theme's `default.svg` is used when it exists; otherwise no image, as before.
+
 ## Consequences
 
 - One new dependency: `@resvg/resvg-wasm`.

@@ -7,6 +7,8 @@ import type { Diagnostic } from "../contracts/diagnostic.ts";
 import { THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR } from "../contracts/version.ts";
 import { allowTypeScriptInPackages } from "../runtime/typescript-in-packages.ts";
 import type { Chrome, Component, Layout } from "../contracts/render.ts";
+import type { ThemeSocial } from "../contracts/theme.ts";
+import { readThemeSocial } from "./theme-social.ts";
 
 /** What a theme's `src/index.ts` exports for discovery. */
 export interface ThemeManifest {
@@ -66,6 +68,8 @@ export interface ThemeRegistry {
   readonly components: Readonly<Record<string, RegisteredComponent>>;
   /** Shared stylesheets: `styles/*.css` when the manifest lists `styles`, as paths relative to the theme root, in path order. */
   readonly styles: readonly string[];
+  /** The manifest's `social` when it exports one of a valid shape; the build resolves it once with the site's `theme.options`. */
+  readonly social?: ThemeSocial;
   readonly diagnostics: readonly Diagnostic[];
 }
 
@@ -463,5 +467,6 @@ export async function loadRegistry(themeRoot: string, options: RegistryOptions =
     styles.sort(byCodePoint);
   }
 
-  return { theme, layouts, chrome, components, styles, diagnostics };
+  const social = readThemeSocial(loaded.mod.social ?? (raw as { social?: unknown }).social, diagnostics);
+  return { theme, layouts, chrome, components, styles, ...(social === undefined ? {} : { social }), diagnostics };
 }

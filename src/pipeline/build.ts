@@ -8,7 +8,7 @@ import { EVIDENCE_REPORT_PATH, evidenceReport } from "../evidence/report.ts";
 import { loadLockedEvidence } from "../evidence/store.ts";
 import { loadFederation } from "../federation/lock.ts";
 import { discover } from "../content/discover.ts";
-import type { Diagnostic, Output, OutputContext, OutputFile, Page, PageStale, PreviewPolicy, Site } from "../contracts/index.ts";
+import type { Diagnostic, Output, OutputContext, OutputFile, OutputThemeSocial, Page, PageStale, PreviewPolicy, Site } from "../contracts/index.ts";
 import { buildModel, repositoryFolder } from "../model/build.ts";
 import { listCalendarsOf } from "../calendar/links.ts";
 import { writeUrlsLock } from "../data/urls-lock.ts";
@@ -23,6 +23,7 @@ import { CODE_CONFIG_FILE, loadCodeConfig, runModelHooks, runOutputsHooks } from
 import { pluginInputs } from "../plugins/dependencies.ts";
 import { createCssBundler, type CssBundle } from "../render/css.ts";
 import { loadRegistry } from "../render/registry.ts";
+import { resolveThemeSocial } from "../render/theme-social.ts";
 import { copyAssets } from "./assets.ts";
 import { buildIslandModules, islandUrl } from "../render/islands.ts";
 import { cacheKey, cacheRootOf, includedSnippets, renderSettingsKey, restoreCache, writeCache } from "./cache.ts";
@@ -565,7 +566,16 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
           ...(Object.keys(site.collections).length === 0 ? {} : { recordShape: recordShapeOf(site) }),
         }).catch(() => undefined);
   /** The pages whose social image this build writes: their heads name it, so it is part of their render key. */
-  const socialPages = await plannedSocialImages(site, root);
+  const registry = await loadRegistry(themeRoot, { siteRoot: root, overrides: loaded.config.theme.overrides });
+  for (const d of registry.diagnostics) diagnostics.report(d);
+  // The theme's social hook runs once here, in the main thread, so the social output and every page's head read one answer.
+  let themeSocial: OutputThemeSocial | undefined;
+  if (registry.social !== undefined && loaded.config.social !== undefined) {
+    const problems: Diagnostic[] = [];
+    themeSocial = resolveThemeSocial(registry.social, loaded.config.theme.options ?? {}, problems);
+    for (const d of problems) diagnostics.report(d);
+  }
+  const socialPages = await plannedSocialImages(site, root, { themeRoot, ...(themeSocial === undefined ? {} : { themeSocial }) });
   const recordKey = recordKeyOf(site);
   /** Every page's render key, computed once: the lookup, the write, and the prune of unused entries all read it. */
   const pageKeys = new Map<string, string>();
@@ -594,8 +604,6 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       ? []
       : (await readdir(renderRoot).catch((): string[] => [])).filter((name) => name !== settingsKey);
 
-  const registry = await loadRegistry(themeRoot, { siteRoot: root, overrides: loaded.config.theme.overrides });
-  for (const d of registry.diagnostics) diagnostics.report(d);
 
   // Shared CSS, in cascade order: the theme's `styles/`, then every chrome part's `style.css`. A page adds its layout's
   // and its components' CSS. Bundles are collected here and written with the site.
@@ -785,7 +793,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
 
   const ctx: OutputContext = {
     renderPage: renderPaged,
-    build: { root, workers, ...(cacheRoot === undefined ? {} : { cacheDir: cacheRoot }) },
+    build: { root, workers, themeRoot, ...(themeSocial === undefined ? {} : { themeSocial }), ...(cacheRoot === undefined ? {} : { cacheDir: cacheRoot }) },
     report: (d) => diagnostics.report(d),
   };
 
