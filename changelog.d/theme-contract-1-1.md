@@ -1,1 +1,0 @@
-- The theme contract is now version 1.1: `THEME_CONTRACT_MINOR` is 1, and a per-file hash test guards the theme-facing contract files.

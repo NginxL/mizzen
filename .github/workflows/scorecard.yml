@@ -1,0 +1,52 @@
+name: scorecard
+
+# Scores the repository's supply-chain practices with OpenSSF Scorecard and publishes the result to the public
+# Scorecard API, which the README badge reads. It runs on the default branch only, on a weekly schedule, when branch
+# protection changes, and by hand. It changes nothing in the repository and holds no secret: the job's OIDC token
+# is what the Scorecard service verifies the published result against.
+on:
+  branch_protection_rule:
+  schedule:
+    - cron: "17 5 * * 1"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scorecard
+  cancel-in-progress: false
+
+jobs:
+  analysis:
+    # Scorecard only publishes results for the default branch of a public repository.
+    if: github.repository == 'velella-sh/mizzen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF results to code scanning
+      id-token: write # publish the result to the public Scorecard API
+      actions: read
+      issues: read
+      pull-requests: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scorecard-results
+          path: results.sarif
+          if-no-files-found: error
+          retention-days: 30
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: results.sarif

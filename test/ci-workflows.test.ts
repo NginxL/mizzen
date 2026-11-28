@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { parse } from "yaml";
 
 interface Step {
+  readonly if?: string;
   readonly run?: string;
   readonly uses?: string;
   readonly with?: Record<string, unknown>;
@@ -96,6 +97,41 @@ test("the release tests, checksums, and publishes one tarball", () => {
   assert.match(published.steps!.map((step) => step.run ?? "").join("\n"), /npm install --no-audit --no-fund "@velella\/mizzen@\$VERSION"/);
   assert.match(published.steps!.map((step) => step.run ?? "").join("\n"), /acceptance\.ts/);
   assert.ok(release.jobs.publish!.steps!.some((step) => /sha256sum -c SHA256SUMS/.test(step.run ?? "")));
+});
+
+test("the GitHub release carries the tested tarball, its checksum, and a verified build provenance attestation", () => {
+  const job = workflow("release").jobs["github-release"]!;
+  const steps = job.steps!;
+  const download = steps.find((step) => step.uses?.startsWith("actions/download-artifact@"))!;
+  assert.equal(download.with!.name, "package", "the release uses the artifact verify tested, not a second build");
+  const attest = steps.find((step) => step.uses?.startsWith("actions/attest-build-provenance@"))!;
+  assert.match(attest.with!["subject-path"] as string, /dist\/\*\.tgz$/);
+  const runs = steps.map((step) => step.run ?? "").join("\n");
+  assert.doesNotMatch(runs, /npm pack|npm publish/, "the release job packs and publishes nothing");
+  assert.match(runs, /sha256sum -c SHA256SUMS/);
+  assert.match(runs, /gh attestation verify "\$tarball" --repo "\$GH_REPO"/);
+  assert.match(runs, /gh release upload "\$TAG" "\$tarball" SHA256SUMS/);
+  assert.match(runs, /GITHUB_STEP_SUMMARY/);
+  for (const step of [download, attest]) assert.match(step.if ?? "", /published != 'true'/);
+  const permissions = (job as { permissions?: Record<string, string> }).permissions!;
+  assert.deepEqual(Object.keys(permissions).sort(), ["attestations", "contents", "id-token"]);
+  for (const name of ["ci", "benchmark", "release", "scorecard"]) {
+    const text = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8");
+    for (const [, action] of text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) {
+      if (action!.startsWith("./")) continue;
+      assert.match(action!, /@[0-9a-f]{40}$/, `${name}: ${action} is not pinned to a commit`);
+    }
+  }
+});
+
+test("Scorecard runs on the default branch and publishes its result, with no write access to the code", () => {
+  const scorecard = workflow("scorecard");
+  assert.deepEqual(Object.keys(scorecard.on).sort(), ["branch_protection_rule", "push", "schedule", "workflow_dispatch"]);
+  const job = scorecard.jobs.analysis! as Job & { permissions: Record<string, string> };
+  assert.equal(job.permissions.contents, "read");
+  assert.equal(job.permissions["id-token"], "write");
+  const run = job.steps!.find((step) => step.uses?.startsWith("ossf/scorecard-action@"))!;
+  assert.equal(run.with!.publish_results, true);
 });
 
 test("nightly failures notify without executing code or artifacts from the failed run", () => {

@@ -55,4 +55,10 @@ Schema tables also resolve a local reference to a boolean JSON Schema, showing `
 - [Presets and Theme Studio](/presets/): pick a preset or tune an accent, then copy the settings.
 - Family identity for projects in a [network](/network/): `theme.options.network.search: false` keeps each site's search on its own index.
 
+## What a theme can ship to the engine
+
+- [Social images from a theme](/social-images/): a theme manifest can export `social` with SVG templates, tokens, and fonts, and a site's own template of the same name wins.
+- [Theme contract versions](/theme-contract/): `THEME_CONTRACT_MAJOR` and `THEME_CONTRACT_MINOR` say which engine a theme was written for, and a theme can declare the range it needs with `contract: { major, minMinor }`. Mizzen reports `theme.contract-unsupported` when the range does not fit.
+- [Tool island](/tool-island/) and [Table of contents control](/toc/): a layout reads `tool` and `page.toc` from the page it draws; the engine decides what they hold and the theme draws them.
+
 The theme's own [upgrade guide](https://velella.sh/lateen/upgrade/) and [changelog](https://github.com/velella-sh/lateen/blob/main/CHANGELOG.md) list every change.

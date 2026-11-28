@@ -10,10 +10,10 @@
  * rendered Mermaid diagram.
  *
  * Usage:
- *   node scripts/release-compat.ts --candidate <tarball> [--baseline @velella/mizzen@0.2.6]
- *     [--theme @velella/lateen@0.2.3] [--report compat-report.json] [--skip-theme]
- *   node scripts/release-compat.ts --baseline @velella/mizzen@0.2.6 \
- *     --write-baseline fixtures/compat-0.2.6/baseline.json
+ *   node scripts/release-compat.ts --candidate <tarball> [--baseline @velella/mizzen@0.2.7]
+ *     [--theme @velella/lateen@0.2.3] [--report compat-report.json] [--skip-theme] [--intended intended.json]
+ *   node scripts/release-compat.ts --baseline @velella/mizzen@0.2.7 \
+ *     --write-baseline fixtures/compat-0.2.7/baseline.json
  *
  * `--write-baseline` only builds the baseline package and records its snapshot. Do not regenerate
  * the committed baseline to make the test pass: review the difference and record it in the fixture
@@ -479,9 +479,10 @@ function parseArgs(argv: readonly string[]): {
   writeBaseline?: string;
   skipTheme: boolean;
   fixture: string;
+  intended?: string;
 } {
-  const options: { baseline: string; candidate?: string; theme: string; report?: string; writeBaseline?: string; skipTheme: boolean; fixture: string } = {
-    baseline: "@velella/mizzen@0.2.6",
+  const options: { baseline: string; candidate?: string; theme: string; report?: string; writeBaseline?: string; skipTheme: boolean; fixture: string; intended?: string } = {
+    baseline: "@velella/mizzen@0.2.7",
     theme: "@velella/lateen@0.2.3",
     skipTheme: false,
     fixture: DEFAULT_FIXTURE,
@@ -495,10 +496,29 @@ function parseArgs(argv: readonly string[]): {
     else if (arg === "--theme" && value !== undefined) (options.theme = value), (i += 1);
     else if (arg === "--report" && value !== undefined) (options.report = value), (i += 1);
     else if (arg === "--write-baseline" && value !== undefined) (options.writeBaseline = value), (i += 1);
+    else if (arg === "--intended" && value !== undefined) (options.intended = value), (i += 1);
     else if (arg === "--fixture" && value !== undefined) (options.fixture = value), (i += 1);
     else throw new Error(`Unknown argument: ${arg}`);
   }
   return options;
+}
+
+/** A public file the release changes on purpose, and why. */
+interface IntendedDifference {
+  readonly path: string;
+  readonly reason: string;
+}
+
+function readIntended(file: string): IntendedDifference[] {
+  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+  if (!Array.isArray(parsed)) throw new Error(`${file}: expected an array of { path, reason }`);
+  return parsed.map((entry: unknown) => {
+    const item = entry as { path?: unknown; reason?: unknown };
+    if (typeof item.path !== "string" || typeof item.reason !== "string" || item.reason.trim() === "") {
+      throw new Error(`${file}: every entry needs a path and a reason`);
+    }
+    return { path: item.path, reason: item.reason };
+  });
 }
 
 function checksum(file: string): string {
@@ -551,7 +571,11 @@ function main(argv: readonly string[]): void {
       : undefined;
     const candidateOut = buildSite(candidateProject);
     const candidate = snapshotOutput(candidateOut, candidateVersion, added);
-    const diff = compareSnapshots(baseline, candidate);
+    const rawDiff = compareSnapshots(baseline, candidate);
+    // A changed file passes only when the intended-differences file names it with a reason; the report lists each one.
+    const intended: IntendedDifference[] = options.intended === undefined ? [] : readIntended(options.intended);
+    const explained = rawDiff.changed.filter((path) => intended.some((entry) => entry.path === path));
+    const diff: ReleaseDiff = { ...rawDiff, changed: rawDiff.changed.filter((path) => !explained.includes(path)) };
     const urls = compareUrls(baselineUrls, readUrlSurface(candidateOut, candidate));
     const configuration = compareConfig(baselineConfig, buildConfig(candidateProject));
     const contracts = compareContracts(baselineContracts, readContractSurface(join(candidateProject, "node_modules", PACKAGE)));
@@ -617,6 +641,7 @@ function main(argv: readonly string[]): void {
       },
       review: { urls, configuration, cli, contracts },
       differences: diff,
+      intendedDifferences: intended.filter((entry) => explained.includes(entry.path)),
       compatibility: compatibilityProblems,
       theme: themeEvidence,
     };

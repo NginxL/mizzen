@@ -57,8 +57,8 @@
   "outputs": {
     "inputHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
     "tool": {
-      "expected": "0.2.7",
-      "actual": "0.2.7"
+      "expected": "0.2.8",
+      "actual": "0.2.8"
     },
     "expectedHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
     "actualHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
@@ -118,5 +118,5 @@
     "issues": []
   },
   "verdict": "proved",
-  "proofHash": "cd5a8ad320cdec654bffd791ec4894f56a485ac633e34dc526abd0bac7d3f4f8"
+  "proofHash": "585d1d9a00df210fd8774ba0dd6ac145d1b9012a2767fa7f33ea7b3e2e03e3fe"
 }

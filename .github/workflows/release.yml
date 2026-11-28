@@ -5,6 +5,8 @@ name: release
 #   1. verify  checks the tag, tests the exact commit, and packs ONE tarball.
 #   2. publish uploads that same tarball to npm with provenance. It holds the only credential in the
 #      workflow (an OIDC token) and never runs repository scripts.
+#   3. github-release creates the GitHub Release and attaches that same tarball, its SHA256SUMS, and a build
+#      provenance attestation, which it verifies with `gh attestation verify` before the assets are uploaded.
 #
 # There is no npm token anywhere: npm trusted publishing exchanges the job's OIDC identity for a short-lived
 # publish credential. One-time setup on npmjs.com is in CONTRIBUTING.md ("Releasing").
@@ -128,13 +130,14 @@ jobs:
           scripts/smoke-package.sh ../mizzen ../lateen
           --mizzen-tarball "$RUNNER_TEMP"/dist/velella-mizzen-*.tgz
           --lateen-tarball "$RUNNER_TEMP"/theme/velella-lateen-*.tgz
-      - name: Compare with the published 0.2.6 package and 0.2.3 theme
+      - name: Compare with the published 0.2.7 package and 0.2.3 theme
         if: steps.meta.outputs.published != 'true'
         working-directory: mizzen
         run: >-
           node scripts/release-compat.ts
           --candidate "$RUNNER_TEMP"/dist/velella-mizzen-*.tgz
           --theme "$RUNNER_TEMP"/theme/velella-lateen-*.tgz
+          --intended fixtures/compat-0.2.7/intended.json
           --report "$RUNNER_TEMP"/release-evidence/compat-report.json
       - name: Install the tested tarball in a clean project
         if: steps.meta.outputs.published != 'true'
@@ -256,7 +259,9 @@ jobs:
     if: always() && needs.verify.result == 'success' && (needs.verify.outputs.published == 'true' || needs.publish.result == 'success')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # create the release and upload its assets
+      id-token: write # the OIDC token the attestation is signed with; no long-lived signing key exists
+      attestations: write # store the build provenance attestation
     steps:
       - name: Create GitHub Release
         env:
@@ -270,3 +275,49 @@ jobs:
           args=()
           if [ "$DIST_TAG" = next ]; then args+=(--prerelease --latest=false); fi
           gh release create "$TAG" --verify-tag --title "Mizzen $VERSION" --generate-notes "${args[@]}"
+      # The tarball the release attaches is the one `verify` tested and `publish` uploaded to npm: it is downloaded from
+      # the `package` artifact, never packed again. A retry for a version npm already has built no tarball, so this
+      # part is skipped and the release stays as it was.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.verify.outputs.published != 'true'
+        with:
+          name: package
+          path: ${{ runner.temp }}/dist
+      - name: Check the tarball against the recorded checksum
+        if: needs.verify.outputs.published != 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/dist"
+          sha256sum -c SHA256SUMS
+          test "$(find . -maxdepth 1 -name '*.tgz' | wc -l)" -eq 1
+      - name: Attest the tarball's build provenance
+        id: attest
+        if: needs.verify.outputs.published != 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/dist/*.tgz
+      - name: Attach the tarball and checksum, then verify the attestation
+        if: needs.verify.outputs.published != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ env.TAG }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/dist"
+          tarball="$(ls ./*.tgz)"
+          gh attestation verify "$tarball" --repo "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/release.yml"
+          gh release upload "$TAG" "$tarball" SHA256SUMS --clobber
+          {
+            echo "### Release assets"
+            echo
+            echo "Attached to \`$TAG\`: \`${tarball#./}\` and \`SHA256SUMS\`."
+            echo
+            echo "Attestation: ${{ steps.attest.outputs.attestation-url }}"
+            echo
+            echo "\`gh attestation verify ${tarball#./} --repo $GH_REPO\` passed:"
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

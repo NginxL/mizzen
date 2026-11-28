@@ -37,6 +37,8 @@ Front matter is a YAML block between two `---` lines at the top of a `.md` or `.
 | `sitemap` | boolean |  | `false` leaves the page out of `sitemap.xml`. |
 | `status` | `experimental` or `beta` or `deprecated` or `proposed` or `accepted` or `rejected` or `superseded` |  | Lifecycle of the page. The engine checks the value; the theme decides how to show it. |
 | `title` | string | not empty | Page title. Without it, the first `h1` of the body; without that, the file name. |
+| `toc` | `false` or object | keys `min`, `max` | `false` turns the table of contents off for this page; `{ min, max }` sets the heading levels it lists, 1 to 6. See [Table of contents control](/toc/). |
+| `tool` | string or object | keys `module`, `data`, `network`, `maxBytes`, `allowImpure` | A page tool. A string copies that one file under the same path. An object names a tool module the build compiles for the browser and checks. See [Tool island](/tool-island/). |
 | `translation_key` | string | not empty | Links a page to its translations. Use the same key on every translation. |
 | `updated` | string | `^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?( ?(Z\|[+-]\d{2}:?\d{2}))?)?$` | The date the page was last substantially edited; `sitemap.xml` uses it as `lastmod`. |
 
