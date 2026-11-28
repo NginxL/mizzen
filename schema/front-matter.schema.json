@@ -172,6 +172,20 @@
       "type": "boolean",
       "description": "`false` leaves the page out of the search index."
     },
+    "toc": {
+      "oneOf": [
+        { "const": false },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min": { "type": "integer" },
+            "max": { "type": "integer" }
+          }
+        }
+      ],
+      "description": "`false` turns the table of contents off for this page; `{ min, max }` overrides the heading levels it lists, 1 to 6."
+    },
     "sitemap": {
       "type": "boolean",
       "description": "`false` leaves the page out of `sitemap.xml`."

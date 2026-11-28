@@ -29,6 +29,7 @@ import { declaresKnowledge, parseKnowledge, KNOWLEDGE_KEY } from "../knowledge/p
 import { loadDecisions } from "../decisions/load.ts";
 import { parseSpan } from "../source/spans.ts";
 import { frontMatterKeySpan } from "../knowledge/span.ts";
+import { DEFAULT_TOC, resolveSiteToc, resolveToc } from "./toc.ts";
 import { BEHAVIOR_KEY, parseBehaviors } from "../behavior/parse.ts";
 import { sourceSpanOf, type IncludeSpan } from "../content/include-spans.ts";
 import { expandIncludes } from "../content/includes.ts";
@@ -399,7 +400,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
           lang: lang.lang,
           dir: lang.dir,
           headings: [],
-          toc: { min: 2, max: 3 },
+          toc: DEFAULT_TOC,
           html: "",
           markdown: "",
           kind: "app",
@@ -446,6 +447,16 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       span: behaviorSpan ?? posOf(rel, 1),
     });
     for (const d of behaviors.diagnostics) diagnostics.report(d);
+
+    // The page's table-of-contents range resolves from the site default and the page's `toc` key; a bad value is
+    // reported at that key and the page keeps the site default.
+    const tocResolved = resolveToc(config.toc, frontMatter.toc);
+    if (tocResolved.problems.length > 0) {
+      diagnostics.error("toc.range", tocResolved.problems.join(" "), {
+        pos: frontMatterKeySpan(text, rel, "toc") ?? posOf(rel, 1),
+        help: "Write `toc: false`, or `toc: { min: 2, max: 3 }` with levels from 1 to 6 and `min` not above `max`.",
+      });
+    }
 
     const isMarkdown = /\.(md|markdown)$/i.test(file.path);
     // Includes expand before the Markdown stage: only here is the site root known, so a Markdown plugin cannot read
@@ -538,7 +549,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       lang: lang.lang,
       dir: lang.dir,
       headings,
-      toc: { min: 2, max: 3 },
+      toc: tocResolved.toc,
       ...(pageBlocks === undefined ? {} : { blocks: pageBlocks.blocks }),
       html,
       markdown: stripHeadingFlags(directives.markdown),
@@ -723,6 +734,16 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     const hooked = await hookPage(generated);
     seen.set(hooked.url, hooked.source);
     pages.push(hooked);
+  }
+
+  // Generated pages (apps, data, API reference, blog, reports) carry the shared default by reference; they take the
+  // site's range when `toc` in `mizzen.yml` changes it. A hook that returned its own range is left alone.
+  const siteToc = resolveSiteToc(config.toc).toc;
+  if (siteToc !== DEFAULT_TOC && (siteToc.min !== DEFAULT_TOC.min || siteToc.max !== DEFAULT_TOC.max)) {
+    for (let i = 0; i < pages.length; i++) {
+      const page = pages[i]!;
+      if (page.toc === DEFAULT_TOC) pages[i] = { ...page, toc: siteToc };
+    }
   }
 
   pages.sort((a, b) => byCodePoint(a.url, b.url));

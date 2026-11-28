@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import type { Diagnostic, NavItem, Page, SiteConfig, SourcePos } from "../contracts/index.ts";
 import { buildApiReferencePages, type ApiReferencePage } from "../api-reference/pages.ts";
 import { readApiReference } from "../api-reference/read.ts";
+import { DEFAULT_TOC } from "../model/toc.ts";
 
 /** What the build gets from one reference. */
 export interface BuiltApiReference {
@@ -50,7 +51,7 @@ function operationPage(page: ApiReferencePage, config: SiteConfig, file: string)
     lang: config.lang,
     dir: config.dir,
     headings: [],
-    toc: { min: 2, max: 3 },
+    toc: DEFAULT_TOC,
     html: `<pre class="api-reference">${escapeHtml(page.text)}</pre>`,
     markdown: page.text,
     kind: "doc",
@@ -112,7 +113,7 @@ export async function buildApiReferencePagesFor(root: string, config: SiteConfig
     lang: config.lang,
     dir: config.dir,
     headings: [],
-    toc: { min: 2, max: 3 },
+    toc: DEFAULT_TOC,
     html: `<pre class="api-reference">${escapeHtml(built.pages.map((page) => page.title).join("\n"))}</pre>`,
     markdown: built.pages.map((page) => `# ${page.title}`).join("\n\n"),
     kind: "doc",

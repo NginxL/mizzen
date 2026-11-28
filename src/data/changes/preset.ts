@@ -27,6 +27,7 @@ import { slugOf } from "../slug.ts";
 import { changesName } from "./collection.ts";
 import { eventsOf } from "./record.ts";
 import { summaryOf } from "./track.ts";
+import { DEFAULT_TOC } from "../../model/toc.ts";
 
 /** A synthetic page's source: the config line a generated page points at. */
 const CONFIG_POS: SourcePos = { file: "mizzen.yml", line: 1, column: 1, endLine: 1, endColumn: 1 };
@@ -65,7 +66,7 @@ function pageOf(config: SiteConfig, url: string, title: string, list: Readonly<R
     lang: config.lang,
     dir: directionFromLang(config.lang),
     headings: [],
-    toc: { min: 2, max: 3 },
+    toc: DEFAULT_TOC,
     html: "",
     markdown: "",
     kind: "doc",

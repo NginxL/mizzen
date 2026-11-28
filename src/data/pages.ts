@@ -45,6 +45,7 @@ import { publicFields, publicChangeEvent, type PublicPolicy } from "./public.ts"
 import { lifecycleOf, listedForMachines, replacementOf } from "./lifecycle.ts";
 import type { Template } from "./template.ts";
 import { viewUrls, viewsOf } from "./views.ts";
+import { DEFAULT_TOC } from "../model/toc.ts";
 
 /** What {@link buildRecordPages} needs. */
 export interface RecordPagesOptions {
@@ -657,7 +658,7 @@ export async function buildRecordPages(options: RecordPagesOptions): Promise<Rec
         title,
         lang: pageLangCode,
         dir,
-        toc: { min: 2, max: 3 },
+        toc: DEFAULT_TOC,
         headings: headingsOf(tree, rendered.headings, prefixed(source.path, filePrefix)),
         html: rendered.html,
         markdown,
