@@ -1936,6 +1936,27 @@ const tocFlags: AcceptanceCase = {
   },
 };
 
+const TOOL_SITE = join(ROOT, "examples/tool-island");
+
+const toolIsland: AcceptanceCase = {
+  id: "acc-tool-island",
+  title: "A tool module passes mizzen tool check with file, paste, and url input",
+  run: (ctx) => {
+    const site = join(ctx.dir, "tool-site");
+    cpSync(TOOL_SITE, site, { recursive: true });
+    const install = spawnSync("npm", ["install", "--offline", "--no-audit", "--no-fund", "--ignore-scripts"], { cwd: site, encoding: "utf8" });
+    check(install.status === 0, `npm install failed: ${install.stderr}`);
+    const page = join(site, "index.md");
+    const result = ctx.mizzen(
+      ["tool", "check", join(site, "tool/word-stats.ts"), "--root", site, "--data", site, "--input", `paste=${page}`, "--input", `file=${page}`, "--input", `url=${page}`, "--format", "json"],
+      ctx.dir,
+    );
+    check(result.status === 0, `tool check failed: ${result.stdout}${result.stderr}`);
+    const report = JSON.parse(result.stdout) as { ok: boolean; runs: unknown[] };
+    check(report.ok && report.runs.length === 3, "tool check did not run all three input kinds");
+  },
+};
+
 /** Every required case, in the order a release runs them. */
 export const CASES: readonly AcceptanceCase[] = [
   checkReports,
@@ -1979,4 +2000,5 @@ export const CASES: readonly AcceptanceCase[] = [
   verifiablePublishing,
   executableExamples,
   tocFlags,
+  toolIsland,
 ];
