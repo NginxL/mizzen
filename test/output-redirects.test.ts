@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Page, Site } from "../src/contracts/content.ts";
 import type { Diagnostic } from "../src/contracts/diagnostic.ts";
 import type { OutputContext, OutputFile } from "../src/contracts/output.ts";
-import { redirects } from "../src/outputs/redirects.ts";
+import { forwardScript, redirects } from "../src/outputs/redirects.ts";
 
 const pos = { file: "guide/install.md", line: 1, column: 1, endLine: 1, endColumn: 1 };
 
@@ -94,7 +94,7 @@ test("a config redirect is one complete HTML page with a meta refresh, a canonic
       '<link rel="canonical" href="https://example.com/docs/new/">',
       '<meta name="robots" content="noindex">',
       '<meta http-equiv="refresh" content="0; url=https://example.com/docs/new/">',
-      '<script>location.replace("https://example.com/docs/new/")</script>',
+      `<script>${forwardScript("https://example.com/docs/new/")}</script>`,
       "</head>",
       "<body>",
       '<p>This page moved to <a href="https://example.com/docs/new/">https://example.com/docs/new/</a>.</p>',
