@@ -1,0 +1,1 @@
+- A theme can declare the theme contract range it needs (`contract: { major, minMinor? }` in its manifest), and Mizzen reports `theme.contract-unsupported` when the major differs or the minor is newer than its own.

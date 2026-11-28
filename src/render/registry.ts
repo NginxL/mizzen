@@ -4,6 +4,7 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ThemeOverridesConfig } from "../contracts/config.ts";
 import type { Diagnostic } from "../contracts/diagnostic.ts";
+import { THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR } from "../contracts/version.ts";
 import { allowTypeScriptInPackages } from "../runtime/typescript-in-packages.ts";
 import type { Chrome, Component, Layout } from "../contracts/render.ts";
 
@@ -11,6 +12,14 @@ import type { Chrome, Component, Layout } from "../contracts/render.ts";
 export interface ThemeManifest {
   readonly name: string;
   readonly folders: readonly string[];
+  /** The theme contract range the theme was written for; absent when the theme declares none. */
+  readonly contract?: ThemeContractRange;
+}
+
+/** The optional `contract` a theme manifest declares: the major it targets and the lowest minor it needs. */
+export interface ThemeContractRange {
+  readonly major: number;
+  readonly minMinor?: number;
 }
 
 /** A layout loaded from `layouts/<name>.ts`. */
@@ -175,6 +184,44 @@ function isFunction(value: unknown): value is (...args: never[]) => unknown {
   return typeof value === "function";
 }
 
+/**
+ * Reads the manifest's optional `contract`. A theme that declares nothing is left alone. A range the engine does not
+ * implement is `theme.contract-unsupported`, naming the theme's range and the engine's; a malformed declaration is
+ * `registry.invalid-manifest`. Versions are numbers only: a string is never parsed and no version is guessed.
+ */
+function contractRange(raw: unknown, manifestRel: string, diagnostics: Diagnostic[]): ThemeContractRange | undefined {
+  if (raw === undefined) return undefined;
+  const object = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? (raw as { major?: unknown; minMinor?: unknown }) : undefined;
+  const whole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+  if (object === undefined || !whole(object.major) || (object.minMinor !== undefined && !whole(object.minMinor))) {
+    diagnostics.push(
+      diagnostic(
+        "registry.invalid-manifest",
+        `Theme manifest in "${manifestRel}" has a \`contract\` that is not \`{ major: number; minMinor?: number }\` with whole numbers.`,
+        "Declare `contract: { major: 1, minMinor: 1 }` with numbers, not strings.",
+      ),
+    );
+    return undefined;
+  }
+  const range: ThemeContractRange = object.minMinor === undefined ? { major: object.major } : { major: object.major, minMinor: object.minMinor };
+  const wanted = `${range.major}.${range.minMinor ?? 0}`;
+  const have = `${THEME_CONTRACT_MAJOR}.${THEME_CONTRACT_MINOR}`;
+  if (range.major !== THEME_CONTRACT_MAJOR) {
+    diagnostics.push(
+      diagnostic(
+        "theme.contract-unsupported",
+        `The theme declares theme contract ${wanted}, and this Mizzen implements ${have}: the major version differs.`,
+        range.major > THEME_CONTRACT_MAJOR ? "Upgrade Mizzen to a release that implements this theme contract." : "Upgrade the theme to this theme contract major.",
+      ),
+    );
+  } else if ((range.minMinor ?? 0) > THEME_CONTRACT_MINOR) {
+    diagnostics.push(
+      diagnostic("theme.contract-unsupported", `The theme needs theme contract ${wanted} or later, and this Mizzen implements ${have}.`, "Upgrade Mizzen to a release that implements this theme contract."),
+    );
+  }
+  return range;
+}
+
 /** Loads a theme unit module by absolute path; returns the module or a diagnostic. */
 async function importUnit(abs: string, rel: string): Promise<{ mod: Record<string, unknown> } | { diagnostic: Diagnostic }> {
   try {
@@ -243,7 +290,8 @@ export async function loadRegistry(themeRoot: string, options: RegistryOptions =
   const themeObj = raw as { name?: unknown; folders?: unknown };
   const name = typeof themeObj.name === "string" ? themeObj.name : "";
   const folders = Array.isArray(themeObj.folders) ? themeObj.folders.filter((f): f is string => typeof f === "string") : [];
-  const theme: ThemeManifest = { name, folders };
+  const range = contractRange((raw as { contract?: unknown }).contract, manifestRel, diagnostics);
+  const theme: ThemeManifest = range === undefined ? { name, folders } : { name, folders, contract: range };
   if (!name || folders.length === 0) {
     diagnostics.push(
       diagnostic("registry.invalid-manifest", `Theme manifest in "${manifestRel}" needs a non-empty name and folders list.`, "Export `theme` with `name` and `folders`."),
