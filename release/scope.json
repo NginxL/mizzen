@@ -2655,6 +2655,13 @@
       "status": "shipped",
       "case": "acc-tool-island",
       "epic": 1459
+    },
+    {
+      "id": "check-a-theme-contract-range",
+      "title": "Declare and check the theme contract range a theme needs",
+      "status": "shipped",
+      "case": "acc-contract-version",
+      "epic": 1462
     }
   ]
 }
