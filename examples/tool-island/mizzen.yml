@@ -1,2 +1,8 @@
 title: Word stats sample
 base: /sample
+exclude:
+  - README.md
+  - package.json
+  - package-lock.json
+  - node_modules/**
+  - packages/**

@@ -1985,6 +1985,15 @@ const toolIsland: AcceptanceCase = {
     check(result.status === 0, `tool check failed: ${result.stdout}${result.stderr}`);
     const report = JSON.parse(result.stdout) as { ok: boolean; runs: unknown[] };
     check(report.ok && report.runs.length === 3, "tool check did not run all three input kinds");
+
+    // The same site builds: the layout receives the module and data URLs under the base.
+    const themeRoot = theme(ctx.dir, { doc: 'export default (p: any) => `<html><body>${p.page.html}<p id="tool">${p.tool ? p.tool.src : "none"}</p></body></html>`;\n' });
+    const out = build(ctx, site, themeRoot);
+    const html = read(out, "tool/index.html");
+    const src = /<p id="tool">([^<]*)<\/p>/.exec(html)?.[1] ?? "";
+    check(/^\/sample\/assets\/tools\/tool-word-stats\/word-stats\.[0-9a-f]{10}\.js$/.test(src), `the layout got the wrong tool URL: ${src}`);
+    check(existsSync(join(out, src.replace("/sample/", ""))), "the tool module was not written");
+    check(read(out, "index.html").includes('<p id="tool">none</p>'), "a page without a tool got an island");
   },
 };
 
