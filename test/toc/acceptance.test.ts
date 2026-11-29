@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { Layout } from "../../src/contracts/index.ts";
 import { buildModel } from "../../src/model/build.ts";
+import { DEFAULT_TOC } from "../../src/model/toc.ts";
 
 const SITE = fileURLToPath(new URL("./fixtures/site", import.meta.url));
 const expected = JSON.parse(readFileSync(new URL("./fixtures/expected.json", import.meta.url), "utf8")) as {
@@ -13,7 +14,7 @@ const expected = JSON.parse(readFileSync(new URL("./fixtures/expected.json", imp
 
 /** What a theme does with the TOC fields: list the headings inside the page's range, minus the excluded ones. */
 const layout: Layout = ({ page }) => {
-  const range = page.toc;
+  const range = page.toc ?? DEFAULT_TOC;
   if (range === false) return { type: "toc", listed: [] };
   return { type: "toc", listed: page.headings.filter((h) => h.toc !== false && h.depth >= range.min && h.depth <= range.max).map((h) => h.id) };
 };

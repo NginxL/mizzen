@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import type { Ajv2020 as Ajv2020Class } from "ajv/dist/2020.js";
+import type { Page } from "../../src/contracts/content.ts";
 import { buildModel } from "../../src/model/build.ts";
 import { pageJson } from "../../src/outputs/page-json.ts";
 import { tool as getPage } from "../../src/mcp/tools/get_page.ts";
@@ -95,4 +96,21 @@ test("MCP get_page returns the same fields, and leaves them out for a plain page
   assert.ok(!("toc" in plain));
   assert.ok(plain.headings.every((h: any) => !("toc" in h)));
   assert.equal((await call("off.md")).toc, false);
+});
+
+test("a caller-supplied Page can omit toc and both serializers use the default range", async () => {
+  const { site } = await buildModel(tree(SITE));
+  const plain = site.pages.find((page) => page.source.file === "plain.md");
+  assert.ok(plain);
+  const { toc: _toc, ...rest } = plain;
+  const page: Page = rest;
+
+  const files = await pageJson.run({ ...site, pages: [page] }, { renderPage: async () => "", report: () => undefined });
+  assert.equal(files.length, 1);
+  assert.ok(!("toc" in JSON.parse(String(files[0]!.contents))));
+
+  const result = await getPage.handler({ page: page.url }, {
+    site: { find: () => ({ page, source: page.source.file, trust: "authored" }), readable: () => true, access: undefined },
+  } as any);
+  assert.ok(!("toc" in (result as any).data));
 });
