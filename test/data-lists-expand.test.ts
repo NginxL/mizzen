@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { redirects } from "../src/outputs/redirects.ts";
 import { ids, pageAt, withSite } from "./data-record-site.ts";
 
 const FILES = {
@@ -49,6 +50,28 @@ test("an expanded list builds one page per value and keeps an index with counts 
     assert.deepEqual(pageAt(result, "/tags/docs/")?.list?.records.map((record) => record.id), ["a"]);
   });
 });
+
+for (const expand of [true, false]) {
+  test(`redirect_from targets the list's original URL ${expand ? "with" : "without"} expansion`, async () => {
+    const list = FILES["blog/index.md"];
+    await withSite(
+      {
+        ...FILES,
+        "blog/index.md": (expand ? list : `${list.split("  expand:\n")[0]}---\n# Blog\n`)
+          .replace("title: Blog\n", "title: Blog\nredirect_from: /old-blog/\n"),
+      },
+      async (_root, result) => {
+        assert.deepEqual(result.diagnostics, []);
+        assert.ok(pageAt(result, expand ? "/tags/ui/page/2/" : "/blog/page/2/"));
+        const files = await redirects.run(result.site, {
+          renderPage: async () => assert.fail("the redirect output does not render pages"),
+          report: (finding) => assert.fail(`${finding.id}: ${finding.message}`),
+        });
+        assert.equal(files.find((file) => file.path === "_redirects")?.contents, "/old-blog/ /blog/ 301\n");
+      },
+    );
+  });
+}
 
 test("a repeated value expands to one group, one page, and one count", async () => {
   await withSite(
