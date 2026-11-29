@@ -197,17 +197,25 @@ export function applyDataTable(
   }
 
   const header = columns.map((column) => markdownCell(column));
+  const empty = attributes["empty"] ?? "";
+  const placeholder = { text: empty, markdown: markdownCell(empty) };
   const body = selected.map(({ entry }) =>
     columns.map((column) => {
-      const found = resolveInValue(entry, column);
-      return markdownCell(found.found ? cellText(found.value) : "");
+      const { value } = resolveInValue(entry, column);
+      if (value === undefined || value === null) return placeholder;
+      const text = markdownCell(cellText(value));
+      return { text, markdown: text };
     }),
   );
   const table = {
     type: "table",
     position: node.position,
-    children: [row(columns), ...body.map(row)],
+    children: [row(columns), ...body.map((cells) => row(cells.map((cell) => cell.text)))],
   };
-  const twin = [`| ${header.join(" | ")} |`, `| ${columns.map(() => "---").join(" | ")} |`, ...body.map((cells) => `| ${cells.join(" | ")} |`)].join("\n");
+  const twin = [
+    `| ${header.join(" | ")} |`,
+    `| ${columns.map(() => "---").join(" | ")} |`,
+    ...body.map((cells) => `| ${cells.map((cell) => cell.markdown).join(" | ")} |`),
+  ].join("\n");
   return { replacement: table, twin, diagnostics };
 }

@@ -38,6 +38,54 @@ test("a data table renders Markdown-table markup in the page and a pipe table in
   }
 });
 
+test("empty fills only missing and null cells in HTML and the Markdown twin", async () => {
+  const root = tree({
+    "_data/items.json": JSON.stringify([
+      { id: "missing" },
+      { id: "null", value: null },
+      { id: "blank", value: "" },
+      { id: "zero", value: 0 },
+      { id: "false", value: false },
+    ]),
+    "page.md": [
+      '::data-table{from=items columns=id,value sort=value empty="n/a | not measured"}',
+      "::data-table{from=items columns=id,value sort=value}",
+      "",
+    ].join("\n\n"),
+  });
+  try {
+    const { site, diagnostics } = await buildModel(root);
+    assert.deepEqual(diagnostics, []);
+    const page = site.pages[0]!;
+    const cells = [...page.html.matchAll(/<td>(.*?)<\/td>/g)].map((match) => match[1]);
+    assert.deepEqual(cells, [
+      "blank", "", "missing", "n/a | not measured", "null", "n/a | not measured", "zero", "0", "false", "false",
+      "blank", "", "missing", "", "null", "", "zero", "0", "false", "false",
+    ]);
+    assert.equal(page.markdown, [
+      "| id | value |",
+      "| --- | --- |",
+      "| blank |  |",
+      "| missing | n/a \\| not measured |",
+      "| null | n/a \\| not measured |",
+      "| zero | 0 |",
+      "| false | false |",
+      "",
+      "| id | value |",
+      "| --- | --- |",
+      "| blank |  |",
+      "| missing |  |",
+      "| null |  |",
+      "| zero | 0 |",
+      "| false | false |",
+      "",
+      "",
+    ].join("\n"));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a table can read a list in _data, and an unknown column is one error with the row still rendered", async () => {
   const root = tree({
     "_data/regions.yml": "- id: north\n  name: North\n- id: south\n  name: South\n",
