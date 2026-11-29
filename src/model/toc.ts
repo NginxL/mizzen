@@ -2,10 +2,18 @@ import type { TocConfig } from "../contracts/config.ts";
 import type { FrontMatter, Heading, Page } from "../contracts/content.ts";
 
 /** The heading levels a table of contents lists. */
-export type TocRange = Exclude<Page["toc"], false>;
+export type TocRange = Exclude<ResolvedToc, false>;
+
+type ResolvedToc = NonNullable<Page["toc"]>;
 
 /** The heading levels a table of contents lists when neither the site nor the page says otherwise: `h2` and `h3`. */
 export const DEFAULT_TOC: TocRange = Object.freeze({ min: 2, max: 3 });
+
+/** The TOC value to expose in page JSON and MCP. Omit the default range. */
+export function customToc(toc: Page["toc"]): ResolvedToc | undefined {
+  if (toc === undefined || (toc !== false && toc.min === DEFAULT_TOC.min && toc.max === DEFAULT_TOC.max)) return undefined;
+  return toc;
+}
 
 /** True for a heading level the model carries: an integer from 1 to 6. */
 function isLevel(value: unknown): value is Heading["depth"] {
@@ -13,7 +21,7 @@ function isLevel(value: unknown): value is Heading["depth"] {
 }
 
 /** What a `toc` value resolved to, and what was wrong with it. */
-export interface TocResolution<T = Page["toc"]> {
+export interface TocResolution<T = ResolvedToc> {
   /** The range or `false`; a value with a problem falls back to what it overrides. */
   readonly toc: T;
   /** One sentence per problem, for a `toc.range` diagnostic; empty when the value is valid. */

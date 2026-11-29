@@ -56,7 +56,7 @@ A level is an integer from 1 to 6, and `min` may not be above `max`. A value out
 
 A layout gets two fields from the page model:
 
-- `page.toc` is `false`, or `{ min, max }` with both resolved. It is always present.
+- Mizzen sets `page.toc` to `false` or to a resolved `{ min, max }` range. For a page supplied without `toc`, use levels 2 and 3.
 - `page.headings[n].toc` is `false` on a heading excluded with `{.no-toc}`, and absent on every other heading.
 
 A theme lists a heading when the page's `toc` is not `false`, the heading's `toc` is not `false`, and its `depth` is from `min` to `max`. Nothing else is needed: the engine has already applied the page, site, and flag rules.

@@ -6,7 +6,7 @@ import { publicEvidenceOf } from "../data/evidence/public.ts";
 import type { EvidenceClaims } from "../data/evidence/validate.ts";
 import { localizeFields } from "../data/record-context.ts";
 import { publicFields } from "../data/public.ts";
-import { DEFAULT_TOC } from "../model/toc.ts";
+import { customToc } from "../model/toc.ts";
 
 /** Characters per token the estimator assumes, until a tokenizer is chosen. */
 const CHARS_PER_TOKEN = 4;
@@ -96,11 +96,6 @@ function listOf(page: Page): PageJsonList | undefined {
       ...(list.pagination.next === undefined ? {} : { next: list.pagination.next }),
     },
   };
-}
-
-/** True for the 2 to 3 range every page has unless a flag changes it; JSON leaves it out so an unchanged page keeps its bytes. */
-function isDefaultToc(toc: Page["toc"]): boolean {
-  return toc !== false && toc.min === DEFAULT_TOC.min && toc.max === DEFAULT_TOC.max;
 }
 
 /** The page's description, trimmed; empty or non-string values read as no description. */
@@ -255,6 +250,7 @@ export const pageJson: Output = {
       if (path === undefined) continue;
       const record = recordOf(site, page);
       const list = listOf(page);
+      const toc = customToc(page.toc);
       const body: PageJson = {
         url: page.url,
         title: page.title,
@@ -263,7 +259,7 @@ export const pageJson: Output = {
         source: page.source.file,
         lastModified: isoDate(page.frontMatter.last_modified_at),
         tokens: Math.ceil(page.markdown.length / CHARS_PER_TOKEN),
-        ...(isDefaultToc(page.toc) ? {} : { toc: page.toc }),
+        ...(toc === undefined ? {} : { toc }),
         ...(record === undefined ? {} : { record }),
         ...(list === undefined ? {} : { list }),
         ...(page.stale === undefined ? {} : { stale: page.stale }),
