@@ -23,6 +23,10 @@ This release adds a compiled tool module for a page, control over the table of c
 - Sign the GitHub Release: it now carries the tarball that was tested and published to npm, its `SHA256SUMS`, and a build provenance attestation made with the job's OIDC token, verified with `gh attestation verify` in the same workflow. The repository also runs OpenSSF Scorecard weekly and publishes the result. Tests: `test/ci-workflows.test.ts`.
 - Release comparison: the baseline is the published `0.2.7` package. A changed public file passes only when `fixtures/compat-0.2.7/intended.json` names it with a reason; the report lists each one. Tests: `test/compat-0.2.7.test.ts`.
 
+### Fixed
+
+- Keep the public `Page.toc` field optional so existing theme fixtures and consumers can still construct pages. Mizzen continues to populate the resolved setting on the pages it builds.
+
 ## 0.2.7 — 2026-11-25
 
 This release makes the engine a living source of truth for code, documentation, and agents: it shows what the product exposes that no page documents, runs the examples and records proof, ties each behavior to tests and ingested evidence, remembers why a decision was made, composes knowledge across repositories, proposes downstream tasks when a change lands, drafts evidence-first pages, and lets a consumer verify a published site offline. An existing `0.2.6` site needs no content migration; every new key, contract, and command is opt-in. The [upgrade guide](site/upgrade.md) lists the schemas and the compatibility result, and `release/scope.json` records the public acceptance case or test for each of the 100 features.
