@@ -123,7 +123,7 @@ test("#1364 a page no decision names brings no rule", async () => {
 test("#1364 a private rationale reaches the pack as a placeholder", async () => {
   const root = tree({
     ...SITE,
-    "docs/decisions/0002.md": TWO.replace("public: true", "public: true").replace("## Rationale\n\nOne answer across workers.", "## Rationale\n\nsecret-reason-77"),
+    "docs/decisions/0002.md": TWO.replace("## Rationale\n\nOne answer across workers.", "## Rationale\n\nsecret-reason-77"),
   });
   try {
     const { site } = await buildModel(root);

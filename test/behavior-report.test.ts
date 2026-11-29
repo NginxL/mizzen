@@ -289,7 +289,7 @@ test("#1353 private behaviors and evidence values are excluded from public data"
     assert.equal(privateEvidence?.verification.status, "verified");
     assert.deepEqual(privateEvidence?.evidence[0], { kind: "ci", state: "resolved", redacted: true });
     const json = JSON.stringify(report);
-    assert.equal(json.includes("secret.example.org"), false);
+    assert.doesNotMatch(json, /secret\.example\.org/);
     assert.equal(json.includes("greet.private\""), false);
   } finally {
     rmSync(root, { recursive: true, force: true });

@@ -597,6 +597,7 @@ function main(argv: readonly string[]): void {
       const index = readFileSync(join(out, "index.html"), "utf8");
       const diagram = readFileSync(join(out, "diagrams", "index.html"), "utf8");
       const redirects = readFileSync(join(out, "_redirects"), "utf8");
+      const destinations = new Set(redirects.split("\n").map((line) => line.split(/\s+/)[1]));
       const htmlFiles = (dir: string): string[] => {
         const found: string[] = [];
         const walk = (current: string): void => {
@@ -619,7 +620,7 @@ function main(argv: readonly string[]): void {
         ["canonical under base", index.includes('<link rel="canonical" href="https://example.com/catalogue/"/>')],
         ["theme asset under base", /(?:href|src)="\/catalogue\/assets\/theme\//.test(index)],
         ["Mermaid inline SVG", diagram.includes('class="mermaid-diagram"') && !diagram.includes('class="mermaid-fallback"')],
-        ["redirects keep base", redirects.includes("https://example.com/catalogue/releases/") && redirects.includes("https://example.com/catalogue/components/")],
+        ["redirects keep base", destinations.has("https://example.com/catalogue/releases/") && destinations.has("https://example.com/catalogue/components/")],
       ];
       themeOk = checks.every(([, ok]) => ok);
       themeEvidence = { theme: options.theme, themeVersion, checks: checks.map(([name, ok]) => ({ name, ok })) };

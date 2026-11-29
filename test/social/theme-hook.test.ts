@@ -74,7 +74,7 @@ test("a theme without social and a site with social and no template draws nothin
 test("social as a field of theme works the same as its own export", async () => {
   const built = await buildWith({
     themeExtra: {
-      "src/index.ts": `export const theme = { name: "t", folders: ["layouts"], social: { resolve: () => ({ tokens: ${JSON.stringify(PRESETS.warm)}, fonts: ["fonts/geist-sans-latin-400-normal.woff"] }) } };\n`,
+      "src/index.ts": `export const theme = { name: "t", folders: ["layouts"], social: { resolve: () => ({ tokens: { bg: "#14213d", accent: "#fca311", ink: "#ffffff", family: "Geist", "title-size": "76" }, fonts: ["fonts/geist-sans-latin-400-normal.woff"] }) } };\n`,
     },
   });
   try {

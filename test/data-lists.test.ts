@@ -75,6 +75,17 @@ test("a repeated value in a grouped list appears once in the group and in its tw
   );
 });
 
+test("list twins preserve a backslash next to a pipe in a record link", async () => {
+  const title = String.raw`Alpha\|Zulu`;
+  await withSite({
+    ...files("list:\n  collection: posts\n  fields: [title]\n"),
+    "_data/posts.yml": `- id: a\n  title: '${title}'\n`,
+  }, (_root, result) => {
+    assert.deepEqual(result.diagnostics, []);
+    assert.ok(pageAt(result, "/blog/")?.markdown.includes(String.raw`| [Alpha\\\|Zulu](/posts/a/) |`));
+  });
+});
+
 test("a list without the key leaves the page an ordinary page", async () => {
   await withSite(
     {

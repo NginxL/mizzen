@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
+import { htmlNodes } from "../src/content/html-text.ts";
 import type { Page, Site } from "../src/contracts/content.ts";
 import type { OutputContext } from "../src/contracts/output.ts";
 import { DEFAULT_TOC } from "../src/model/toc.ts";
@@ -59,11 +60,12 @@ const ctx: OutputContext = {
 
 /** Runs the page's script against a fake location and returns the URL it replaces the location with. */
 function landing(html: string, search: string, hash: string): string | undefined {
-  const match = /<script>([\s\S]*?)<\/script>/.exec(html);
-  assert.ok(match, "the page has a script");
+  const script = Array.from(htmlNodes(html)).find((node) => "tagName" in node && node.tagName === "script");
+  assert.ok(script && "childNodes" in script, "the page has a script");
+  const source = script.childNodes.map((node) => "value" in node ? node.value : "").join("");
   let replaced: string | undefined;
   const location = { search, hash, replace: (url: string) => (replaced = url) };
-  vm.runInNewContext(match[1]!, { location });
+  vm.runInNewContext(source, { location });
   return replaced;
 }
 

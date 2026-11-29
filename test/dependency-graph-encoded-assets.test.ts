@@ -286,14 +286,10 @@ test("plain, external, protocol-relative, mailto, fragment-only and reference-st
       const { graph, diagnostics } = await graphOf(root);
       assert.deepEqual(diagnostics, []);
       const from = fileNodeId("index.md");
-      const found = pairs(graph);
-
-      assert.ok(found.includes(`${from} -> ${fileNodeId("media/logo.svg")}`));
-      assert.ok(found.includes(`${from} -> ${fileNodeId("media/per+cent(1).png")}`));
-      assert.equal(
-        graph.nodes.find((node) => node.path.includes("example.com") || node.path.includes("cdn") || node.path.includes("mailto")),
-        undefined,
-      );
+      assert.deepEqual(graph.edges.filter((edge) => edge.from === from).map((edge) => edge.to).sort(), [
+        fileNodeId("media/logo.svg"),
+        fileNodeId("media/per+cent(1).png"),
+      ]);
       assert.deepEqual(graph.nodes.filter((node) => node.missing === true), []);
       // The reference-style image points at the definition's target but spans the reference.
       const reference = graph.edges.find((edge) => edge.to === fileNodeId("media/per+cent(1).png"));

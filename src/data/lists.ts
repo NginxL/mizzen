@@ -215,7 +215,7 @@ function cellText(value: unknown): string {
 
 /** A Markdown cell: a pipe is escaped and a line break becomes a space. */
 function cell(text: string): string {
-  return text.replace(/\|/g, "\\|").replace(/\r\n|\r|\n/g, " ");
+  return text.replace(/[\\|]/g, "\\$&").replace(/\r\n|\r|\n/g, " ");
 }
 
 /** The columns of one page's table: the named fields, else the fields of the first record. */

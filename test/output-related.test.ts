@@ -165,6 +165,15 @@ test("an HTML page contributes the hrefs of its links, and a relative href resol
   assert.deepEqual(await relatedOf(model, "/ref/"), [{ url: "/a/", score: 2 }]);
 });
 
+test("HTML links decode entities once", async () => {
+  const model = site([
+    page("/a/", { source: "a.html", html: '<a href="/notes&amp;lt;/">Notes</a>' }),
+    page("/b/", { source: "b.html", html: '<a href="/notes&#38;lt;/">Notes</a>' }),
+    page("/c/", { source: "c.html", html: '<a href="/notes&lt;/">Notes</a>' }),
+  ]);
+  assert.deepEqual(await relatedOf(model, "/a/"), [{ url: "/b/", score: 2 }]);
+});
+
 test("pages that share a heading are related, compared without case or extra spaces", async () => {
   const model = site([
     page("/a/", { headings: [heading("install", "Install")] }),

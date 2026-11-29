@@ -2,6 +2,7 @@ import type { Nodes, Root } from "mdast";
 import { posix } from "node:path";
 import type { Heading, Page, Site } from "../contracts/index.ts";
 import type { Output, OutputFile } from "../contracts/output.ts";
+import { htmlLinks } from "../content/html-text.ts";
 import { permalink } from "../content/permalink.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
 
@@ -44,9 +45,6 @@ const EXTERNAL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
 
 /** A link to a page's source file, which the build rewrites to the page's URL. */
 const SOURCE_LINK = /\.(?:md|markdown)$/i;
-
-/** An `<a>` tag's `href`, in any of HTML's three attribute forms. */
-const ANCHOR = /<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))/gi;
 
 /** One related page, as {@link relatedPages} returns it. */
 export interface RelatedEntry {
@@ -102,23 +100,6 @@ function markdownLinks(tree: Root): string[] {
     if (target !== undefined) direct.push(target);
   }
   return direct;
-}
-
-/** The small set of entities an `href` value carries in rendered HTML. */
-function unescapeHtml(value: string): string {
-  return value
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">");
-}
-
-/** Every `<a href>` of an HTML body; escaped code samples are not `<a>` tags, so they are left out. */
-function htmlLinks(html: string): string[] {
-  const links: string[] = [];
-  for (const match of html.matchAll(ANCHOR)) links.push(unescapeHtml(match[1] ?? match[2] ?? match[3] ?? ""));
-  return links;
 }
 
 /** The page's source file with forward slashes, as link resolution needs it. */

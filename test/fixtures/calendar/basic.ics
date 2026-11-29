@@ -9,7 +9,7 @@ DTSTAMP:20260501T000000Z
 DTSTART;VALUE=DATE:20260430
 DTEND;VALUE=DATE:20260501
 SUMMARY:Node 20\, end of life
-DESCRIPTION:Upgrade; plan\, test.\nSee notes.
+DESCRIPTION:Upgrade\; plan\, test.\nSee notes.
 URL:https://example.com/runtimes/node/
 BEGIN:VALARM
 ACTION:DISPLAY
