@@ -76,7 +76,10 @@ test("a bad toc in mizzen.yml is a toc.range error at the key and the default st
 
 test("generated pages take the site range and the shared default is the same frozen object", async () => {
   const { site } = await build("toc:\n  max: 5\n", "");
-  assert.ok(site.pages.every((page) => page.toc === false || page.toc.max === 5 || page.source.file === "page.md"));
+  for (const page of site.pages) {
+    assert.ok(page.toc !== undefined, page.source.file);
+    assert.ok(page.toc === false || page.toc.max === 5 || page.source.file === "page.md");
+  }
   assert.ok(Object.isFrozen(DEFAULT_TOC));
   assert.equal(resolveSiteToc(undefined).toc, DEFAULT_TOC);
   assert.equal(resolveToc(undefined, undefined).toc, DEFAULT_TOC);
