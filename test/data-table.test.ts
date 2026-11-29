@@ -86,6 +86,26 @@ test("empty fills only missing and null cells in HTML and the Markdown twin", as
   }
 });
 
+test("the table twin preserves a literal backslash next to a pipe", async () => {
+  const value = String.raw`part\|label`;
+  const root = tree({
+    "_data/items.yml": `- name: '${value}'\n  status: ready\n`,
+    "page.md": "::data-table{from=items columns=name,status}\n",
+  });
+  try {
+    const { site, diagnostics } = await buildModel(root);
+    assert.deepEqual(diagnostics, []);
+    const page = site.pages[0]!;
+    assert.ok(page.html.includes(`<td>${value}</td>\n<td>ready</td>`));
+    writeFileSync(join(root, "twin.md"), page.markdown);
+    const rebuilt = await buildModel(root);
+    const twin = rebuilt.site.pages.find((candidate) => candidate.source.file === "twin.md");
+    assert.ok(twin?.html.includes(`<td>${value}</td>\n<td>ready</td>`));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a table can read a list in _data, and an unknown column is one error with the row still rendered", async () => {
   const root = tree({
     "_data/regions.yml": "- id: north\n  name: North\n- id: south\n  name: South\n",

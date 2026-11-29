@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { escapeText, foldLine, nextDay, writeIcs, type IcsCalendar } from "../src/calendar/ics.ts";
 
 test("text escaping covers backslash, semicolon, comma, and line breaks", () => {
-  assert.equal(escapeText("a;b,c\\d\r\ne\nf"), "a\;b\\,c\\\\d\\ne\\nf");
+  assert.equal(escapeText("a;b,c\\d\r\ne\nf"), "a\\;b\\,c\\\\d\\ne\\nf");
   assert.equal(escapeText("tab\there\u0007"), "tab\there");
 });
 

@@ -166,6 +166,8 @@ test("a package that maps outside itself, or lacks the export, is refused", asyn
 
 test("the folder name comes from the module path, and the base is in the URL", async () => {
   assert.equal(toolFolderName("tool/My Tool.ts"), "tool-my-tool");
+  assert.equal(toolFolderName("--Tool___Demo--.ts"), "tool-demo");
+  assert.equal(toolFolderName("---.ts"), "tool");
   const root = site({ "site/tool/tool.js": "export default 1;\n" });
   try {
     assert.match((await build(root, "tool/tool.js", "")).url, /^\/assets\/tools\/tool-tool\/tool\.[0-9a-f]{10}\.js$/);

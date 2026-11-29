@@ -103,7 +103,7 @@ test("the installed CLI writes a report and a badge for that build", () => {
   const badge = readFileSync(badgePath, "utf8");
   assert.match(badge, /^<svg /);
   assert.match(badge, /readiness v1\.0\.0/);
-  assert.match(badge, new RegExp(EVIDENCE.replace(/[.?]/g, "\\$&")));
+  assert.ok(badge.includes(`<a href="${EVIDENCE}">`));
 });
 
 test("the installed CLI rechecks thresholds and evidence from that same JSON", () => {

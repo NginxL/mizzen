@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { htmlLinks, htmlText } from "../content/html-text.ts";
 import { discoverVersions, type VersionOptions } from "../content/versions.ts";
 import { permalink } from "../content/permalink.ts";
 import type { Page, PageStatus } from "../contracts/content.ts";
@@ -255,12 +256,6 @@ const ZERO_WIDTH = /[\u200b-\u200d\ufeff]/g;
 /** Letters (with combining marks) and digits form a token; punctuation, hyphens, and whitespace split. */
 const TOKEN = /[\p{L}\p{M}\p{N}]+/gu;
 
-/** An HTML anchor's opening tag. */
-const ANCHOR = /<a\b[^>]*>/gi;
-
-/** The `href` attribute of an anchor tag. */
-const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
-
 /** A Markdown inline link or image, including an optional title. */
 const MD_LINK = /!?\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
 
@@ -338,17 +333,6 @@ function frequencies(text: string): ReadonlyMap<string, number> {
   return counts;
 }
 
-/** The text of an HTML fragment, with script, style, comments, and headings removed. */
-function textOfHtml(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi, " ")
-      .replace(/<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>/gi, " ")
-      .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<[^>]*>/g, " "),
-  );
-}
-
 /** The text of a Markdown body, with link syntax, fences, and definitions reduced to their words. */
 function textOfMarkdown(markdown: string): string {
   return markdown
@@ -362,7 +346,7 @@ function textOfMarkdown(markdown: string): string {
 
 /** The body text used for scoring: rendered HTML when there is some, else the Markdown source. */
 function bodyText(page: Page): string {
-  return page.html.trim() === "" ? textOfMarkdown(page.markdown) : textOfHtml(page.html);
+  return page.html.trim() === "" ? textOfMarkdown(page.markdown) : htmlText(page.html, " ", true);
 }
 
 /** Normalises a site `base` to `""` or `/docs`-shaped, without a trailing slash. */
@@ -399,7 +383,7 @@ function keyOfUrl(url: string, base: string): string | undefined {
 
 /** The comparable path of an `href`, or undefined when it leaves the site or names only an anchor. */
 function keyOfHref(href: string, fromUrl: string, base: string): string | undefined {
-  const value = decodeEntities(href).trim();
+  const value = href.trim();
   if (value === "" || value.startsWith("#") || EXTERNAL.test(value)) return undefined;
   try {
     const from = fromUrl.startsWith("/") ? fromUrl : `/${fromUrl}`;
@@ -407,16 +391,6 @@ function keyOfHref(href: string, fromUrl: string, base: string): string | undefi
   } catch {
     return undefined;
   }
-}
-
-/** Every `href` in an HTML fragment. */
-function htmlHrefs(html: string): readonly string[] {
-  const hrefs: string[] = [];
-  for (const tag of html.match(ANCHOR) ?? []) {
-    const match = HREF.exec(tag);
-    if (match) hrefs.push(match[1] ?? match[2] ?? match[3] ?? "");
-  }
-  return hrefs;
 }
 
 /** Every link target in a Markdown fragment, inline and reference-style. */
@@ -436,7 +410,7 @@ function keyOfMarkdownHref(href: string, page: Page, base: string): string | und
   if (value === "" || value.startsWith("#") || EXTERNAL.test(value)) return undefined;
   const cut = value.search(/[?#]/);
   const path = cut === -1 ? value : value.slice(0, cut);
-  if (!/\.(?:md|markdown|html?)$/i.test(path)) return keyOfHref(value, page.url, base);
+  if (!/\.(?:md|markdown|html?)$/i.test(path)) return keyOfHref(decodeEntities(value), page.url, base);
   const source = path.startsWith("/")
     ? path.slice(1)
     : posix.normalize(posix.join(posix.dirname(page.source.file.replace(/\\/g, "/")), path));
@@ -446,7 +420,7 @@ function keyOfMarkdownHref(href: string, page: Page, base: string): string | und
 /** The distinct pages a page links to, from its rewritten HTML and, when present, its Markdown source. */
 function outboundKeys(page: Page, base: string): ReadonlySet<string> {
   const keys = new Set<string>();
-  for (const href of htmlHrefs(page.html)) {
+  for (const href of htmlLinks(page.html)) {
     const key = keyOfHref(href, page.url, base);
     if (key !== undefined) keys.add(key);
   }

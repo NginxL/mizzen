@@ -111,7 +111,7 @@ test("#1355 the public matrix has JSON and HTML by status, version, and environm
     assert.match(html, /2 private withheld|private withheld/);
     assert.equal(html.includes("private.secret"), false);
     assert.equal(html.includes("Secret behavior"), false);
-    assert.equal(html.includes("secret.example.org"), false, "private evidence values never reach the page");
+    assert.doesNotMatch(html, /secret\.example\.org/, "private evidence values never reach the page");
     assert.match(html, /\.\.\/behavior\.json/);
     assert.match(html, /<table>/);
   } finally {
