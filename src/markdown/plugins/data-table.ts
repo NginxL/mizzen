@@ -10,13 +10,16 @@
 import type { Root } from "mdast";
 import type { Plugin } from "unified";
 import type { Diagnostic } from "../../contracts/index.ts";
+import { fieldsWithDerived } from "../../data/derived.ts";
 import {
   directivePos,
+  pathSegments,
   resolveDataPath,
   resolveInValue,
   scalarText,
   type DataDirectiveContext,
 } from "../../data/directive-context.ts";
+import { isPublicReference, publicFields } from "../../data/public.ts";
 
 export const name = "data-table";
 export const order = 61;
@@ -31,12 +34,20 @@ export interface DataTableResult {
   /** Markdown for the twin, when the table rendered. */
   readonly twin?: string;
   readonly diagnostics: readonly Diagnostic[];
+  /** Whether the table names a value derived from the as-of date. */
+  readonly dates?: true;
 }
 
 /** The rows a `from` value names, each as a field mapping. */
 function rowsOf(from: string, ctx: DataDirectiveContext): readonly Record<string, unknown>[] | undefined {
   const collection = ctx.collections[from];
-  if (collection !== undefined) return collection.records.map((record) => ({ ...record.fields, id: record.id }));
+  if (collection !== undefined) {
+    const policy = ctx.collectionConfig[from]?.public;
+    return collection.records.map((record) => {
+      const derived = record.derived === undefined ? undefined : publicFields(record.derived, policy);
+      return { ...fieldsWithDerived({ fields: record.fields, derived }), id: record.id };
+    });
+  }
 
   const path = from.startsWith("_data.") ? from.slice("_data.".length) : from;
   const found = resolveDataPath(path, ctx);
@@ -141,8 +152,18 @@ export function applyDataTable(
     return { replacement: literal(node.position), diagnostics };
   }
 
+  const config = ctx.collections[from] === undefined ? undefined : ctx.collectionConfig[from];
+  const isDerived = (path: string): boolean => {
+    if (config?.derived === undefined) return false;
+    const [field, next] = pathSegments(path);
+    return field !== undefined && field !== "id" && next === undefined &&
+      Object.hasOwn(config.derived, field) && isPublicReference(config.public, field);
+  };
+  let dates = false;
   for (const column of columns) {
-    if (!rows.some((entry) => resolveInValue(entry, column).found)) {
+    if (isDerived(column)) {
+      dates = true;
+    } else if (!rows.some((entry) => resolveInValue(entry, column).found)) {
       diagnostics.push({
         id: "data.table-unknown-column",
         severity: "error",
@@ -168,6 +189,7 @@ export function applyDataTable(
     } else {
       const field = where.slice(0, equals).trim();
       const expected = where.slice(equals + 1).trim();
+      if (isDerived(field)) dates = true;
       selected = selected.filter(({ entry }) => {
         const found = resolveInValue(entry, field);
         return found.found && cellText(found.value) === expected;
@@ -177,6 +199,7 @@ export function applyDataTable(
 
   const sort = attributes["sort"] ?? "";
   if (sort !== "") {
+    if (isDerived(sort)) dates = true;
     const text = (entry: Record<string, unknown>): string => {
       const found = resolveInValue(entry, sort);
       return found.found ? cellText(found.value) : "";
@@ -217,5 +240,5 @@ export function applyDataTable(
     `| ${columns.map(() => "---").join(" | ")} |`,
     ...body.map((cells) => `| ${cells.map((cell) => cell.markdown).join(" | ")} |`),
   ].join("\n");
-  return { replacement: table, twin, diagnostics };
+  return { replacement: table, twin, diagnostics, ...(dates ? { dates: true } : {}) };
 }
