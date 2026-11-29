@@ -110,6 +110,8 @@ renders `There are 8 stable components.` and changes when the data does.
 
 renders a Markdown table of the matching records. `columns` is a comma-separated list of field paths, `sort` names one
 field, and `where` is one pair with its value quoted. `id` is a column of every collection.
+`columns`, `sort`, and `where` can also name a collection's [derived values](/data/dates/). A stored field takes
+precedence when it shares a name with a derived value.
 
 ### `:data[path]`
 

@@ -58,6 +58,8 @@ A collection may declare `join` to enrich its records from other collections on 
   comma-separated list of field paths, `sort` names one field, and `where` filters on one pair written with its value
   quoted: `where="status=stable"`. Every collection row carries the record's own id as `id`, so `columns=id` works for
   a list and for a mapping of id to record; equal sort values fall back to the id and then to source order.
+  `columns`, `sort`, and `where` can name a collection's public derived values. A stored field takes precedence
+  when it shares a name with a derived value.
   Use `empty="Not measured"` to show a placeholder for missing or null values in the HTML and Markdown twin.
   By default those cells are blank. Empty strings stay blank, and `empty` affects only display.
 

@@ -181,6 +181,47 @@ test("a list filters, sorts, and groups on a derived value", async () => {
   );
 });
 
+test("a data table reads, sorts, and filters derived values against the as-of date", async () => {
+  const files = bytesOf({
+    "_data/releases.yml": "- id: mid\n  name: Mid\n  released: 2026-06-21\n" + DATA +
+      "- id: override\n  name: Override\n  released: 2026-06-02\n  state: manual\n",
+    "dashboard.md": '::data-table{from=releases columns=id,daysLeft,daysSince,state sort=daysLeft where="state=soon"}\n',
+    "all.md": '::data-table{from=releases columns=id,state empty="Unknown"}\n',
+    "stored.md": "::data-table{from=releases columns=id}\n",
+  });
+  await withAsOf(files, "2026-06-01", (result) => {
+    assert.deepEqual(ids(result), []);
+    const dashboard = pageAt(result, "/dashboard/")!;
+    assert.equal(dashboard.dates, true);
+    assert.match(dashboard.html, /<td>day<\/td>\s*<td>10<\/td>\s*<td>-10<\/td>\s*<td>soon<\/td>/);
+    assert.equal(dashboard.markdown, [
+      "| id | daysLeft | daysSince | state |",
+      "| --- | --- | --- | --- |",
+      "| day | 10 | -10 | soon |",
+      "| mid | 20 | -20 | soon |",
+      "| month | 29 | 0 | soon |",
+      "",
+    ].join("\n"));
+    assert.match(pageAt(result, "/all/")!.markdown, /\| missing \| Unknown \|\n\| override \| manual \|/);
+    assert.equal(pageAt(result, "/stored/")!.dates, undefined);
+  });
+  await withAsOf(files, "2026-06-12", (result) => {
+    assert.deepEqual(ids(result), []);
+    assert.match(pageAt(result, "/dashboard/")!.markdown, /\| month \| 18 \| 11 \| soon \|/);
+    assert.doesNotMatch(pageAt(result, "/dashboard/")!.markdown, /\| day \|/);
+  });
+});
+
+test("a data table only reads derived values allowed by the collection's public policy", async () => {
+  await withAsOf(bytesOf({
+    "mizzen.yml": CONFIG.replace("    dates: [released]", "    dates: [released]\n    public: [name, daysLeft]"),
+    "dashboard.md": '::data-table{from=releases columns=id,daysLeft where="state=soon"}\n',
+  }), "2026-06-01", (result) => {
+    assert.deepEqual(ids(result), []);
+    assert.equal(pageAt(result, "/dashboard/")!.markdown, "| id | daysLeft |\n| --- | --- |\n");
+  });
+});
+
 test("a derived value reaches the record props, and a page that reads a date is marked", async () => {
   await withAsOf(bytesOf({}), "2026-06-01", (result) => {
     const dated = pageAt(result, "/releases/day/")!;

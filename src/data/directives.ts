@@ -18,6 +18,8 @@ export interface DataDirectiveResult {
   /** The page body with each directive that resolved replaced by its text or table. */
   readonly markdown: string;
   readonly diagnostics: readonly Diagnostic[];
+  /** Whether any directive reads a value derived from the as-of date. */
+  readonly dates: boolean;
 }
 
 /** The part of a directive node this module reads. */
@@ -51,7 +53,8 @@ function transform(
   ctx: DataDirectiveContext,
   edits: DirectiveEdit[],
   diagnostics: Diagnostic[],
-): void {
+): boolean {
+  let dates = false;
   const children = parent.children as unknown[];
   for (let index = 0; index < children.length; index++) {
     const child = children[index] as DirectiveNode;
@@ -71,13 +74,17 @@ function transform(
     }
     if (child.type === "leafDirective" && child.name === "data-table") {
       const result = applyDataTable(child, ctx);
+      if (result.dates === true) dates = true;
       diagnostics.push(...result.diagnostics);
       if (result.twin !== undefined) addEdit(edits, child, result.twin);
       children[index] = result.replacement as RootContent;
       continue;
     }
-    if (Array.isArray(child.children)) transform(child as { children: readonly unknown[] }, ctx, edits, diagnostics);
+    if (Array.isArray(child.children) && transform(child as { children: readonly unknown[] }, ctx, edits, diagnostics)) {
+      dates = true;
+    }
   }
+  return dates;
 }
 
 /** Applies every data directive in `tree`; `body` is the expanded Markdown the tree was parsed from. */
@@ -88,11 +95,11 @@ export function applyDataDirectives(
 ): DataDirectiveResult {
   const edits: DirectiveEdit[] = [];
   const diagnostics: Diagnostic[] = [];
-  transform(tree, ctx, edits, diagnostics);
+  const dates = transform(tree, ctx, edits, diagnostics);
 
   let markdown = body;
   for (const edit of [...edits].sort((a, b) => b.start - a.start)) {
     markdown = `${markdown.slice(0, edit.start)}${edit.text}${markdown.slice(edit.end)}`;
   }
-  return { markdown, diagnostics };
+  return { markdown, diagnostics, dates };
 }
