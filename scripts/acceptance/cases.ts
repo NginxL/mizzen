@@ -157,7 +157,7 @@ const blog: AcceptanceCase = {
     check(existsSync(join(out, "blog/beta/index.html")), "the beta post was not written");
     check(!existsSync(join(out, "blog/draft/index.html")), "a draft got a public page");
     const feed = read(out, "blog/feed.xml");
-    check(feed.includes("https://example.org/blog/alpha/"), "the feed lacks the alpha entry");
+    check(/<link href="https:\/\/example\.org\/blog\/alpha\/"/.test(feed), "the feed lacks the alpha entry");
     check(!feed.includes("Draft"), "the feed includes a draft");
     const archive = read(out, "blog/archive/index.html");
     check(archive.includes("alpha") && archive.includes("beta") && !archive.includes("draft"), "the archive is wrong");
@@ -195,7 +195,7 @@ paths:
     const operation = read(out, "reference/listPets/index.html");
     check(operation.includes("List pets") && operation.includes("get /pets"), "the operation page is wrong");
     check(read(out, "reference/listPets/index.md").includes("GET /pets"), "the operation twin is wrong");
-    check(read(out, "sitemap.xml").includes("https://example.org/reference/listPets/"), "the sitemap lacks the operation");
+    check(/<loc>https:\/\/example\.org\/reference\/listPets\/<\/loc>/.test(read(out, "sitemap.xml")), "the sitemap lacks the operation");
     check(read(out, "reference/index.html").includes("reference/listPets"), "the navigation lacks the operation");
   },
 };
@@ -1477,7 +1477,7 @@ const orgSiteGaps: AcceptanceCase = {
     check(read(out, "rules/adv-0001.html").includes("url=https://example.com/rules/adv-0001/"), "the .html alias does not forward");
     check(existsSync(join(out, "rules/ecosystem/npm/index.html")), "an ecosystem has no expanded page");
     const lookup = read(out, "lookup.html");
-    check(lookup.includes("location.search") && lookup.includes("https://example.com/rules/"), "/lookup.html does not forward a query");
+    check(lookup.includes("location.search") && /\)\("https:\/\/example\.com\/rules\/"\)<\/script>/.test(lookup), "/lookup.html does not forward a query");
     check(/<loc>https:\/\/example\.com\/rules\/adv-0001\/<\/loc>\s*<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(read(out, "sitemap.xml")), "the sitemap lost the review date");
 
     const board = read(out, "board/index.md");

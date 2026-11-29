@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { htmlText } from "../../src/content/html-text.ts";
 import type { Diagnostic } from "../../src/contracts/index.ts";
 import { convertComponents } from "../../src/import/docusaurus/components.ts";
 import { convertCustomComponents } from "../../src/import/docusaurus/diagnostics.ts";
@@ -60,7 +61,7 @@ test("the converted fixture builds into readable tabs, callouts, and a link", as
   assert.match(page.html, /Add the token to your shell profile, then start a new shell:/);
   assert.match(page.html, /<ol\b[^>]*>/);
   // The theme may highlight the code into spans, so the command is checked as the page's text.
-  assert.match(page.html.replace(/<[^>]+>/g, ""), /export BEACON_TOKEN=(?:&#x3C;|&lt;)token(?:>|&gt;)/);
+  assert.ok(htmlText(page.html).includes("export BEACON_TOKEN=<token>"));
   assert.match(page.html, /<code>beacon login<\/code>/);
   assert.match(page.html, /data-lang="powershell"/);
   assert.match(page.html, /Add the token to your profile, then start a new shell:/);

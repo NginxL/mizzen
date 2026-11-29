@@ -44,8 +44,8 @@ async function buildSite(parent: string, versions: string): Promise<{ out: strin
 }
 
 /** Every `<loc>` the sitemap lists. */
-function locs(out: string): string[] {
-  return [...readFileSync(join(out, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1] ?? "");
+function locs(out: string): ReadonlySet<string> {
+  return new Set(Array.from(readFileSync(join(out, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1] ?? ""));
 }
 
 test("with v2 default, the unprefixed URL, the canonical link, the sitemap, and versions.json agree", async () => {
@@ -65,9 +65,9 @@ test("with v2 default, the unprefixed URL, the canonical link, the sitemap, and 
     assert.match(readFileSync(join(out, "v1/guide/install/index.html"), "utf8"), /Version 1 install\./);
 
     const listed = locs(out);
-    assert.ok(listed.includes("https://example.org/guide/install/"));
-    assert.ok(listed.includes("https://example.org/v1/guide/install/"));
-    assert.equal(listed.includes("https://example.org/v2/guide/install/"), false, "the alias is not a second sitemap entry");
+    assert.ok(listed.has("https://example.org/guide/install/"));
+    assert.ok(listed.has("https://example.org/v1/guide/install/"));
+    assert.equal(listed.has("https://example.org/v2/guide/install/"), false, "the alias is not a second sitemap entry");
 
     const versions = JSON.parse(readFileSync(join(out, "versions.json"), "utf8")) as {
       pages: { path: string; versions: { version: string; url: string }[] }[];
@@ -105,9 +105,9 @@ test("switching the default serves the other release at the unprefixed URL and l
     assert.match(old, /<link rel="canonical" href="https:\/\/example\.org\/v2\/guide\/install\/">/);
 
     const listed = locs(out);
-    assert.ok(listed.includes("https://example.org/guide/install/"));
-    assert.ok(listed.includes("https://example.org/v2/guide/install/"));
-    assert.equal(listed.includes("https://example.org/v1/guide/install/"), false);
+    assert.ok(listed.has("https://example.org/guide/install/"));
+    assert.ok(listed.has("https://example.org/v2/guide/install/"));
+    assert.equal(listed.has("https://example.org/v1/guide/install/"), false);
   } finally {
     rmSync(parent, { recursive: true, force: true });
   }

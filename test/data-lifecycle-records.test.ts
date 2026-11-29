@@ -208,7 +208,7 @@ test("a retained retired record leaves the sitemap and the search index together
     await withIndexedSite(presenceFiles(machine), async (result, runtime) => {
       const [sitemap] = await writeSitemap(result.site, context, SITEMAP_LIMITS);
       const xml = sitemap!.contents.toString();
-      assert.equal(xml.includes("https://example.com/items/old/"), machine);
+      assert.equal(/<loc>https:\/\/example\.com\/items\/old\/<\/loc>/.test(xml), machine);
       assert.match(xml, /https:\/\/example\.com\/items\/new\//);
       assert.deepEqual(await urlsOf(await runtime.search("alpha")), machine ? ["/items/old/"] : []);
       assert.deepEqual(await urlsOf(await runtime.search("beta")), ["/items/new/"]);
@@ -336,7 +336,7 @@ test("a retired record leaves the feed and the API record files together unless 
       assert.deepEqual(result.diagnostics.filter((diagnostic) => diagnostic.severity === "error"), []);
 
       const feed = readFileSync(join(out, "feeds/items.xml"), "utf8");
-      assert.equal(feed.includes("https://example.com/items/old/"), machine);
+      assert.equal(/<link href="https:\/\/example\.com\/items\/old\/"/.test(feed), machine);
       assert.match(feed, /https:\/\/example\.com\/items\/new\//);
 
       assert.equal(existsSync(join(out, "api/v1/items/old.json")), machine);

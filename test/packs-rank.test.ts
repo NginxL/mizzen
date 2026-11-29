@@ -114,6 +114,17 @@ test("the same input always gives the same order, with URL code points breaking 
   assert.deepEqual(pages.map((entry) => entry.url), before, "ranking does not mutate the input");
 });
 
+test("body scoring uses HTML text and omits script, style, and headings", () => {
+  const pages = [
+    page("/markup/", { html: '<SCRIPT>quartz</SCRIPT ><style>quartz</style><h2>quartz</h2>' }),
+    page("/body/", { html: '<p title="one > two">quar&#116;z</p>' }),
+  ];
+  assert.deepEqual(rankPages(pages, "quartz").map(({ page, score }) => [page.url, score]), [
+    ["/body/", 1],
+    ["/markup/", 0],
+  ]);
+});
+
 test("an empty or stopword-only query returns every page with score zero, ordered by URL", () => {
   const expected = ["/about/", "/guide/configure/", "/guide/deploy/", "/guide/install/", "/reference/cli/"];
 

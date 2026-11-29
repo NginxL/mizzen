@@ -58,6 +58,7 @@
     "ajv": "^8.20.0",
     "lightningcss": "^1.33.0",
     "pagefind": "^1.6.0",
+    "parse5": "^8.1.1",
     "preact": "^11.2.0",
     "preact-render-to-string": "^6.8.2",
     "rehype-stringify": "^10.0.1",

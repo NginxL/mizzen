@@ -19,14 +19,15 @@ test("the package, lockfile, changelog, navigation, and site show one release ve
   assert.equal(lock.version, manifest.version);
   assert.equal(lock.packages[""]?.version, manifest.version);
 
-  const escaped = manifest.version.replace(/\./g, "\\.");
   const changelog = await read("CHANGELOG.md");
-  assert.match(changelog, new RegExp(`^## ${escaped} — \\d{4}-\\d{2}-\\d{2}$`, "m"));
+  const prefix = `## ${manifest.version} — `;
+  const release = changelog.split("\n").find((line) => line.startsWith(prefix));
+  assert.match(release?.slice(prefix.length) ?? "", /^\d{4}-\d{2}-\d{2}$/);
   const unreleased = changelog.split("## Unreleased")[1]?.split("\n## ")[0]?.trim();
   assert.equal(unreleased, "", "move changelog fragments into the release section");
 
   const upgrade = await read("site/upgrade.md");
-  assert.match(upgrade, new RegExp(`title: Upgrade to ${escaped}`));
-  assert.match(upgrade, new RegExp(`@velella/mizzen@${escaped}`));
-  assert.match(await read("site/_data/navigation.yml"), new RegExp(`Upgrade to ${escaped}`));
+  assert.ok(upgrade.split("\n").includes(`title: Upgrade to ${manifest.version}`));
+  assert.ok(upgrade.includes(`@velella/mizzen@${manifest.version}`));
+  assert.ok((await read("site/_data/navigation.yml")).includes(`Upgrade to ${manifest.version}`));
 });

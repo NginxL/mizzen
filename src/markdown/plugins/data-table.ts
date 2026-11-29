@@ -91,7 +91,7 @@ function cellText(value: unknown): string {
 
 /** A table cell's text as Markdown: a pipe is escaped and a line break becomes `<br>`. */
 function markdownCell(text: string): string {
-  return text.replace(/\|/g, "\\|").replace(/\r\n|\r|\n/g, "<br>");
+  return text.replace(/[\\|]/g, "\\$&").replace(/\r\n|\r|\n/g, "<br>");
 }
 
 /** A `tableCell` node holding plain text. */
@@ -226,8 +226,8 @@ export function applyDataTable(
     columns.map((column) => {
       const { value } = resolveInValue(entry, column);
       if (value === undefined || value === null) return placeholder;
-      const text = markdownCell(cellText(value));
-      return { text, markdown: text };
+      const text = cellText(value);
+      return { text, markdown: markdownCell(text) };
     }),
   );
   const table = {

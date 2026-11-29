@@ -52,7 +52,7 @@ export interface BuiltToolModule {
 
 /** The folder name of the tool built from `module`: its path without the extension, with other characters as `-`. */
 export function toolFolderName(module: string): string {
-  return module.replace(/\.[^./]+$/, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "tool";
+  return fileStem(module.replace(/\.[^./]+$/, "")).toLowerCase() || "tool";
 }
 
 /** The URL of an emitted tool file under `base`. */
@@ -75,8 +75,12 @@ function hashOf(text: string): string {
 }
 
 /** A file-name stem: letters and digits, with other runs as `-`. */
+function fileStem(text: string): string {
+  return text.match(/[A-Za-z0-9]+/g)?.join("-") ?? "";
+}
+
 function stem(text: string): string {
-  return text.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "module";
+  return fileStem(text) || "module";
 }
 
 /** True when `path` names a regular file. */

@@ -93,7 +93,7 @@ test("a chain beyond the hop limit is reported without requesting the next hop",
   assert.equal(findings[0]?.id, "published-site.redirect-chain");
   assert.equal(findings[0]?.url, "https://example.test/step-0/");
   assert.equal(calls.length, REDIRECT_HOP_LIMIT + 1);
-  assert.ok(!calls.includes("https://example.test/step-6/"));
+  assert.ok(calls.every((url) => url !== new URL("/step-6/", ORIGIN).href));
   assert.match(findings[0]?.message ?? "", new RegExp(`longer than ${REDIRECT_HOP_LIMIT} hops`));
 });
 

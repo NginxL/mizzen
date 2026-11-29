@@ -20,9 +20,9 @@ function files(list = ""): Record<string, string> {
 
 const robots = (head: ReturnType<typeof headMeta>): string[] => head.meta.filter((tag) => tag.name === "robots").map((tag) => tag.content);
 
-async function locs(site: Parameters<typeof sitemap.run>[0]): Promise<string[]> {
+async function locs(site: Parameters<typeof sitemap.run>[0]): Promise<ReadonlySet<string>> {
   const files = await sitemap.run(site, context);
-  return [...files[0]!.contents.toString().matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!);
+  return new Set(Array.from(files[0]!.contents.toString().matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]!));
 }
 
 test("a marked record is noindex and out of the sitemap, an unmarked one is neither, and both are built", async () => {
@@ -32,23 +32,23 @@ test("a marked record is noindex and out of the sitemap, an unmarked one is neit
     assert.deepEqual(robots(headMeta(result.site, pageAt(result, "/posts/b/")!, [])), []);
     assert.deepEqual(robots(headMeta(result.site, pageAt(result, "/posts/c/")!, [])), []);
     const urls = await locs(result.site);
-    assert.ok(!urls.includes("https://example.com/posts/a/"));
-    assert.ok(urls.includes("https://example.com/posts/b/"));
-    assert.ok(urls.includes("https://example.com/posts/c/"));
+    assert.ok(!urls.has("https://example.com/posts/a/"));
+    assert.ok(urls.has("https://example.com/posts/b/"));
+    assert.ok(urls.has("https://example.com/posts/c/"));
   });
 });
 
 test("page two onwards of a list is noindex only when the list asks", async () => {
   await withSite(files(), async (_root, result) => {
     assert.deepEqual(robots(headMeta(result.site, pageAt(result, "/blog/page/2/")!, [])), []);
-    assert.ok((await locs(result.site)).includes("https://example.com/blog/page/2/"));
+    assert.ok((await locs(result.site)).has("https://example.com/blog/page/2/"));
   });
   await withSite(files("noindex_pagination: true\n"), async (_root, result) => {
     assert.deepEqual(robots(headMeta(result.site, pageAt(result, "/blog/")!, [])), [], "page one stays indexable");
     assert.deepEqual(robots(headMeta(result.site, pageAt(result, "/blog/page/2/")!, [])), ["noindex"]);
     const urls = await locs(result.site);
-    assert.ok(urls.includes("https://example.com/blog/"));
-    assert.ok(!urls.includes("https://example.com/blog/page/2/"));
+    assert.ok(urls.has("https://example.com/blog/"));
+    assert.ok(!urls.has("https://example.com/blog/page/2/"));
     assert.ok(pageAt(result, "/blog/page/2/"), "still built");
   });
 });

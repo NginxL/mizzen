@@ -50,6 +50,17 @@ test("one page per record, with the record's position, URL, title, and template"
   });
 });
 
+test("a record title falls back to the plain text of its first heading", async () => {
+  await withSite({
+    ...FILES,
+    "_data/components.yml": '- id: button\n  name: "Save & close"\n',
+    "_templates/components.md": '# Use <span title="one > two">:field[name]</span>\n',
+  }, (_root, result) => {
+    assert.deepEqual(result.diagnostics, []);
+    assert.equal(pageAt(result, "/components/button/")?.title, "Use Save & close");
+  });
+});
+
 test("two builds of the same input are byte-identical", async () => {
   const root = site(FILES);
   try {

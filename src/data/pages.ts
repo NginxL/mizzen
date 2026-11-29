@@ -23,6 +23,7 @@ import type {
   Site,
   SiteConfig,
 } from "../contracts/index.ts";
+import { htmlText } from "../content/html-text.ts";
 import { directionFromLang } from "../content/lang.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
 import { CHANGE_FIELDS } from "./changes/collection.ts";
@@ -438,7 +439,7 @@ function firstHeadingText(tree: Root): string {
   const text = heading.children
     .map((child) => {
       if (child.type === "text" || child.type === "inlineCode") return child.value;
-      if (child.type === "html") return child.value.replace(/<[^>]*>/g, "");
+      if (child.type === "html") return htmlText(child.value);
       return "";
     })
     .join("");
