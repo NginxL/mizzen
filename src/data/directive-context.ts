@@ -6,7 +6,7 @@
  * nothing, the first segment may name a collection and the second a record id, so `components.button.name` reads the
  * field of one record.
  */
-import type { Collection, Diagnostic, SourcePos } from "../contracts/index.ts";
+import type { Collection, CollectionConfig, Diagnostic, SourcePos } from "../contracts/index.ts";
 
 /** What a data directive reads. */
 export interface DataDirectiveContext {
@@ -14,6 +14,8 @@ export interface DataDirectiveContext {
   readonly data: Readonly<Record<string, unknown>>;
   /** Collections keyed by name. */
   readonly collections: Readonly<Record<string, Collection>>;
+  /** The configuration for each collection. */
+  readonly collectionConfig: Readonly<Record<string, CollectionConfig>>;
   /** The page's source path, for diagnostics. */
   readonly file: string;
 }

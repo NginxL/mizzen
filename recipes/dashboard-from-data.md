@@ -59,6 +59,7 @@ shows the `columns` you list. A value that was never measured leaves an empty ce
 ::data-table{from=runs columns=id,ran,passed,coverage sort=ran}
 ```
 
+You can add `stale` to the runs table's `columns` or filter the rows with `where="stale=stale"`.
 The run page prints the band with `:field[stale]`:
 
 ```md file=_templates/run.md
@@ -71,8 +72,4 @@ Mizzen writes the data; the theme draws it. Lateen's `bar-chart`, `data-explorer
 collections and tables, and the pages above stay readable without them. Use the component names and the Lateen
 documentation (<https://velella.sh/lateen/components/>); do not depend on the markup a component happens to emit.
 
-## Limits
-
-- `::data-table` does not show derived values (such as `stale`) and has no placeholder for a missing value; derived
-  values show on the record page, as above.
-- Nothing in the build reads the clock: the same files and the same `--as-of` day give the same bytes.
+Nothing in the build reads the clock. The same files and the same `--as-of` day give the same bytes.

@@ -494,8 +494,10 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       : undefined;
     for (const d of pageBlocks?.diagnostics ?? []) diagnostics.report(d);
     const directives = isMarkdown
-      ? applyDataDirectives(tree, body, { data: data.data, collections: allCollections, file: rel })
-      : { markdown: body, diagnostics: [] };
+      ? applyDataDirectives(tree, body, {
+          data: data.data, collections: allCollections, collectionConfig: config.collections, file: rel,
+        })
+      : { markdown: body, diagnostics: [], dates: false };
     for (const d of directives.diagnostics) diagnostics.report(d);
     const lang = pageLang(file.path, { config, frontMatter });
     if (isMarkdown && network?.lock !== undefined && config.network !== undefined) {
@@ -554,6 +556,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       html,
       markdown: stripHeadingFlags(directives.markdown),
       kind: "doc",
+      ...(directives.dates ? { dates: true } : {}),
       ...(pageKnowledge === undefined ? {} : { knowledge: pageKnowledge }),
       ...(behaviors.declarations.length === 0 ? {} : { behaviors: behaviors.declarations }),
     };
