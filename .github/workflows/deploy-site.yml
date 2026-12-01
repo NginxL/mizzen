@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: velella-sh/lateen
-          ref: 9ba39f7f6dc39bc995931f00f4c41c60d446e3d6 # v0.2.5
+          ref: 3f3a840faeb7fee22c06716c55c2481fb10f3e18 # v0.2.6
           path: lateen
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -52,6 +52,16 @@ jobs:
           node mizzen/scripts/link-candidate.ts mizzen lateen
           # styles/generated.css is not committed; without this build the site has no sailcloth stylesheet.
           (cd lateen && npm run ui:build)
+      # The organization's rule: presets and theme options only, no CSS sidecar, no stylesheet, no inline style.
+      - name: Check the site policy
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+            import { checkSitePolicy } from "./lateen/visual/index.ts";
+            const report = checkSitePolicy("mizzen/site");
+            console.log(report.lines.join("\n"));
+            process.exit(report.ok ? 0 : 1);
+          '
       - name: Add the scheduled benchmark runs to the published history
         # Data only: each scheduled run's own bench-data artifact, appended to bench/history, then the performance page is regenerated from it.
         run: |
@@ -64,6 +74,15 @@ jobs:
         run: node mizzen/bin/mizzen.ts build mizzen/site --out "$RUNNER_TEMP/site"
       - name: Check the site
         run: node mizzen/bin/mizzen.ts check mizzen/site
+      - name: Mark the deployed commit
+        run: echo "$GITHUB_SHA" > "$RUNNER_TEMP/site/deploy-commit.txt"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('lateen/package-lock.json') }}
+      - name: Install the browser for the visual check
+        run: npx playwright install --with-deps chromium
+        working-directory: lateen
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -71,3 +90,13 @@ jobs:
           include-hidden-files: true
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Check the deployed site visually
+        working-directory: lateen
+        run: node scripts/smoke-deployed.ts --base "${{ steps.deploy.outputs.page_url }}" --commit "${{ github.sha }}" --report test/smoke/out/deployed.json
+      - name: Keep the deployed smoke report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deployed-smoke
+          path: lateen/test/smoke/out/deployed.json
+          if-no-files-found: ignore
