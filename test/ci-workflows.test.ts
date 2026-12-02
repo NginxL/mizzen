@@ -27,6 +27,17 @@ interface Workflow {
 const workflow = (name: string): Workflow =>
   parse(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8")) as Workflow;
 
+test("Pages runs Mizzen's own smoke check after deploying and keeps its report on failure", () => {
+  const steps = workflow("deploy-site").jobs.deploy!.steps!;
+  const deploy = steps.findIndex((step) => step.uses?.startsWith("actions/deploy-pages@"));
+  const smoke = steps.findIndex((step) => step.run?.startsWith("node scripts/smoke-deployed.mjs "));
+  assert.ok(deploy >= 0 && smoke > deploy);
+  assert.match(steps[smoke]!.run!, /"\$GITHUB_SHA" "\$RUNNER_TEMP\/deployed\.json"$/);
+  const report = steps.find((step) => step.with?.name === "deployed-smoke");
+  assert.equal(report?.if, "always()");
+  assert.equal(report.with?.path, "${{ runner.temp }}/deployed.json");
+});
+
 test("PR checks cover the full suite in two shards and cancel only superseded PR runs", () => {
   const ci = workflow("ci");
   assert.deepEqual(ci.jobs.test!.strategy!.matrix.shard, [1, 2]);

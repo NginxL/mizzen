@@ -91,12 +91,14 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Check the deployed site visually
-        working-directory: lateen
-        run: node scripts/smoke-deployed.ts --base "${{ steps.deploy.outputs.page_url }}" --commit "${{ github.sha }}" --report test/smoke/out/deployed.json
+        working-directory: mizzen
+        run: node scripts/smoke-deployed.mjs "$PAGE_URL" "$GITHUB_SHA" "$RUNNER_TEMP/deployed.json"
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
       - name: Keep the deployed smoke report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deployed-smoke
-          path: lateen/test/smoke/out/deployed.json
+          path: ${{ runner.temp }}/deployed.json
           if-no-files-found: ignore
