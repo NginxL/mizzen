@@ -13,6 +13,7 @@ export function auditLine(record: AccessAuditRecord): string {
     task: redactAccessText(record.task),
     actor: record.actor === null ? null : redactAccessText(record.actor),
     client: record.client === null ? null : redactAccessText(record.client),
+    delegator: record.delegator === null ? null : redactAccessText(record.delegator),
     capability: record.capability,
     decision: record.decision,
     rule: record.rule,

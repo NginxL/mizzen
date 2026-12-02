@@ -144,6 +144,17 @@ export interface AgentSession {
   readonly prompt: string;
 }
 
+/** The kind of identity that delegated authority to an agent. */
+export type DelegatorKind = "person" | "service";
+
+/** The identity an agent acts for, with provenance back to the grant that delegated the authority. */
+export interface AgentDelegation {
+  readonly kind: DelegatorKind;
+  readonly id: string;
+  /** The grant the delegation came from, such as a policy fingerprint or an approval id. */
+  readonly grant: string;
+}
+
 /** An identity with every field trimmed, or every reason it was refused. */
 export interface AgentIdentityParseResult {
   readonly identity?: AgentIdentity;
@@ -176,6 +187,10 @@ export interface AccessGrant {
   readonly files?: readonly string[];
   /** The check runner this approval covers, for `execute`. */
   readonly runner?: string;
+  /** The agent this approval was granted to; absent covers every agent. */
+  readonly actor?: string;
+  /** The delegating identity this approval was granted to; absent covers every delegator. */
+  readonly delegator?: string;
 }
 
 /** Everything one decision needs. */
@@ -185,6 +200,8 @@ export interface AccessRequest {
   readonly snapshot: string;
   /** The agent that makes the request; absent only for an unattributed build. */
   readonly actor?: AgentIdentity;
+  /** The identity the agent acts for, with the grant its authority came from. */
+  readonly delegator?: AgentDelegation;
   /** The resource for `read`. */
   readonly resource?: AccessResource;
   /** The site-relative path for `write`. */
@@ -224,6 +241,8 @@ export interface AccessAuditRecord {
   readonly actor: string | null;
   /** The client that ran the agent; null when the request named no actor. */
   readonly client: string | null;
+  /** The identity the agent acted for; null when it acted for itself. */
+  readonly delegator: string | null;
   readonly capability: AccessCapability;
   readonly decision: "allow" | "deny";
   readonly rule: string;

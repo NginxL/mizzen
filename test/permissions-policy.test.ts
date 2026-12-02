@@ -10,7 +10,7 @@ import {
   startAgentSession,
   writeScopeWithin,
 } from "../src/permissions/index.ts";
-import { decideAccess } from "../src/permissions/evaluate.ts";
+import { auditOf, decideAccess } from "../src/permissions/evaluate.ts";
 
 function parsed(value: unknown): AccessPolicy {
   const result = parseAccessPolicy(value);
@@ -120,4 +120,52 @@ test("the same prompt never gives two agents the same session", () => {
   assert.notEqual(startAgentSession(one, prompt).id, startAgentSession(two, prompt).id);
   assert.equal(agentSessionId(one), startAgentSession(one, prompt).id);
   assert.deepEqual(startAgentSession(one, prompt).prompt, prompt);
+});
+
+test("an approval bound to an agent and delegator covers only that pair", () => {
+  const policy = parsed({
+    version: 1,
+    capabilities: { write: true },
+    write: { paths: ["docs/**"], scope: { files: ["docs/**"] } },
+    approvals: { write: true },
+  });
+  const actor = { agent: "agent-a", client: "cli/1.0", credential: "key-a" };
+  const delegator = { kind: "person" as const, id: "person-1", grant: "policy:abc" };
+  const request = {
+    capability: "write" as const,
+    task: "task-a",
+    snapshot: "snapshot-a",
+    actor,
+    delegator,
+    path: "docs/guide.md",
+    scope: { pages: [], blocks: [], collections: [], files: ["docs/guide.md"] },
+  };
+  const grant = {
+    id: "grant-1",
+    capability: "write" as const,
+    principal: "person-1",
+    decision: "approved" as const,
+    reason: "Approved for the guide.",
+    snapshot: "snapshot-a",
+    policy: accessPolicyFingerprint(policy),
+    files: ["docs/guide.md"],
+    actor: "agent-a",
+    delegator: "person-1",
+  };
+  const allowed = decideAccess(policy, { ...request, approvals: [grant] });
+  assert.equal(allowed.allowed, true);
+  assert.equal(allowed.approval, "grant-1");
+  for (const changed of [
+    { ...request, actor: { ...actor, agent: "agent-b" } },
+    { ...request, delegator: { ...delegator, id: "person-2" } },
+  ]) {
+    const denied = decideAccess(policy, { ...changed, approvals: [grant] });
+    assert.equal(denied.allowed, false);
+    assert.equal(denied.rule, "approval.scope");
+  }
+  assert.deepEqual(decideAccess(policy, { ...request, approvals: [grant] }), allowed);
+  const audit = auditOf(policy, { ...request, approvals: [grant] }, allowed);
+  assert.equal(audit.actor, "agent-a");
+  assert.equal(audit.delegator, "person-1");
+  assert.equal(audit.approval, "grant-1");
 });

@@ -255,6 +255,8 @@ function approvalFor(policy: AccessPolicy, request: AccessRequest): AccessDecisi
 
 /** Whether a grant's details cover the request; the capability was already matched. */
 function covers(grant: AccessGrant, request: AccessRequest): boolean {
+  if (grant.actor !== undefined && grant.actor !== request.actor?.agent) return false;
+  if (grant.delegator !== undefined && grant.delegator !== request.delegator?.id) return false;
   switch (request.capability) {
     case "write": {
       if (request.path === undefined) return false;
@@ -387,6 +389,7 @@ export function auditOf(policy: AccessPolicy, request: AccessRequest, decision: 
     task: request.task,
     actor: request.actor?.agent ?? null,
     client: request.actor?.client ?? null,
+    delegator: request.delegator?.id ?? null,
     capability: request.capability,
     decision: decision.allowed ? "allow" : "deny",
     rule: decision.rule,
