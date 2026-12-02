@@ -53,6 +53,11 @@ export {
   redactFields,
 } from "./redact.ts";
 export { audiencesOf, pageResource, readablePage } from "./read.ts";
+export {
+  agentSessionId,
+  parseAgentIdentity,
+  startAgentSession,
+} from "./identity.ts";
 export { auditLedger, auditLine } from "./audit.ts";
 export { readAccessPolicyFile, type AccessPolicyFileResult } from "./file.ts";
 export {

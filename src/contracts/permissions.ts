@@ -122,6 +122,34 @@ export interface AccessPolicyProblem {
   readonly message: string;
 }
 
+/**
+ * Who an agent is: a stable id, the client that runs it, and a reference to its credential. The credential is a
+ * reference such as a key id, never the secret itself.
+ */
+export interface AgentIdentity {
+  /** Stable agent id, the same across every session of one agent. */
+  readonly agent: string;
+  /** The client that runs the agent, such as `cli/1.0`. */
+  readonly client: string;
+  /** A credential reference, such as a key id or fingerprint; never the secret. */
+  readonly credential: string;
+}
+
+/** One session an agent started. The id derives from the identity, never from the prompt. */
+export interface AgentSession {
+  readonly version: 1;
+  readonly id: string;
+  readonly identity: AgentIdentity;
+  /** The prompt the session started with; two agents may share it and still be two sessions. */
+  readonly prompt: string;
+}
+
+/** An identity with every field trimmed, or every reason it was refused. */
+export interface AgentIdentityParseResult {
+  readonly identity?: AgentIdentity;
+  readonly problems: readonly AccessPolicyProblem[];
+}
+
 /** A parsed policy, or every reason it was refused. */
 export interface AccessPolicyParseResult {
   readonly policy?: AccessPolicy;
@@ -155,6 +183,8 @@ export interface AccessRequest {
   readonly capability: AccessCapability;
   readonly task: string;
   readonly snapshot: string;
+  /** The agent that makes the request; absent only for an unattributed build. */
+  readonly actor?: AgentIdentity;
   /** The resource for `read`. */
   readonly resource?: AccessResource;
   /** The site-relative path for `write`. */
@@ -186,10 +216,14 @@ export interface AccessDecision {
   readonly approval?: string;
 }
 
-/** One audit line: the task, capability, decision, rule, and approval, never the content. */
+/** One audit line: the task, actor, capability, decision, rule, and approval, never the content. */
 export interface AccessAuditRecord {
   readonly version: 1;
   readonly task: string;
+  /** The agent id that made the request; null when the request named no actor. */
+  readonly actor: string | null;
+  /** The client that ran the agent; null when the request named no actor. */
+  readonly client: string | null;
   readonly capability: AccessCapability;
   readonly decision: "allow" | "deny";
   readonly rule: string;

@@ -385,6 +385,8 @@ export function auditOf(policy: AccessPolicy, request: AccessRequest, decision: 
   return {
     version: 1,
     task: request.task,
+    actor: request.actor?.agent ?? null,
+    client: request.actor?.client ?? null,
     capability: request.capability,
     decision: decision.allowed ? "allow" : "deny",
     rule: decision.rule,

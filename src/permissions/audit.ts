@@ -11,6 +11,8 @@ export function auditLine(record: AccessAuditRecord): string {
   return `${JSON.stringify({
     version: record.version,
     task: redactAccessText(record.task),
+    actor: record.actor === null ? null : redactAccessText(record.actor),
+    client: record.client === null ? null : redactAccessText(record.client),
     capability: record.capability,
     decision: record.decision,
     rule: record.rule,

@@ -3,8 +3,11 @@ import { test } from "node:test";
 import type { AccessPolicy } from "../src/contracts/permissions.ts";
 import {
   accessPolicyFingerprint,
+  agentSessionId,
   defaultAccessPolicy,
   parseAccessPolicy,
+  parseAgentIdentity,
+  startAgentSession,
   writeScopeWithin,
 } from "../src/permissions/index.ts";
 import { decideAccess } from "../src/permissions/evaluate.ts";
@@ -94,4 +97,27 @@ test("the same policy always has the same fingerprint", () => {
   assert.equal(accessPolicyFingerprint(a), accessPolicyFingerprint(b));
   const c = parsed({ version: 1, read: { audiences: ["public"] } });
   assert.notEqual(accessPolicyFingerprint(a), accessPolicyFingerprint(c));
+});
+
+test("an agent identity keeps three non-empty fields and a stable session id", () => {
+  const identity = parseAgentIdentity({ agent: " agent-a ", client: "cli/1.0", credential: "key-1" });
+  assert.deepEqual(identity.problems, []);
+  assert.deepEqual(identity.identity, { agent: "agent-a", client: "cli/1.0", credential: "key-1" });
+  const missing = parseAgentIdentity({ agent: "" });
+  assert.deepEqual(missing.identity, undefined);
+  assert.deepEqual(
+    missing.problems.map((problem) => problem.path),
+    ["/agent", "/client", "/credential"],
+  );
+  assert.equal(parseAgentIdentity(null).problems[0]?.code, "agent-identity.object");
+});
+
+test("the same prompt never gives two agents the same session", () => {
+  const one = { agent: "agent-a", client: "cli/1.0", credential: "key-1" };
+  const two = { agent: "agent-a", client: "cli/1.0", credential: "key-2" };
+  const prompt = "Summarize the guide.";
+  assert.equal(startAgentSession(one, prompt).id, startAgentSession(one, "Another prompt.").id);
+  assert.notEqual(startAgentSession(one, prompt).id, startAgentSession(two, prompt).id);
+  assert.equal(agentSessionId(one), startAgentSession(one, prompt).id);
+  assert.deepEqual(startAgentSession(one, prompt).prompt, prompt);
 });
