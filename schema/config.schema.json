@@ -352,6 +352,10 @@
       },
       "description": "The heading levels a table of contents lists on every page. A value outside 1 to 6, or min above max, is a toc.range error."
     },
+    "visibility": {
+      "$ref": "#/$defs/visibility",
+      "description": "Who may read the site by default: public, private, or a list of audiences a reader must all hold. A page or collection wins over it. Default: public."
+    },
     "snapshot": {
       "type": "object",
       "additionalProperties": false,
@@ -756,6 +760,18 @@
     }
   },
   "$defs": {
+    "visibility": {
+      "oneOf": [
+        { "enum": ["public", "private"] },
+        {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$" },
+          "description": "Audience names a reader must all hold."
+        }
+      ],
+      "description": "`public`, `private`, or a list of audience names."
+    },
     "transformStep": {
       "type": "object",
       "additionalProperties": false,
@@ -1535,6 +1551,10 @@
             "minLength": 1
           },
           "description": "The record fields every public output may publish, as dot paths such as `author.name`. A field not listed is left out of pages, search, feeds, downloads, and the API; the record keeps it internally. Absent publishes every field, and `id` is always public. Default: every field."
+        },
+        "visibility": {
+          "$ref": "#/$defs/visibility",
+          "description": "Who may read this collection's record pages: public, private, or a list of audiences. A page's own value wins; absent inherits the site's rule."
         },
         "raw": {
           "description": "The collection's raw data, written as `data/<name>.raw.json`, `data/<name>.csv`, and `data/<name>.sha256`. `false` writes none.",

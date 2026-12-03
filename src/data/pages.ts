@@ -47,6 +47,7 @@ import { lifecycleOf, listedForMachines, replacementOf } from "./lifecycle.ts";
 import type { Template } from "./template.ts";
 import { viewUrls, viewsOf } from "./views.ts";
 import { DEFAULT_TOC } from "../model/toc.ts";
+import { normalizeVisibility, resolveVisibility, stripVisibilityBlocks } from "../permissions/visibility.ts";
 
 /** What {@link buildRecordPages} needs. */
 export interface RecordPagesOptions {
@@ -59,6 +60,8 @@ export interface RecordPagesOptions {
   readonly views: Readonly<Record<string, Readonly<Record<string, Template>>>>;
   /** Repository folder in front of every displayed data path, such as `docs`; `""` when the site is the root. */
   readonly filePrefix?: string;
+  /** Audiences the build may publish; empty for the public default. Block visibility is resolved against it. */
+  readonly audience?: readonly string[];
 }
 
 /** The record pages a build made, and every finding it made while making them. */
@@ -614,6 +617,11 @@ export async function buildRecordPages(options: RecordPagesOptions): Promise<Rec
         dates: record.derived !== undefined && Object.keys(record.derived).length > 0,
       };
       tree.children = await rewriteChildren(tree.children, build);
+      const declaredVisibility = normalizeVisibility(filled.data.visibility);
+      const visibility = declaredVisibility.problem === undefined
+        ? resolveVisibility(declaredVisibility.visibility, entry.visibility, config.visibility)
+        : "private";
+      stripVisibilityBlocks(tree, options.audience ?? []);
       applyRecordLinks(tree, {
         collections,
         config: config.collections,
@@ -664,6 +672,7 @@ export async function buildRecordPages(options: RecordPagesOptions): Promise<Rec
         html: rendered.html,
         markdown,
         kind: "doc",
+        visibility,
         ...(build.dates ? { dates: true } : {}),
         record: {
           collection: name,

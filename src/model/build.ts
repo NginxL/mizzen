@@ -51,6 +51,16 @@ import { runMarkdownHooks, runValidateHooks } from "../plugins/content-extension
 import { applyProjectLinks } from "../links/project-link.ts";
 import { loadLockedNetwork, type LoadedNetwork } from "../network/load.ts";
 import { applyFacts } from "./facts.ts";
+import {
+  filterNavigation,
+  normalizeVisibility,
+  redactPageLinks,
+  resolveVisibility,
+  siteAccessOf,
+  stripVisibilityBlocks,
+  visibilityConfigured,
+  visibleTo,
+} from "../permissions/visibility.ts";
 
 /** What {@link buildModel} returns: the site and every finding made while assembling it. */
 export interface ModelResult {
@@ -85,6 +95,11 @@ export interface BuildModelOptions {
   readonly base?: string;
   /** The preview policy from `--preview-canonical` and `--commit`; the site keeps it, so every render and output marks the page. */
   readonly preview?: PreviewPolicy;
+  /**
+   * The audiences this build is restricted to, from `--audience`. Empty or absent is the public default, which contains
+   * only public content.
+   */
+  readonly audience?: readonly string[];
   /** The clock the stale-lock warning reads; a test sets it. Default: `Date.now`. */
   readonly now?: () => number;
 }
@@ -331,6 +346,8 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
   }[] = [];
   /** Pages whose front matter declares a list, and the source text the `list` key sits in; built once records exist. */
   const listDeclarations: { readonly page: Page; readonly text: string; readonly file: string }[] = [];
+  /** True when any page body marks a block private or audience-specific, so a manifest is written even without a page rule. */
+  let visibilityBlocks = false;
 
   const add = (page: Page, path: string, order: unknown, nav = true): void => {
     const first = seen.get(page.url);
@@ -489,6 +506,11 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       tree = await parseMarkdown(body, fm.bodyLine);
       parsedPages += 1;
     }
+    const declaredVisibility = normalizeVisibility(frontMatter.visibility);
+    const pageVisibility = declaredVisibility.problem === undefined
+      ? resolveVisibility(declaredVisibility.visibility, undefined, config.visibility)
+      : "private";
+    if (isMarkdown && stripVisibilityBlocks(tree, options.audience ?? [])) visibilityBlocks = true;
     const pageBlocks = isMarkdown && useBlocks
       ? blocksOf({ file: rel, tree, markdown: body, bodyLine: fm.bodyLine })
       : undefined;
@@ -556,6 +578,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       html,
       markdown: stripHeadingFlags(directives.markdown),
       kind: "doc",
+      visibility: pageVisibility,
       ...(directives.dates ? { dates: true } : {}),
       ...(pageKnowledge === undefined ? {} : { knowledge: pageKnowledge }),
       ...(behaviors.declarations.length === 0 ? {} : { behaviors: behaviors.declarations }),
@@ -670,6 +693,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     templates: loadedTemplates.templates,
     views: loadedTemplates.views,
     filePrefix: repositoryFolder(config.repository?.dir),
+    ...(options.audience === undefined ? {} : { audience: options.audience }),
   });
   for (const d of records.diagnostics) diagnostics.report(d);
   for (const record of records.pages) {
@@ -749,6 +773,24 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     }
   }
 
+  // Every page resolves one visibility rule before anything reads the model: its own front matter wins, then its
+  // collection, then the site. A value the schema cannot read is an error and private, never silently public.
+  for (let i = 0; i < pages.length; i++) {
+    const page = pages[i]!;
+    const declared = normalizeVisibility(page.frontMatter.visibility);
+    if (declared.problem !== undefined) {
+      diagnostics.error("page.visibility", declared.problem, {
+        pos: page.source,
+        help: "Write `visibility: public`, `visibility: private`, or a list of audience names.",
+      });
+    }
+    const collection = page.record === undefined ? undefined : config.collections[page.record.collection]?.visibility;
+    const visibility = declared.problem === undefined
+      ? resolveVisibility(declared.visibility, collection, config.visibility)
+      : "private";
+    if (page.visibility !== visibility) pages[i] = { ...page, visibility };
+  }
+
   pages.sort((a, b) => byCodePoint(a.url, b.url));
 
   // The URL lock: check every record page against the URLs it published, and hand the redirects output the earlier
@@ -823,12 +865,37 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     pages[i] = { ...page, record: { ...page.record, previousUrls: earlier } };
   }
 
-  for (const d of checkSeo(pages, config.collections)) diagnostics.report(d);
+  const audience = options.audience ?? [];
+  // The variant's site model contains only what the audience may read. The URL lock above still saw every page, so a
+  // page that becomes private keeps its address and its redirects; it simply leaves this build's output.
+  const hiddenUrls = new Set(pages.filter((page) => !visibleTo(page.visibility, audience)).map((page) => page.url));
+  const visiblePages = pages
+    .filter((page) => visibleTo(page.visibility, audience))
+    .map((page) => redactPageLinks(page, hiddenUrls));
+  const visibleUrls = new Set(visiblePages.map((page) => page.url));
+  const visibleFolderPages = folderPages.filter((entry) => visibleUrls.has(entry.url));
+  const collectionVisible = ([, entry]: [string, import("../contracts/config.ts").CollectionConfig]): boolean =>
+    visibleTo(resolveVisibility(entry.visibility, undefined, config.visibility), audience);
+  const publishedCollectionsConfig: Readonly<Record<string, import("../contracts/config.ts").CollectionConfig>> =
+    Object.fromEntries(Object.entries(config.collections).filter(collectionVisible));
+  const publishedCollections = Object.fromEntries(
+    Object.entries(allCollections).filter(([name]) => {
+      const base = name.endsWith(".changes") ? name.slice(0, -".changes".length) : name;
+      return config.collections[base] === undefined || publishedCollectionsConfig[base] !== undefined;
+    }),
+  );
+  const access =
+    visibilityConfigured(config, pages) || visibilityBlocks || audience.length > 0
+      ? siteAccessOf(config, pages, audience, options.preview)
+      : undefined;
+  const publishedConfig = { ...config, collections: publishedCollectionsConfig };
+
+  for (const d of checkSeo(visiblePages, publishedCollectionsConfig)) diagnostics.report(d);
 
   const navFile = resolve(siteRoot, config.navigation);
   const navRel = relative(siteRoot, navFile).split("\\").join("/");
   const collections: Record<string, Record<string, { title: string; url: string; fields: Readonly<Record<string, unknown>> }[]>> = {};
-  for (const page of pages) {
+  for (const page of visiblePages) {
     // A view is another rendering of a record, not another entry in a collection's navigation list.
     if (page.record === undefined || page.record.view !== undefined) continue;
     const record = allCollections[page.record.collection]?.records.find(
@@ -845,18 +912,20 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     collections[page.lang] = byCollection;
   }
   const navResult = loadNavigation(navFile, navRel, {
-    pages: new Set(pages.map((p) => p.url)),
+    pages: visibleUrls,
     base: config.base,
     collections,
     defaultLang: config.lang,
   });
   for (const d of navResult.diagnostics) diagnostics.report(d);
   const loadedNav: NavTree =
-    Object.keys(navResult.nav).length > 0 ? navResult.nav : { docs: navFromFolders(folderPages) };
-  const nav: NavTree =
+    Object.keys(navResult.nav).length > 0 ? navResult.nav : { docs: navFromFolders(visibleFolderPages) };
+  const nav: NavTree = filterNavigation(
     apiReferenceGroup === undefined
       ? loadedNav
-      : { ...loadedNav, docs: [...(loadedNav.docs ?? []), apiReferenceGroup] };
+      : { ...loadedNav, docs: [...(loadedNav.docs ?? []), apiReferenceGroup] },
+    visibleUrls,
+  );
 
   // Derived facts run last, once the pages and `_data` are final, and land at `data[fact.name]`; `_data` wins.
   const gone = urls.removed
@@ -881,12 +950,13 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
   }));
   const applied = await applyFacts({
     site: {
-      config,
-      pages,
+      config: publishedConfig,
+      pages: visiblePages,
       nav,
       data: data.data,
       ...(checkReport === undefined ? {} : { checkReport }),
-      collections: allCollections,
+      collections: publishedCollections,
+      ...(access === undefined ? {} : { access }),
       ...(gone.length === 0 ? {} : { removed: gone }),
       ...(retired.length === 0 ? {} : { retired }),
     },

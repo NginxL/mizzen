@@ -51,6 +51,92 @@ export interface AccessResource {
   readonly classification?: AccessClassification;
 }
 
+/**
+ * Who may read a page, a collection, or a block. `public` is everyone, `private` is nobody without an explicit
+ * audience, and a list names every audience a reader must hold. An absent value inherits the next rule and finally
+ * `public`.
+ */
+export type VisibilityValue = "public" | "private" | readonly string[];
+
+/** The cache boundary a variant is written under. A private variant is never stored under a public key. */
+export interface AccessCachePolicy {
+  readonly scope: "public" | "audience" | "preview";
+  /** SHA-256 of the policy digest, the variant's audience, and a preview's canonical base and commit. */
+  readonly key: string;
+  /** `Cache-Control` directives the host should attach to every resource of this variant. */
+  readonly directives: readonly string[];
+}
+
+/** What a build tells its outputs about the audience it was restricted to. */
+export interface SiteAccess {
+  readonly version: 1;
+  /** Audiences the build was allowed to publish; empty for the public default. */
+  readonly audience: readonly string[];
+  /** SHA-256 of every visibility rule that shaped the build. */
+  readonly policy: string;
+  readonly cache: AccessCachePolicy;
+}
+
+/** One resource a host may enforce access against, as the variant manifests it. */
+export interface AccessManifestResource {
+  readonly kind: "page" | "collection";
+  /** The page URL or collection name. */
+  readonly id: string;
+  /** The page's output URL, when the resource is a page. */
+  readonly url?: string;
+  /** The page's source file, when the resource is a page. */
+  readonly source?: string;
+  /** Audiences a reader must hold; empty means public. */
+  readonly audiences: readonly string[];
+  /** True when the resource is readable only by the named audiences. */
+  readonly private: boolean;
+}
+
+/** The versioned access manifest a host reads instead of the engine's internals. */
+export interface AccessManifest {
+  readonly version: 1;
+  readonly policy: string;
+  readonly variant: {
+    readonly audience: readonly string[];
+    /** The path the variant deploys under; its own base is the boundary between variants. */
+    readonly route: string;
+    readonly cache: AccessCachePolicy;
+  };
+  /** The one response a host gives for a resource the manifest does not name. */
+  readonly denied: {
+    readonly status: 404;
+    readonly body: string;
+  };
+  /** Every resource this variant contains, sorted by kind then id. */
+  readonly resources: readonly AccessManifestResource[];
+}
+
+/** A verified identity a host adapter hands to {@link decideHostAccess}; Mizzen never authenticates anyone. */
+export interface HostIdentity {
+  /** True only when the host verified the request's credential. */
+  readonly authenticated: boolean;
+  /** Audiences the verified identity holds. */
+  readonly audiences: readonly string[];
+}
+
+/** One resource a host asks about, after it authenticated the request. */
+export interface HostAccessRequest {
+  readonly identity?: HostIdentity;
+  readonly resource: {
+    readonly kind: "page" | "collection";
+    readonly id: string;
+  };
+}
+
+/** The host's answer: never a confidential title, body, or page count. */
+export interface HostAccessDecision {
+  readonly status: 200 | 401 | 403 | 404;
+  readonly allowed: boolean;
+  readonly headers: Readonly<Record<string, string>>;
+  /** A safe body for a denied request; absent when allowed. */
+  readonly body?: string;
+}
+
 /** The read part: public pages, allowed audiences, and optional page, block, collection, and field allowlists. */
 export interface AccessReadPolicy {
   /** Whether content without an audience is readable. Default `true`. */

@@ -248,6 +248,7 @@ Options:
   --preview-canonical <url>
                        For build: mark every page noindex and point its canonical at this URL plus the page's URL
   --baseline <dir>     For build: the latest public build to compare this preview with, written to .mizzen/preview-diff.json; needs --preview-canonical
+  --audience <name>    For build: publish a variant for this audience; repeat for a reader who must hold several audiences. Without it, only public content is written
   --fail-on <kinds>    For diff: exit 1 on removed-pages, broken-urls, or render-only (comma-separated)
   --change-type <type> For diff: list only one change type, such as heading, table, link, or record
   --fail-on-manual     For import: exit 1 while a manual item has no recorded decision
@@ -323,6 +324,7 @@ type BuildOpts = {
   readonly baseline?: string;
   readonly commit?: string;
   readonly diagnose?: boolean;
+  readonly audience?: readonly string[];
 };
 
 type CheckOpts = {
@@ -1806,6 +1808,7 @@ export function parseArgs(args: readonly string[]): Parsed {
   let previewCanonical: string | undefined;
   let baseline: string | undefined;
   let commit: string | undefined;
+  let audience: string[] | undefined;
   let agents = false;
 
   for (let i = 0; i < rest.length; i++) {
@@ -1912,6 +1915,13 @@ export function parseArgs(args: readonly string[]): Parsed {
         const raw = value().trim();
         if (raw === "") return { error: "--commit needs a value" };
         commit = raw;
+      } else if (arg === "--audience") {
+        if (command !== "build") return { error: "--audience is only valid for build" };
+        const raw = value().trim();
+        if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(raw)) {
+          return { error: `--audience must be a name of letters, digits, dots, underscores, or hyphens, not ${raw}` };
+        }
+        audience = [...(audience ?? []), raw];
       } else if (arg === "--topic") {
         if (command !== "pack") return { error: "--topic is only valid for pack" };
         const raw = value().trim();
@@ -1970,6 +1980,7 @@ export function parseArgs(args: readonly string[]): Parsed {
         ...(previewCanonical === undefined ? {} : { previewCanonical }),
         ...(baseline === undefined ? {} : { baseline }),
         ...(commit === undefined ? {} : { commit }),
+        ...(audience === undefined ? {} : { audience }),
       },
     };
   }
@@ -2916,6 +2927,7 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
         ...(options.previewCanonical === undefined
           ? {}
           : { preview: { canonicalBase: options.previewCanonical, ...(commit === undefined ? {} : { commit }) } }),
+        ...(options.audience === undefined ? {} : { audience: options.audience }),
       });
       if (result.report !== undefined) write(result.report);
       if (options.diagnose === true) {

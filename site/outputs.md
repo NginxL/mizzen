@@ -9,6 +9,7 @@ Each `*.ts` file in an outputs folder is one unit. The pipeline finds them by li
 
 | Name | Writes |
 | --- | --- |
+| `access` | `.mizzen/access.json`, every resource the variant contains with its audiences, the policy digest, its route, and its cache boundary; written when the site declares visibility. |
 | `agents-md` | `AGENTS.md`, a guide to the built site for agents. |
 | `api` | `api/<version>/`, the data API: `index.json`, each collection's records as `<collection>.json` and `.ndjson`, one file per record, its JSON Schema, and `openapi.json`. |
 | `blog-feed` | `<route>/feed.xml`, an Atom feed of the public blog posts, newest first. |

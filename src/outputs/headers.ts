@@ -13,22 +13,33 @@ import type { Output, OutputContext, OutputFile } from "../contracts/output.ts";
 /** The file's name at the root of the output folder. */
 export const HEADERS_FILE = "_headers";
 
-/** The text of the file for a site: rules for every path under `<base>/api/`. */
+/** The text of the file for a site: a variant's cache boundary, and rules for every path under `<base>/api/`. */
 export function headersText(site: Site): string {
   const base = site.config.base.replace(/\/+$/, "");
-  return [
-    `${base}/api/*`,
-    "  Access-Control-Allow-Origin: *",
-    "  Access-Control-Allow-Methods: GET, HEAD, OPTIONS",
-    "  Cache-Control: public, max-age=300",
-    "",
-  ].join("\n");
+  const rules: string[] = [];
+  const access = site.access;
+  if (access !== undefined) {
+    // A host that routes variants by `Authorization` must not hand one reader another reader's cached bytes.
+    rules.push("/*", "  Vary: Authorization");
+    for (const directive of access.cache.directives) rules.push(`  Cache-Control: ${directive}`);
+    rules.push("");
+  }
+  if (site.config.api?.headers === true) {
+    rules.push(
+      `${base}/api/*`,
+      "  Access-Control-Allow-Origin: *",
+      "  Access-Control-Allow-Methods: GET, HEAD, OPTIONS",
+      "  Cache-Control: public, max-age=300",
+      "",
+    );
+  }
+  return rules.join("\n");
 }
 
 export const headers: Output = {
   name: "headers",
   async run(site: Site, ctx: OutputContext): Promise<readonly OutputFile[]> {
-    if (site.config.api?.headers !== true) return [];
+    if (site.access === undefined && site.config.api?.headers !== true) return [];
     const root = ctx.build?.root;
     if (root !== undefined && existsSync(resolve(root, site.config.source, HEADERS_FILE))) return [];
     return [{ path: HEADERS_FILE, contents: headersText(site) }];

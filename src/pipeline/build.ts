@@ -103,6 +103,11 @@ export interface BuildOptions {
    * baseline's build hash; a preview without a baseline writes no such file.
    */
   readonly baseline?: string;
+  /**
+   * The audiences this variant may publish, from `--audience`. Empty or absent is the public default: only public
+   * content is written, and a page, collection, or block marked private or audience-specific is left out.
+   */
+  readonly audience?: readonly string[];
 }
 
 /** Where a build spent its wall time, in milliseconds. */
@@ -418,6 +423,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       ...(pluginKey === undefined ? {} : { pluginKey }),
       ...(preview === undefined ? {} : { preview }),
       ...(baseline === undefined ? {} : { baseline: baseline.hash }),
+      ...(options.audience === undefined ? {} : { audience: options.audience }),
     }).catch(() => undefined);
     if (key !== undefined) {
       const hit = await restoreCache(cacheRoot, key, out).catch(() => undefined);
@@ -448,6 +454,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     ...(options.asOf === undefined ? {} : { asOf: options.asOf }),
     ...(basePath === undefined ? {} : { base: basePath }),
     ...(preview === undefined ? {} : { preview }),
+    ...(options.audience === undefined ? {} : { audience: options.audience }),
   });
   for (const d of model.diagnostics) diagnostics.report(d);
 
@@ -563,6 +570,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
           ...(options.themeFiles === undefined ? {} : { themeFiles: options.themeFiles }),
           ...(pluginKey === undefined ? {} : { pluginKey }),
           ...(preview === undefined ? {} : { preview }),
+          ...(options.audience === undefined ? {} : { audience: options.audience }),
           ...(Object.keys(site.collections).length === 0 ? {} : { recordShape: recordShapeOf(site) }),
         }).catch(() => undefined);
   /** The pages whose social image this build writes: their heads name it, so it is part of their render key. */

@@ -3,6 +3,7 @@ import type { Direction, SiteConfig } from "./config.ts";
 import type { Collection, ListProps, PageRecord } from "./data.ts";
 import type { NavTree } from "./nav.ts";
 import type { SiteNetwork } from "./network.ts";
+import type { VisibilityValue, SiteAccess } from "./permissions.ts";
 import type { PreparedReport, ReportView } from "./report.ts";
 import type { SourcePos } from "./source.ts";
 
@@ -50,6 +51,12 @@ export interface FrontMatter {
   readonly search?: boolean;
   /** `false` keeps the page out of the build. */
   readonly published?: boolean;
+  /**
+   * Who may read the page: `public`, `private`, or a list of audiences a reader must all hold. Absent inherits the
+   * collection, then the site, and finally means `public`. A block marked `:::private` or `:::audience{name="…"}`
+   * narrows the page for that part of its body.
+   */
+  readonly visibility?: VisibilityValue;
   /** The page's social image. */
   readonly image?: string;
   /** Links translations of the same page. */
@@ -111,6 +118,8 @@ export interface Block {
   readonly id: string;
   /** Where the block sits in the source. */
   readonly pos: SourcePos;
+  /** The visibility this block declared, when it did; absent inherits the page. */
+  readonly visibility?: VisibilityValue;
   /** A hash of the block's normalized source, so a recorded id can be matched after the page moves around. */
   readonly fingerprint?: string;
   /** True when the source declares the id, so matching never replaces it. */
@@ -187,6 +196,8 @@ export interface Page {
   readonly markdown: string;
   /** What kind of page this is. */
   readonly kind: PageKind;
+  /** The page's resolved visibility rule, after its collection and the site filled an absent value. */
+  readonly visibility?: VisibilityValue;
   /** The record this page was built from, when it is a record page. */
   readonly record?: PageRecord;
   /** The records, groups, and pagination of a list page; unset on every other page. */
@@ -277,4 +288,6 @@ export interface Site {
   readonly preview?: PreviewPolicy;
   /** The site's decision records, with `supersededBy` filled and the lifecycle applied; unset when the site has none. */
   readonly decisions?: import("./decisions.ts").DecisionRecord[];
+  /** The audience this variant was restricted to, and its policy and cache boundary; unset when no visibility is declared. */
+  readonly access?: SiteAccess;
 }

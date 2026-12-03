@@ -718,6 +718,11 @@ export interface CollectionConfig {
    */
   readonly transform?: CollectionTransformConfig;
   /**
+   * Who may read this collection's record pages: `public`, `private`, or a list of audiences. A page's own value wins;
+   * absent inherits `visibility` from the site. Default: the site's rule.
+   */
+  readonly visibility?: import("./permissions.ts").VisibilityValue;
+  /**
    * Collections joined into this collection's records after its own source is read and transformed. The joined record
    * keeps this collection's record id, position, and order; a source that changes refreshes the dependent output.
    */
@@ -1008,6 +1013,11 @@ export interface SiteConfig {
   readonly dates?: DatesConfig;
   /** The default table-of-contents level range. Default: levels 2 to 3. An invalid range is reported as `toc.range`. */
   readonly toc?: TocConfig;
+  /**
+   * Who may read the site by default: `public`, `private`, or a list of audiences a reader must all hold. A page or
+   * collection wins over it. Default: `public`.
+   */
+  readonly visibility?: import("./permissions.ts").VisibilityValue;
   /** Snapshot freshness. Default: none, and no snapshot is ever reported as stale. */
   readonly snapshot?: SnapshotConfig;
   /** Data-quality rules and dated exceptions. Default: none, and `mizzen data quality` reports nothing. */

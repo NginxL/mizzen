@@ -692,6 +692,7 @@ function applyDefaults(raw: Record<string, unknown>, folderTitle: string): SiteC
   const surface = surfaceFrom(raw.surface);
   const decisions = decisionsFrom(raw.decisions);
   const federation = federationFrom(raw.federation);
+  const visibility = visibilityFrom(raw.visibility);
   const theme: ThemeConfig = isPlainObject(raw.theme) ? (raw.theme as ThemeConfig) : {};
 
   return {
@@ -723,6 +724,7 @@ function applyDefaults(raw: Record<string, unknown>, folderTitle: string): SiteC
     ...(typeof raw.asOf === "string" && checkAsOf(raw.asOf) === undefined ? { asOf: raw.asOf } : {}),
     ...(dates === undefined ? {} : { dates }),
     ...(toc === undefined ? {} : { toc }),
+    ...(visibility === undefined ? {} : { visibility }),
     ...(snapshot === undefined ? {} : { snapshot }),
     ...(quality === undefined ? {} : { quality }),
     ...(api === undefined ? {} : { api }),
@@ -1105,6 +1107,7 @@ function collectionsFrom(value: unknown): Readonly<Record<string, CollectionConf
     const aggregate = aggregateFrom(entry.aggregate);
     const pagination = paginationFrom(entry.pagination);
     const sqlite = sqliteFrom(entry.sqlite);
+    const visibility = visibilityFrom(entry.visibility);
     collections[name] = {
       source: list === undefined ? (entry.source as string) : list[0]!,
       ...(list === undefined ? {} : { sources: list }),
@@ -1141,6 +1144,7 @@ function collectionsFrom(value: unknown): Readonly<Record<string, CollectionConf
       ...(index === undefined ? {} : { index }),
       ...(raw === undefined ? {} : { raw }),
       ...(publicFields === undefined ? {} : { public: publicFields }),
+      ...(visibility === undefined ? {} : { visibility }),
       ...(changelog === undefined ? {} : { changelog }),
       ...(transform === undefined ? {} : { transform }),
       ...(join === undefined ? {} : { join }),
@@ -1595,6 +1599,16 @@ function viewsFrom(value: unknown): Readonly<Record<string, CollectionViewConfig
 }
 
 /** A list of field names, keeping only the strings; `undefined` when the key is not a list. */
+/** A visibility value the schema accepts; anything else is private, never silently public. */
+function visibilityFrom(value: unknown): import("../contracts/permissions.ts").VisibilityValue | undefined {
+  if (value === undefined) return undefined;
+  if (value === "public" || value === "private") return value;
+  if (Array.isArray(value) && value.every((entry) => typeof entry === "string" && entry.trim() !== "")) {
+    return value.map((entry) => (entry as string).trim());
+  }
+  return "private";
+}
+
 function fieldsFrom(value: unknown): readonly string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   return value.filter((field): field is string => typeof field === "string");

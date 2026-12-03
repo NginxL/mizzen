@@ -160,6 +160,17 @@
       "type": "boolean",
       "description": "`false` keeps the page out of the build."
     },
+    "visibility": {
+      "oneOf": [
+        { "enum": ["public", "private"] },
+        {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$" }
+        }
+      ],
+      "description": "Who may read the page: public, private, or a list of audiences a reader must all hold. Absent inherits the collection, then the site. A `:::private` or `:::audience{name=\"…\"}` block narrows part of the body."
+    },
     "redirect_from": {
       "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
       "description": "Old paths that redirect to this page."

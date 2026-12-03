@@ -1,8 +1,8 @@
-/** The theme contract major version: bumped when a theme-facing contract type changes incompatibly. 1 describes the 0.2.7 and 0.2.8 theme surface. */
+/** The theme contract major version: bumped when a theme-facing contract type changes incompatibly. 1 describes the 0.2.7 through 0.2.9 theme surface. */
 export const THEME_CONTRACT_MAJOR = 1;
 
-/** The theme contract minor version: bumped when a theme-facing contract type gains something additive. 0 is the 0.2.7 surface; 1 is 0.2.8, which added the tool island, the table-of-contents range, and the social image template. */
-export const THEME_CONTRACT_MINOR = 1;
+/** The theme contract minor version: bumped when a theme-facing contract type gains something additive. 0 is the 0.2.7 surface; 1 is 0.2.8, which added the tool island, the table-of-contents range, and the social image template; 2 is 0.2.9, which added page visibility and the site access state. */
+export const THEME_CONTRACT_MINOR = 2;
 
 /** The tool contract version: bumped when `ToolModule`, `ToolInput`, `ToolContext`, or `ToolResult` changes incompatibly. */
 export const TOOL_CONTRACT_VERSION = 1;

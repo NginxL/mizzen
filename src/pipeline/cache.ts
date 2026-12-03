@@ -121,6 +121,8 @@ export interface CacheKeyOptions {
   readonly preview?: PreviewPolicy;
   /** The public build a preview is compared with, by its build hash; the diff report is part of the entry. */
   readonly baseline?: string;
+  /** The audiences this build may publish; two variants never share a cache entry. */
+  readonly audience?: readonly string[];
 }
 
 /** The file list and diagnostics of a cache hit. */
@@ -595,6 +597,7 @@ export async function cacheKey(options: CacheKeyOptions): Promise<string> {
   hash.update(`repository\0${repositoryStateKey(options.root)}\0`);
   // A covered file or the review lock can change without a source file changing.
   hash.update(`stale\0${options.stale ?? ""}\0`);
+  hash.update(`audience\0${[...new Set(options.audience ?? [])].sort(byCodePoint).join(",")}\0`);
   if (options.evidence !== undefined) hash.update(`evidence\0${options.evidence}\0`);
   if (options.federation !== undefined) hash.update(`federation\0${options.federation}\0`);
   // The config values matter as well as the file: a missing config takes its title from the folder name.
@@ -609,6 +612,7 @@ export async function cacheKey(options: CacheKeyOptions): Promise<string> {
   hash.update(`themeFiles\0${themeFiles.join("\0")}\0`);
   // A plugin's version, settings, declared inputs, and code file shape its output; its digest covers them all.
   hash.update(`plugins\0${options.pluginKey ?? ""}\0`);
+  hash.update(`audience\0${[...new Set(options.audience ?? [])].sort(byCodePoint).join(",")}\0`);
   for (let index = 0; index < inputs.length; index++) {
     hash.update(`${inputs[index]!.label}\0${digests[index]!}\0`);
   }
@@ -680,6 +684,8 @@ export interface RenderSettingsOptions {
    * layout that reads another record's fields without being a list page is outside that contract.
    */
   readonly recordShape?: string | undefined;
+  /** The audiences this build may publish; a block redacted in one variant must not come from another's cache. */
+  readonly audience?: readonly string[] | undefined;
 }
 
 /** The site modules and CSS sidecars an override names, so editing one misses the cache. */
@@ -786,6 +792,7 @@ export async function renderSettingsKey(options: RenderSettingsOptions): Promise
   if (options.recordShape !== undefined) hash.update(`recordShape\0${options.recordShape}\0`);
   // A model hook can change site data every page reads, so a plugin change retires every render.
   hash.update(`plugins\0${options.pluginKey ?? ""}\0`);
+  hash.update(`audience\0${[...new Set(options.audience ?? [])].sort(byCodePoint).join(",")}\0`);
   hash.update(`themeFiles\0${themeFiles.join("\0")}\0`);
   for (let index = 0; index < inputs.length; index++) {
     hash.update(`${inputs[index]!.label}\0${digests[index]!}\0`);
