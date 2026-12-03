@@ -8,14 +8,19 @@
  */
 import type {
   PlaygroundBody,
+  PlaygroundInput,
   PlaygroundManifest,
   PlaygroundMediaType,
   PlaygroundOperation,
   PlaygroundParameter,
+  PlaygroundProblem,
+  PlaygroundRequest,
+  PlaygroundRequestResult,
   PlaygroundResponse,
   PlaygroundSchema,
   PlaygroundSecurity,
   PlaygroundServer,
+  PlaygroundValue,
 } from "../contracts/render.ts";
 import { PLAYGROUND_CONTRACT_VERSION } from "../contracts/version.ts";
 import type { ApiMediaType, ApiOperation, ApiSchema, ApiSecurity, ApiServer } from "./read.ts";
@@ -148,3 +153,267 @@ export function buildPlaygroundManifest(operation: ApiOperation): PlaygroundMani
     security: operation.security.map(securityOf),
   };
 }
+
+/** The stable id of a parameter's form field and problems. */
+export function playgroundFieldKey(parameter: Pick<PlaygroundParameter, "in" | "name">): string {
+  return `${parameter.in}:${parameter.name}`;
+}
+
+/** The body's field id. */
+export const PLAYGROUND_BODY_FIELD = "body";
+
+function problem(code: string, field: string, message: string): PlaygroundProblem {
+  return { code, field, message };
+}
+
+function schemaTypes(schema: PlaygroundSchema): readonly string[] {
+  if (typeof schema.type === "string") return [schema.type];
+  return schema.type ?? [];
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function matchesType(type: string, value: unknown): boolean {
+  switch (type) {
+    case "string":
+      return typeof value === "string";
+    case "integer":
+      return typeof value === "number" && Number.isInteger(value);
+    case "number":
+      return typeof value === "number" && Number.isFinite(value);
+    case "boolean":
+      return typeof value === "boolean";
+    case "array":
+      return Array.isArray(value);
+    case "object":
+      return isJsonObject(value);
+    case "null":
+      return value === null;
+    default:
+      return true;
+  }
+}
+
+/** The enum values compared as JSON, so `1` and `"1"` stay different. */
+function isAllowedValue(schema: PlaygroundSchema, value: unknown): boolean {
+  if (schema.enum === undefined) return true;
+  const serialized = JSON.stringify(value);
+  return schema.enum.some((allowed) => JSON.stringify(allowed) === serialized);
+}
+
+/** A submitted text as the schema's scalar type, or `undefined` when it is not that type. */
+function coerceScalar(text: string, schema: PlaygroundSchema): string | number | boolean | undefined {
+  const types = schemaTypes(schema);
+  if (types.includes("integer")) {
+    return /^-?\d+$/.test(text) ? Number(text) : undefined;
+  }
+  if (types.includes("number")) {
+    if (text.trim() === "") return undefined;
+    const value = Number(text);
+    return Number.isFinite(value) ? value : undefined;
+  }
+  if (types.includes("boolean")) {
+    return text === "true" ? true : text === "false" ? false : undefined;
+  }
+  if (types.includes("string") || types.length === 0) return text;
+  return undefined;
+}
+
+/** Checks one submitted scalar against its declared schema and records every failure at `field`. */
+function checkScalar(text: string, schema: PlaygroundSchema, label: string, field: string, problems: PlaygroundProblem[]): void {
+  const value = coerceScalar(text, schema);
+  if (value === undefined) {
+    problems.push(problem("playground.type", field, `"${label}" is not ${schemaTypes(schema).join(" or ")}.`));
+    return;
+  }
+  if (!isAllowedValue(schema, value)) {
+    problems.push(problem("playground.enum", field, `"${label}" must be one of ${(schema.enum ?? []).map((item) => JSON.stringify(item)).join(", ")}.`));
+  }
+  if (typeof value === "number") {
+    if (schema.minimum !== undefined && value < schema.minimum) {
+      problems.push(problem("playground.minimum", field, `"${label}" must be at least ${schema.minimum}.`));
+    }
+    if (schema.maximum !== undefined && value > schema.maximum) {
+      problems.push(problem("playground.maximum", field, `"${label}" must be at most ${schema.maximum}.`));
+    }
+  }
+  if (typeof value === "string") {
+    if (schema.minLength !== undefined && value.length < schema.minLength) {
+      problems.push(problem("playground.min-length", field, `"${label}" must be at least ${schema.minLength} characters.`));
+    }
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) {
+      problems.push(problem("playground.max-length", field, `"${label}" must be at most ${schema.maxLength} characters.`));
+    }
+    if (schema.pattern !== undefined) {
+      let matches = true;
+      try {
+        matches = new RegExp(schema.pattern, "u").test(value);
+      } catch {
+        matches = true;
+      }
+      if (!matches) problems.push(problem("playground.pattern", field, `"${label}" does not match ${schema.pattern}.`));
+    }
+  }
+}
+
+/** Checks a parsed body value against its schema, at `field` and below. */
+export function checkPlaygroundValue(
+  schema: PlaygroundSchema,
+  value: unknown,
+  field: string,
+  problems: PlaygroundProblem[] = [],
+): readonly PlaygroundProblem[] {
+  const types = schemaTypes(schema);
+  if (types.length > 0 && !types.some((type) => matchesType(type, value))) {
+    problems.push(problem("playground.type", field, `The value must be ${types.join(" or ")}.`));
+    return problems;
+  }
+  if (!isAllowedValue(schema, value)) {
+    problems.push(problem("playground.enum", field, `The value must be one of ${(schema.enum ?? []).map((item) => JSON.stringify(item)).join(", ")}.`));
+  }
+  if (typeof value === "number") {
+    if (schema.minimum !== undefined && value < schema.minimum) {
+      problems.push(problem("playground.minimum", field, `The value must be at least ${schema.minimum}.`));
+    }
+    if (schema.maximum !== undefined && value > schema.maximum) {
+      problems.push(problem("playground.maximum", field, `The value must be at most ${schema.maximum}.`));
+    }
+  }
+  if (typeof value === "string") {
+    if (schema.minLength !== undefined && value.length < schema.minLength) {
+      problems.push(problem("playground.min-length", field, `The value must be at least ${schema.minLength} characters.`));
+    }
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) {
+      problems.push(problem("playground.max-length", field, `The value must be at most ${schema.maxLength} characters.`));
+    }
+    if (schema.pattern !== undefined) {
+      try {
+        if (!new RegExp(schema.pattern, "u").test(value)) {
+          problems.push(problem("playground.pattern", field, `The value does not match ${schema.pattern}.`));
+        }
+      } catch {
+        // A pattern the engine cannot compile is the document's problem, not the value's.
+      }
+    }
+  }
+  if (Array.isArray(value) && schema.items !== undefined) {
+    for (const [index, item] of value.entries()) {
+      checkPlaygroundValue(schema.items, item, `${field}[${index}]`, problems);
+    }
+  }
+  if (isJsonObject(value)) {
+    for (const required of schema.required) {
+      if (!(required in value)) problems.push(problem("playground.required", `${field}.${required}`, `Property "${required}" is required.`));
+    }
+    for (const property of schema.properties) {
+      if (property.name in value) checkPlaygroundValue(property.schema, value[property.name], `${field}.${property.name}`, problems);
+    }
+    if (schema.additionalProperties === false) {
+      const declared = new Set(schema.properties.map((property) => property.name));
+      for (const name of Object.keys(value)) {
+        if (!declared.has(name)) problems.push(problem("playground.unknown-field", `${field}.${name}`, `Property "${name}" is not declared.`));
+      }
+    }
+  }
+  return problems;
+}
+
+function byCodePoint(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** The URL with every `{name}` path variable replaced and the query parameters appended, in name order. */
+function urlOf(server: string, path: string, parameters: readonly PlaygroundParameter[], fields: Readonly<Record<string, string>>): string {
+  const base = server.endsWith("/") ? server.slice(0, -1) : server;
+  const route = path.replace(/\{([^}]+)\}/g, (whole, name: string) => {
+    const value = fields[`path:${name}`];
+    return value === undefined ? whole : encodeURIComponent(value);
+  });
+  const query = parameters
+    .filter((parameter) => parameter.in === "query" && fields[`query:${parameter.name}`] !== undefined)
+    .map((parameter): [string, string] => [parameter.name, fields[`query:${parameter.name}`]!])
+    .sort(([a], [b]) => byCodePoint(a, b))
+    .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`);
+  return `${base}${route}${query.length === 0 ? "" : `?${query.join("&")}`}`;
+}
+
+/**
+ * Builds one request from the manifest and the renderer's inputs. Declared parameters and the body are checked before
+ * anything is sent: a missing, mistyped, out-of-range, or undeclared value yields a problem at its own field and no
+ * request, so a host never sends a request the document does not describe.
+ */
+export function buildPlaygroundRequest(manifest: PlaygroundManifest, input: PlaygroundInput = {}): PlaygroundRequestResult {
+  const problems: PlaygroundProblem[] = [];
+  const fields = input.fields ?? {};
+  const declared = new Set<string>();
+  for (const parameter of manifest.parameters) {
+    const key = playgroundFieldKey(parameter);
+    declared.add(key);
+    const text = fields[key];
+    if (text === undefined || text === "") {
+      if (parameter.required) problems.push(problem("playground.required", key, `"${parameter.label}" is required.`));
+      continue;
+    }
+    checkScalar(text, parameter.schema, parameter.label, key, problems);
+  }
+  for (const key of Object.keys(fields)) {
+    if (!declared.has(key)) problems.push(problem("playground.unknown-field", key, `"${key}" is not a declared field.`));
+  }
+
+  let body = input.body;
+  let contentType = input.contentType;
+  if (manifest.body !== undefined) {
+    const media = manifest.body;
+    if (body === undefined || body.trim() === "") {
+      if (media.required) problems.push(problem("playground.required", PLAYGROUND_BODY_FIELD, "The request body is required."));
+      body = undefined;
+      contentType = undefined;
+    } else {
+      const type = contentType ?? media.content[0]?.type;
+      contentType = type;
+      const declaredMedia = type === undefined ? undefined : media.content.find((entry) => entry.type === type);
+      if (declaredMedia === undefined) {
+        problems.push(problem("playground.content-type", PLAYGROUND_BODY_FIELD, `"${type ?? ""}" is not a declared request type.`));
+      } else if (type !== undefined && type.includes("json") && declaredMedia.schema !== undefined) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(body);
+        } catch {
+          problems.push(problem("playground.body-json", PLAYGROUND_BODY_FIELD, "The request body is not valid JSON."));
+          parsed = undefined;
+        }
+        if (parsed !== undefined) checkPlaygroundValue(declaredMedia.schema, parsed, PLAYGROUND_BODY_FIELD, problems);
+      }
+    }
+  } else if (body !== undefined && body.trim() !== "") {
+    problems.push(problem("playground.unknown-field", PLAYGROUND_BODY_FIELD, "The operation declares no request body."));
+  }
+
+  const server = input.server ?? manifest.servers[0]?.url;
+  if (server === undefined || server === "") {
+    problems.push(problem("playground.server", "", "Choose a server before sending."));
+  }
+  if (problems.length > 0 || server === undefined) return { problems };
+
+  const headers: Record<string, string> = {};
+  for (const parameter of manifest.parameters) {
+    if (parameter.in !== "header") continue;
+    const value = fields[`header:${parameter.name}`];
+    if (value !== undefined && value !== "") headers[parameter.name] = value;
+  }
+  if (body !== undefined && contentType !== undefined) headers["Content-Type"] = contentType;
+  const sortedHeaders: Record<string, string> = {};
+  for (const name of Object.keys(headers).sort(byCodePoint)) sortedHeaders[name] = headers[name]!;
+
+  const request: PlaygroundRequest = {
+    method: manifest.operation.method,
+    url: urlOf(server, manifest.operation.path, manifest.parameters, fields),
+    headers: sortedHeaders,
+    ...(body === undefined ? {} : { body }),
+    ...(contentType === undefined ? {} : { contentType }),
+  };
+  return { request, problems: [] };
+}
+

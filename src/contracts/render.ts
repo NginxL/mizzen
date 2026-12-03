@@ -323,3 +323,38 @@ export interface PlaygroundManifest {
   readonly responses: readonly PlaygroundResponse[];
   readonly security: readonly PlaygroundSecurity[];
 }
+
+/** One input problem, tied to the field it came from so a renderer can show it at that control. */
+export interface PlaygroundProblem {
+  /** A stable machine code, such as `playground.required`. */
+  readonly code: string;
+  /** The field id, `<in>:<name>` for a parameter, `body` for the body, or empty for the request as a whole. */
+  readonly field: string;
+  /** A sentence a reader can show beside the field. */
+  readonly message: string;
+}
+
+/** The values a renderer submits. A field is keyed `<in>:<name>`; the body is its text and content type. */
+export interface PlaygroundInput {
+  /** The base URL, already resolved from a server template. Defaults to the manifest's first server. */
+  readonly server?: string;
+  readonly fields?: Readonly<Record<string, string>>;
+  readonly body?: string;
+  readonly contentType?: string;
+}
+
+/** One request, ready for a host adapter. It holds no credential unless the caller supplied one. */
+export interface PlaygroundRequest {
+  readonly method: PlaygroundMethod;
+  readonly url: string;
+  /** Header names to values, in code-point order. */
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body?: string;
+  readonly contentType?: string;
+}
+
+/** What building a request found: a request when every declared field is valid, problems otherwise. */
+export interface PlaygroundRequestResult {
+  readonly request?: PlaygroundRequest;
+  readonly problems: readonly PlaygroundProblem[];
+}
