@@ -19,6 +19,7 @@ import {
 } from "../../src/tasks/durable-lease.ts";
 import { recordDurableStep } from "../../src/tasks/durable-store.ts";
 import { startDurableTask } from "../../src/tasks/durable.ts";
+import { cancelDurableTask } from "../../src/tasks/durable-cancel.ts";
 import { registered } from "../tasks-fixture.ts";
 
 /** A ready state for the fixture task. */
@@ -135,4 +136,14 @@ test("a competing owner cannot overwrite the checkpoint on disk", async () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("a terminal task reports that it holds no lease", () => {
+  const leased = acquire(ready(), "agent-a", 0, 1_000);
+  const cancelled = cancelDurableTask(leased, "Stopped by policy.");
+  assert.ok(cancelled.state);
+  assert.equal(
+    renewDurableLease(cancelled.state, { owner: "agent-a", nowMs: 1, ttlMs: 1_000 }).problems[0]?.code,
+    "durable.terminal",
+  );
 });

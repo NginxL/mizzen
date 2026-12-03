@@ -1,6 +1,6 @@
 // acc-029-durable-tasks-3: a new process resumes from the last healthy checkpoint after a crash and does not repeat steps that already succeeded.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,7 +9,7 @@ import { sha256 } from "../../src/data/lock.ts";
 import { runDurableTask, type DurableStepDefinition } from "../../src/tasks/durable-run.ts";
 import { acquireDurableLease } from "../../src/tasks/durable-lease.ts";
 import { readDurableStateFile, durableStatePath } from "../../src/tasks/durable-store.ts";
-import { startDurableTask } from "../../src/tasks/durable.ts";
+import { sealDurableState, startDurableTask } from "../../src/tasks/durable.ts";
 import { registered } from "../tasks-fixture.ts";
 
 /** A ready state for the fixture task. */
@@ -182,6 +182,82 @@ test("a plan with no remaining steps only finishes and writes the receipt", asyn
     assert.deepEqual(result.state?.receipt?.steps, []);
     const stored = await readDurableStateFile(durableStatePath(root, ready().taskId));
     assert.equal(stored.state?.status, "done");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a lease that expires mid-step stops the commit", async () => {
+  const root = mkdtempSync(join(tmpdir(), "mizzen-durable-3-"));
+  try {
+    const times = [0, 100];
+    let index = 0;
+    const result = await runDurableTask({
+      root,
+      state: ready(),
+      plan: [{ id: "compile", run: () => sha256("context") }],
+      owner: "agent-writer",
+      leaseTtlMs: 10,
+      nowMs: () => times[index++] ?? 100,
+    });
+    assert.equal(result.problems[0]?.code, "durable.lease-expired");
+    assert.deepEqual(result.applied, []);
+    assert.equal(result.state?.step, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an unwritable root reports the lease write failure", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "mizzen-durable-3-"));
+  try {
+    const root = join(folder, "not-a-folder");
+    writeFileSync(root, "occupied");
+    const result = await runDurableTask({
+      root,
+      state: ready(),
+      plan: [{ id: "compile", run: () => sha256("context") }],
+      owner: "agent-writer",
+      leaseTtlMs: 60_000,
+      nowMs: () => 1,
+    });
+    assert.equal(result.problems[0]?.code, "durable.write");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("a failed task refuses to finish, and an empty cancel reason fails the schema", async () => {
+  const root = mkdtempSync(join(tmpdir(), "mizzen-durable-3-"));
+  try {
+    const failed = sealDurableState({ ...ready(), status: "failed" });
+    const refused = await runDurableTask({
+      root,
+      state: failed,
+      plan: [],
+      owner: "agent-writer",
+      leaseTtlMs: 60_000,
+      nowMs: () => 1,
+    });
+    assert.equal(refused.state, undefined);
+    assert.equal(refused.problems[0]?.code, "durable.terminal");
+
+    const unnamed = sealDurableState({
+      ...ready(),
+      cancelRequested: true,
+      cancelReason: "",
+    });
+    const unreasoned = await runDurableTask({
+      root,
+      state: unnamed,
+      plan: [],
+      owner: "agent-writer",
+      leaseTtlMs: 60_000,
+      nowMs: () => 2,
+    });
+    assert.equal(unreasoned.cancelled, false);
+    assert.equal(unreasoned.state, undefined);
+    assert.equal(unreasoned.problems[0]?.code, "durable.schema");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -10,7 +10,8 @@ import {
 } from "../../src/tasks/durable-effects.ts";
 import { acquireDurableLease } from "../../src/tasks/durable-lease.ts";
 import { recordDurableStep } from "../../src/tasks/durable-store.ts";
-import { durableStepKey, startDurableTask } from "../../src/tasks/durable.ts";
+import { durableStepKey, sealDurableState, startDurableTask } from "../../src/tasks/durable.ts";
+import { cancelDurableTask } from "../../src/tasks/durable-cancel.ts";
 import { registered } from "../tasks-fixture.ts";
 
 const guard = { owner: "agent-writer", nowMs: 10 };
@@ -99,4 +100,13 @@ test("step and tool-call keys depend only on their stable ids", () => {
   assert.notEqual(durableStepKey(state.taskId, 0, "compile"), durableStepKey(state.taskId, 1, "compile"));
   assert.equal(durableEffectKey(state.taskId, "compile", "edit-1"), durableEffectKey(state.taskId, "compile", "edit-1"));
   assert.notEqual(durableEffectKey(state.taskId, "compile", "edit-1"), durableEffectKey(state.taskId, "verify", "edit-1"));
+});
+
+test("a cancelled or failed task cannot finish with a receipt", () => {
+  const state = applied();
+  const cancelled = cancelDurableTask(state, "Stopped.");
+  assert.ok(cancelled.state);
+  assert.equal(finishDurableTask(cancelled.state, guard).problems[0]?.code, "durable.terminal");
+  const failed = sealDurableState({ ...state, status: "failed" });
+  assert.equal(finishDurableTask(failed, guard).problems[0]?.code, "durable.terminal");
 });
