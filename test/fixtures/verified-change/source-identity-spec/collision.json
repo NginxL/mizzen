@@ -1,0 +1,24 @@
+{
+  "repositories": [
+    {
+      "namespace": "velella-sh-mizzen",
+      "id": "mizzen",
+      "commit": "aaaaaaaaaaaa",
+      "root": "/host/a",
+      "pos": { "file": "repos.yml", "line": 1, "column": 1, "endLine": 1, "endColumn": 20 }
+    },
+    {
+      "namespace": "velella-sh-mizzen",
+      "id": "mizzen-docs",
+      "commit": "bbbbbbbbbbbb",
+      "root": "/host/b",
+      "pos": { "file": "repos.yml", "line": 2, "column": 1, "endLine": 2, "endColumn": 20 }
+    }
+  ],
+  "references": [
+    {
+      "file": "/host/a/docs/index.md",
+      "pos": { "file": "docs/index.md", "line": 1, "column": 1, "endLine": 1, "endColumn": 20 }
+    }
+  ]
+}

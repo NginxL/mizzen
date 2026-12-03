@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "format": 1,
+  "identities": [],
+  "problems": [
+    {
+      "code": "source.ambiguous-path",
+      "severity": "error",
+      "message": "The path /host/shared/docs/index.md is claimed by velella-sh-lateen/lateen@dddddddddddd and velella-sh-mizzen/mizzen@cccccccccccc; name one repository.",
+      "pos": {
+        "file": "docs/index.md",
+        "line": 1,
+        "column": 1,
+        "endLine": 1,
+        "endColumn": 20
+      }
+    }
+  ]
+}
