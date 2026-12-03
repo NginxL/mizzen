@@ -102,24 +102,30 @@ function withCredential(message: unknown, credential: string | undefined): unkno
   return { ...request, params: { ...params, _meta: { ...meta, mizzen: { ...mizzen, credential } } } };
 }
 
-function body(request: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
+/** A request body, or why it was not read. No exception text ever reaches a reply. */
+type BodyRead = { readonly text: string } | { readonly reason: "too-large" | "unreadable" };
+
+function body(request: IncomingMessage): Promise<BodyRead> {
+  return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let size = 0;
-    let oversized = false;
+    let failed = false;
     request.on("data", (chunk: Buffer) => {
-      if (oversized) return;
+      if (failed) return;
       size += chunk.length;
       if (size > MAX_BODY) {
         // Keep draining so the refusal reaches the caller instead of closing the socket under it.
-        oversized = true;
-        reject(new McpError("bad-request", "The request body is too large.", { retryable: false, stage: "protocol" }));
+        failed = true;
+        resolve({ reason: "too-large" });
         return;
       }
       chunks.push(chunk);
     });
-    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    request.on("error", reject);
+    request.on("end", () => {
+      if (failed) return;
+      resolve({ text: Buffer.concat(chunks).toString("utf8") });
+    });
+    request.on("error", () => resolve({ reason: failed ? "too-large" : "unreadable" }));
   });
 }
 
@@ -149,26 +155,31 @@ export async function startHttp(server: McpServer, transport: Transport & { kind
         });
         return;
       }
-      let message: unknown;
-      try {
-        message = JSON.parse(await body(request));
-      } catch (error) {
+      const read = await body(request);
+      if ("reason" in read) {
         reply(response, 400, {
           jsonrpc: "2.0",
           id: null,
-          error: { code: -32700, message: error instanceof Error ? error.message : "The body is not JSON." },
+          error: {
+            code: -32600,
+            message: read.reason === "too-large" ? "The request body is over the 4 MiB limit." : "The request body could not be read.",
+          },
         });
+        return;
+      }
+      let message: unknown;
+      try {
+        message = JSON.parse(read.text);
+      } catch {
+        reply(response, 400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "The body is not JSON." } });
         return;
       }
       try {
         const answer = await server.handle(withCredential(message, credential));
         reply(response, answer === undefined ? 202 : 200, answer);
-      } catch (error) {
-        reply(response, 500, {
-          jsonrpc: "2.0",
-          id: null,
-          error: { code: -32603, message: error instanceof Error ? error.message : String(error) },
-        });
+      } catch {
+        // The failure itself stays server-side: a caller learns the request failed, not where in the server it broke.
+        reply(response, 500, { jsonrpc: "2.0", id: null, error: { code: -32603, message: "The server could not answer the request." } });
       }
     })();
   });

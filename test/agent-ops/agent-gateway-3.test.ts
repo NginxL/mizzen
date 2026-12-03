@@ -65,8 +65,9 @@ test("a loopback endpoint answers MCP over HTTP and nothing else", async () => {
     const notification = await post(handle.url, { jsonrpc: "2.0", method: "notifications/initialized" });
     assert.equal(notification.status, 202);
     assert.equal((await fetch(handle.url)).status, 405);
-    assert.equal((await post(handle.url, "{")).status, 400);
-    assert.equal((await post(handle.url, "x".repeat(5 * 1024 * 1024))).status, 400);
+    assert.equal((await (await post(handle.url, "{")).json() as any).error.message, "The body is not JSON.");
+    const oversized = (await (await post(handle.url, "x".repeat(5 * 1024 * 1024))).json()) as any;
+    assert.equal(oversized.error.message, "The request body is over the 4 MiB limit.");
   } finally {
     await handle.close();
     await h.close();
