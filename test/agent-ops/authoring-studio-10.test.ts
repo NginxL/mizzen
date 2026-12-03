@@ -10,7 +10,7 @@ import {
   previewStudioPage,
   readStudioBlock,
   startStudioSession,
-} from "../../src/index.ts";
+} from "../../src/authoring/studio.ts";
 import { cleanupStudio, copyStudioFixture, STUDIO_IDENTITY, studioPolicy } from "../authoring-studio-fixture.ts";
 
 const hash = (text: string): string => createHash("sha256").update(text).digest("hex");

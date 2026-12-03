@@ -10,7 +10,7 @@ import { authoringVerify } from "../src/authoring/verify.ts";
 import { writeAuthoringDraft } from "../src/authoring/write.ts";
 import { build } from "../src/pipeline/build.ts";
 import { createHash } from "node:crypto";
-import { editStudioBlock, listStudio, previewStudioPage, readStudioBlock, startStudioSession } from "../src/index.ts";
+import { editStudioBlock, listStudio, previewStudioPage, readStudioBlock, startStudioSession } from "../src/authoring/studio.ts";
 import { cleanupStudio, copyStudioFixture, STUDIO_IDENTITY, studioPolicy } from "./authoring-studio-fixture.ts";
 import { approvalFor, cleanup, copyFixture, fixtureDraft, onlyTask, reportOf, tasksOf, themeRootOf, writePolicy } from "./authoring-fixture.ts";
 
