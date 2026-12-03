@@ -139,3 +139,178 @@ export interface DeployPreflight {
   readonly ok: boolean;
   readonly problems: readonly DeployProblem[];
 }
+
+/** One lifecycle step a consumer-host adapter performs. */
+export type DeployOperation = "create" | "update" | "verify" | "rollback" | "delete";
+
+/** The state a receipt records after one lifecycle step. */
+export type DeployStatus = "created" | "updated" | "verified" | "failed" | "rolled-back" | "deleted";
+
+/** Explicit host settings: which project, which environment, and which alias a deployment belongs to. */
+export interface DeployTarget {
+  /** The host's project or site name. */
+  readonly project?: string;
+  /** The environment the host publishes to. */
+  readonly target?: DeployEnvironment;
+  /** A custom domain or alias the host binds to this deployment. */
+  readonly alias?: string;
+  /** A repository the host deploys from, as `owner/name`. */
+  readonly repository?: string;
+  /** The branch or ref the host deploys. */
+  readonly branch?: string;
+}
+
+/** A person or service that approved one operation on one snapshot. */
+export interface DeployApproval {
+  /** Who approved it, as the consumer's own identity records them. */
+  readonly approvedBy: string;
+  /** The one operation the approval covers. */
+  readonly operation: DeployOperation;
+  /** The preview the approval names. */
+  readonly preview: string;
+  /** The build hash the approval names: an approval never covers a different snapshot. */
+  readonly buildHash: string;
+}
+
+/** A host-returned preview, bound to the build and task that produced it. */
+export interface DeployPreviewRef {
+  /** The host's deployment id. */
+  readonly id: string;
+  /** The adapter that published it. */
+  readonly host: string;
+  /** The build hash the host published. */
+  readonly buildHash: string;
+  /** The commit the build came from. */
+  readonly commit: string;
+  /** The task that asked for the deployment. */
+  readonly task: string;
+  /** The URL the host returned. Never guessed from the preview's name. */
+  readonly url: string;
+  /** Whether a verify step has passed for this URL and build. */
+  readonly verified: boolean;
+}
+
+/** What one lifecycle step left behind. */
+export interface DeployReceipt {
+  /** The receipt format version. */
+  readonly version: 1;
+  readonly operation: DeployOperation;
+  /** The adapter's name. */
+  readonly host: string;
+  /** The preview id the operation addressed, or the host's id for a create; absent when neither named one. */
+  readonly preview?: string;
+  readonly status: DeployStatus;
+  /** The URL the host returned, or `null` when it returned none. */
+  readonly url: string | null;
+  /** The commit the build came from. */
+  readonly commit: string;
+  /** The build hash the operation addressed. */
+  readonly buildHash: string;
+  /** The task that asked for the operation. */
+  readonly task: string;
+  /** True only after a verify step passed for this URL and build. */
+  readonly verified: boolean;
+  /** True when repeating the same operation may succeed. */
+  readonly retryable: boolean;
+  /** The build hash a rollback returned to, when the operation was a rollback. */
+  readonly previousBuildHash?: string;
+  /** Why the step failed, or every reason it was refused. */
+  readonly problems: readonly DeployProblem[];
+}
+
+/** One file as a host publishes it: the output path and the public path the reader requests. */
+export interface DeployHostPlanFile {
+  readonly path: string;
+  readonly publicPath: string;
+  readonly sha256: string;
+}
+
+/** A host-specific translation of a manifest: what to upload, where it lands, and the host's own settings. */
+export interface DeployHostPlan {
+  /** The adapter's name. */
+  readonly host: string;
+  /** The public URL when the host's address is knowable from the settings; absent when only the host can say it. */
+  readonly url?: string;
+  /** The path the site publishes under. */
+  readonly basePath: string;
+  readonly files: readonly DeployHostPlanFile[];
+  readonly redirects: readonly DeployRedirect[];
+  readonly headers: readonly DeployHeaderRule[];
+  /** Host settings such as project, target, alias, repository, or branch. */
+  readonly settings: Readonly<Record<string, string>>;
+}
+
+/** What a host adapter returns from one call. */
+export interface DeployHostResult {
+  readonly ok: boolean;
+  /** The URL the host explicitly returned; absent when the host returned none. */
+  readonly url?: string;
+  /** The host's deployment id. */
+  readonly id?: string;
+  /** A human-readable failure the receipt carries after redaction. */
+  readonly message?: string;
+  /** Whether repeating the call may succeed. Defaults to true for a failure. */
+  readonly retryable?: boolean;
+  /** Structured failures a host adapter reports. */
+  readonly problems?: readonly DeployProblem[];
+}
+
+/** What a host adapter receives: the plan, the resolved credential, and the operation's context. */
+export interface DeployHostCall {
+  readonly plan: DeployHostPlan;
+  /** The credential read from the authorized runtime environment. Never written to a receipt or a plan. */
+  readonly credential: string;
+  readonly operation: DeployOperation;
+  readonly preview?: string;
+  readonly previous?: DeployPreviewRef;
+}
+
+/** A consumer-host adapter: maps a manifest and performs exactly the five lifecycle steps. */
+export interface DeployHostAdapter {
+  /** The adapter's name, as receipts record it. */
+  readonly name: string;
+  /** The adapter contract version. */
+  readonly version: 1;
+  /** The environment variable the credential is read from. */
+  readonly credentialEnv: string;
+  /** The operations this host can perform. */
+  readonly operations: readonly DeployOperation[];
+  /** Translates the manifest into the host's own publication plan. */
+  plan(manifest: DeployManifest, target?: DeployTarget): DeployHostPlan;
+  create(call: DeployHostCall): Promise<DeployHostResult>;
+  update(call: DeployHostCall): Promise<DeployHostResult>;
+  verify(call: DeployHostCall): Promise<DeployHostResult>;
+  rollback(call: DeployHostCall): Promise<DeployHostResult>;
+  delete(call: DeployHostCall): Promise<DeployHostResult>;
+}
+
+/** One explicit lifecycle request. */
+export interface DeployRequest {
+  readonly operation: DeployOperation;
+  readonly manifest: DeployManifest;
+  /** The task that asked for this operation. */
+  readonly task: string;
+  /** The commit the build came from. */
+  readonly commit: string;
+  /** The fingerprint the manifest is checked against. */
+  readonly evidence: DeployEvidence;
+  /** The preview the operation addresses, from an earlier receipt. */
+  readonly previous?: DeployPreviewRef;
+  /** The host's project, target, and alias settings. */
+  readonly target?: DeployTarget;
+  /** The build hash the operation is allowed to address, for rollback and delete. */
+  readonly expectedBuildHash?: string;
+  /** The approval that permits a rollback or a delete. */
+  readonly approval?: DeployApproval;
+}
+
+/** The runtime a lifecycle step may read: only the explicit environment and nothing else. */
+export interface DeployRuntime {
+  readonly env: Readonly<Record<string, string | undefined>>;
+}
+
+/** The receipt of one lifecycle step and, when the host returned one, the preview it names. */
+export interface DeployOutcome {
+  readonly receipt: DeployReceipt;
+  readonly preview?: DeployPreviewRef;
+}
