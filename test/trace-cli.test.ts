@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { main } from "../src/cli/index.ts";
 import type { TraceDocument } from "../src/contracts/trace.ts";
-import { parseAudit } from "../src/trace/audit.ts";
+import { AuditRecorder, parseAudit } from "../src/trace/audit.ts";
 import { parseTrace } from "../src/trace/parse.ts";
-import { AUDIT_SECRET, auditCopy, auditFixture } from "./audit-fixture.ts";
+import { AUDIT_SECRET, AUDIT_SNAPSHOT, AUDIT_TASK, auditCopy, auditFixture } from "./audit-fixture.ts";
 import { traceFixture } from "./trace-fixture.ts";
 
 /** Captures what a command prints. */
@@ -237,6 +237,60 @@ test("trace audit export and retain write redacted ledgers and name every remova
     assert.deepEqual(retainedAudit.problems, []);
     assert.deepEqual(retainedAudit.audit!.events.map((event) => event.sequence), [2, 3]);
     assert.deepEqual(retainedAudit.audit!.retention?.[0]?.removed.map((removal) => removal.sequence), [0, 1]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("trace audit alerts reports denials, failures, budgets, and unknown data", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "mizzen-audit-alerts-"));
+  try {
+    const file = join(folder, "audit.json");
+    writeFileSync(file, `${JSON.stringify(auditFixture(), null, 2)}\n`, "utf8");
+
+    const alerts = capture();
+    assert.equal(await main(["trace", "audit", "alerts", file], alerts.io), 1);
+    const report = JSON.parse(alerts.out.join("")) as {
+      readonly status: string;
+      readonly alerts: readonly { readonly code: string }[];
+      readonly unknown: readonly string[];
+    };
+    assert.equal(report.status, "alert");
+    assert.deepEqual(report.alerts.map((alert) => alert.code), ["policy.denied", "operation.failed"]);
+    assert.deepEqual(report.unknown, []);
+
+    const rulesFile = join(folder, "rules.json");
+    writeFileSync(rulesFile, `${JSON.stringify({ maxDurationMs: 50 })}\n`, "utf8");
+    const budget = capture();
+    assert.equal(await main(["trace", "audit", "alerts", file, "--rules", rulesFile], budget.io), 1);
+    const budgetReport = JSON.parse(budget.out.join("")) as { readonly alerts: readonly { readonly code: string }[] };
+    assert.equal(budgetReport.alerts.some((alert) => alert.code === "budget.duration"), true);
+
+    const cleanFile = join(folder, "clean.json");
+    const recorder = new AuditRecorder();
+    recorder.append({
+      task: AUDIT_TASK,
+      action: "read",
+      capability: "read",
+      resource: "docs/install.md",
+      policy: "policy.read-public",
+      snapshot: AUDIT_SNAPSHOT.id,
+      outcome: "allowed",
+      usage: { toolCalls: 1 },
+    });
+    writeFileSync(cleanFile, `${JSON.stringify(recorder.document(), null, 2)}\n`, "utf8");
+    const clean = capture();
+    assert.equal(await main(["trace", "audit", "alerts", cleanFile], clean.io), 0);
+    assert.equal((JSON.parse(clean.out.join("")) as { readonly status: string }).status, "ok");
+
+    const missing = capture();
+    assert.equal(await main(["trace", "audit", "alerts", cleanFile, "--rules", rulesFile], missing.io), 1);
+    assert.match(missing.out.join(""), /usage\.duration:/);
+
+    writeFileSync(rulesFile, `${JSON.stringify({ maxDurationMs: -1 })}\n`, "utf8");
+    const invalid = capture();
+    assert.equal(await main(["trace", "audit", "alerts", cleanFile, "--rules", rulesFile], invalid.io), 2);
+    assert.match(invalid.err.join(""), /non-negative whole numbers/);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
