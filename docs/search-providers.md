@@ -36,38 +36,40 @@ whose own `search` field is `false`, and a site with `search: false` stay out.
 `visibleIndex(index, audience)` restricts an index to what an audience may read and recomputes the digest. An empty
 audience is the public default, so a restricted document and its title never leave the build for a public destination.
 
-Provider adapters, incremental diffs, and sync receipts build on this manifest.
-
 ## Adapters
 
-`syncSearch({ index, target })` in `src/outputs/search-sync.ts` performs an explicit sync and returns a receipt. A
-target names the write credential by environment variable; the secret is read at sync time and never written to the
-config, the index, a receipt, or a log. The transport and credential source are injectable, so a test uses a fake host
-and a host can use its own secret store. The build never calls a provider.
+`syncSearch({ index, previous, target })` in `src/outputs/search-sync.ts` performs an explicit sync and returns a
+receipt. A target names the write credential by environment variable; the secret is read at sync time and never
+written to the config, the index, a receipt, or a log. The transport and credential source are injectable, so a test
+uses a fake host and a host can use its own secret store. The build never calls a provider.
 
 ```ts
 const receipt = await syncSearch({
   index: searchIndex(site),
+  previous: lastReceiptIndex, // optional: send only additions, updates, and deletions
   target: {
-    provider: "algolia",
+    provider: "algolia",          // "algolia" | "typesense" | "meilisearch"
     endpoint: "https://example.test",
-    application: "APPID",
-    index: "docs",
-    credential: "ALGOLIA_WRITE_KEY",
+    application: "APPID",         // Algolia only
+    index: "docs",                // index, collection, or Meilisearch uid
+    audience: [],                 // empty is public; a restricted document stays out
+    credential: "ALGOLIA_WRITE_KEY", // environment variable name
   },
 });
 ```
 
-Algolia receives one batch of `updateObject` actions keyed by the index's stable id. The receipt records the counts,
-the index digest, and, on failure, a stable error code such as `credential`, `response`, or `network`.
+The same documents and the same stable ids reach every provider:
 
-Typesense receives the same documents with each facet mapped to a filterable string-list field (`facet_<name>`). The
-adapter reads the collection schema first and refuses a missing or differently typed field before writing anything; an
-absent collection is created from the index schema. A rejected import line stays a failed sync.
+- **Algolia** receives one batch of `updateObject` and `deleteObject` actions keyed by the index's stable id.
+- **Typesense** receives each facet as a filterable string-list field (`facet_<name>`). The adapter reads the
+  collection schema first and refuses a missing or differently typed field before writing anything; an absent
+  collection is created from the index schema. A rejected import line stays a failed sync.
+- **Meilisearch** receives the facets as nested objects and gets `filterable-attributes` set to `visibility`, `lang`,
+  `version`, and every `facets.<name>`. The adapter waits for each write's task, polls a task that is still processing,
+  and reports a failed, canceled, or unfinished task as a failed sync.
 
-Meilisearch receives the facets as nested objects and gets `filterable-attributes` set to `visibility`, `lang`,
-`version`, and every `facets.<name>`. The adapter waits for each write's task, polls a task that is still processing,
-and reports a failed, canceled, or unfinished task as a failed sync.
+A provider error is a receipt with `outcome: "failed"` and a stable code such as `credential`, `schema`, `response`,
+`server`, `network`, `task`, or `verify`; nothing is thrown for a provider problem.
 
 ## Incremental sync
 
@@ -96,3 +98,9 @@ requires at least one match. The receipt records `outcome` (`verified`, `synced`
 the counts, the index digest, `attempts`, and `verification: { query, matches }`. A provider error is a `failed`
 receipt with its stable code and `retryable` flag; a query that finds nothing is the `verify` code. No receipt or error
 message carries the write credential.
+
+## Offline fallback
+
+`syncSearch` is explicit, so a site with no target and no credentials behaves exactly as before: `mizzen build` writes
+`pagefind/`, `search-facets.json`, and the rest of the static index, and search works offline with no service. A
+provider sync is never required, and it never runs as part of the build.
