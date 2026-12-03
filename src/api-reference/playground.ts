@@ -15,6 +15,8 @@ import type {
   PlaygroundDownload,
   PlaygroundExecution,
   PlaygroundFailure,
+  PlaygroundFormBody,
+  PlaygroundFormField,
   PlaygroundInput,
   PlaygroundLanguage,
   PlaygroundLimits,
@@ -30,11 +32,16 @@ import type {
   PlaygroundResponseView,
   PlaygroundSchema,
   PlaygroundSecurity,
+  PlaygroundSecurityChoice,
   PlaygroundServer,
+  PlaygroundServerChoice,
   PlaygroundServerResult,
   PlaygroundServerSelection,
+  PlaygroundStatus,
   PlaygroundTransport,
   PlaygroundValue,
+  PlaygroundView,
+  PlaygroundViewInput,
 } from "../contracts/render.ts";
 import { PLAYGROUND_CONTRACT_VERSION } from "../contracts/version.ts";
 import type { ApiMediaType, ApiOperation, ApiSchema, ApiSecurity, ApiServer } from "./read.ts";
@@ -837,5 +844,113 @@ export function evaluatePlaygroundExecution(
         ? { kind: "empty" }
         : { kind: "text", value: text };
   return { ok: true, problems: [], response: { ...view, body } };
+}
+
+/** A stable element id from a prefix and a field key. */
+function elementId(prefix: string, value: string): string {
+  return `playground-${prefix}-${value.replace(/[^A-Za-z0-9_-]+/g, "-")}`;
+}
+
+/** The messages a field's problems carry, including problems on a body property. */
+function messagesFor(field: string, problems: readonly PlaygroundProblem[]): readonly string[] {
+  return problems
+    .filter((item) => item.field === field || item.field.startsWith(`${field}.`) || item.field.startsWith(`${field}[`))
+    .map((item) => item.message);
+}
+
+/** The status line, always with text; the tone only reinforces it. */
+function statusOf(input: PlaygroundViewInput): PlaygroundStatus {
+  if (input.running === true) return { state: "running", text: "Sending the request…", tone: "neutral" };
+  const problems = input.problems ?? [];
+  if (problems.length > 0) {
+    return {
+      state: "invalid",
+      text: `Fix ${problems.length} ${problems.length === 1 ? "problem" : "problems"} before sending.`,
+      tone: "danger",
+    };
+  }
+  const outcome = input.outcome;
+  if (outcome === undefined) return { state: "idle", text: "Not sent yet.", tone: "neutral" };
+  if (outcome.ok) {
+    const status = outcome.response?.status;
+    return {
+      state: "success",
+      text: status === undefined ? "The request succeeded." : `The response matched status ${status}.`,
+      tone: "success",
+    };
+  }
+  const failure = outcome.failure;
+  return {
+    state: "error",
+    text: failure?.message ?? "The request failed.",
+    tone: "danger",
+    ...(failure === undefined ? {} : { code: failure.code }),
+  };
+}
+
+/**
+ * Builds the accessible form and result data: every control has an id, a label, and the ids that describe it, every
+ * problem is attached to its field, and the status is always text. The order of `fields` is the tab order a renderer
+ * follows, so a control is reachable without a mouse and the status is readable without color.
+ */
+export function buildPlaygroundView(manifest: PlaygroundManifest, input: PlaygroundViewInput = {}): PlaygroundView {
+  const problems = input.problems ?? [];
+  const values = input.values ?? {};
+  const fields: PlaygroundFormField[] = manifest.parameters.map((parameter) => {
+    const key = playgroundFieldKey(parameter);
+    const errors = messagesFor(key, problems);
+    const hintId = parameter.description === undefined ? undefined : elementId("hint", key);
+    return {
+      id: elementId("field", `${parameter.in}-${parameter.name}`),
+      key,
+      label: parameter.label,
+      parameter,
+      value: values[key] ?? "",
+      required: parameter.required,
+      errorId: elementId("error", key),
+      ...(hintId === undefined ? {} : { hintId }),
+      describedBy: [...(hintId === undefined ? [] : [hintId]), ...(errors.length === 0 ? [] : [elementId("error", key)])],
+      errors,
+    };
+  });
+  let body: PlaygroundFormBody | undefined;
+  if (manifest.body !== undefined) {
+    const errors = messagesFor(PLAYGROUND_BODY_FIELD, problems);
+    const hintId = manifest.body.description === undefined ? undefined : elementId("hint", PLAYGROUND_BODY_FIELD);
+    body = {
+      id: elementId("field", PLAYGROUND_BODY_FIELD),
+      label: "Request body",
+      value: input.body ?? "",
+      ...(input.contentType === undefined ? {} : { contentType: input.contentType }),
+      required: manifest.body.required,
+      errorId: elementId("error", PLAYGROUND_BODY_FIELD),
+      ...(hintId === undefined ? {} : { hintId }),
+      describedBy: [...(hintId === undefined ? [] : [hintId]), ...(errors.length === 0 ? [] : [elementId("error", PLAYGROUND_BODY_FIELD)])],
+      errors,
+    };
+  }
+  const selected = input.serverIndex ?? 0;
+  return {
+    version: PLAYGROUND_CONTRACT_VERSION,
+    title: manifest.operation.title,
+    fields,
+    ...(body === undefined ? {} : { body }),
+    servers: manifest.servers.map((server, index) => ({
+      index,
+      label: server.description ?? server.url,
+      url: server.url,
+      selected: index === selected,
+    })),
+    security: manifest.security.map((security) => ({
+      scheme: security.scheme,
+      label: playgroundLabel(security.scheme),
+      kind: security.kind,
+      ...(security.in === undefined ? {} : { in: security.in }),
+      ...(security.field === undefined ? {} : { field: security.field }),
+      scopes: security.scopes,
+    })),
+    status: statusOf(input),
+    ...(input.outcome?.response === undefined ? {} : { response: input.outcome.response }),
+  };
 }
 

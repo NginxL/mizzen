@@ -481,3 +481,92 @@ export interface PlaygroundResponseView {
   readonly durationMs: number;
   readonly body: PlaygroundBodyView;
 }
+
+/** One playground form control, with the ids a renderer uses for its label, hint, and errors. */
+export interface PlaygroundFormField {
+  /** The element id, stable for one parameter. */
+  readonly id: string;
+  /** The field key problems name, `<in>:<name>`. */
+  readonly key: string;
+  readonly label: string;
+  readonly parameter: PlaygroundParameter;
+  readonly value: string;
+  readonly required: boolean;
+  /** The element id of the errors, and the `aria-describedby` value when there are any. */
+  readonly errorId: string;
+  /** The element id of the hint, when a description exists. */
+  readonly hintId?: string;
+  /** The `aria-describedby` ids: the hint, then the errors. */
+  readonly describedBy: readonly string[];
+  /** One message per failed check, in the order the checks ran. */
+  readonly errors: readonly string[];
+}
+
+/** The request body as a form control, with the same association data as a parameter. */
+export interface PlaygroundFormBody {
+  readonly id: string;
+  readonly label: string;
+  readonly value: string;
+  readonly contentType?: string;
+  readonly required: boolean;
+  readonly errorId: string;
+  readonly hintId?: string;
+  readonly describedBy: readonly string[];
+  readonly errors: readonly string[];
+}
+
+/** One server choice, as a select option. */
+export interface PlaygroundServerChoice {
+  readonly index: number;
+  readonly label: string;
+  readonly url: string;
+  readonly selected: boolean;
+}
+
+/** One security descriptor as a labelled choice; it never holds a value. */
+export interface PlaygroundSecurityChoice {
+  readonly scheme: string;
+  readonly label: string;
+  readonly kind: PlaygroundSecurity["kind"];
+  readonly in?: PlaygroundSecurity["in"];
+  readonly field?: string;
+  readonly scopes: readonly string[];
+}
+
+/** The state a renderer announces through text and tone, so color alone never conveys it. */
+export type PlaygroundStatusState = "idle" | "invalid" | "running" | "success" | "error";
+
+/** The status line: text is always present, and tone is only a visual aid. */
+export interface PlaygroundStatus {
+  readonly state: PlaygroundStatusState;
+  readonly text: string;
+  readonly tone: "neutral" | "success" | "danger";
+  readonly code?: string;
+}
+
+/** The inputs a renderer builds a form from. Credentials are deliberately absent: a form shows placeholders only. */
+export interface PlaygroundViewInput {
+  readonly values?: Readonly<Record<string, string>>;
+  readonly body?: string;
+  readonly contentType?: string;
+  readonly serverIndex?: number;
+  /** Problems from {@link PlaygroundRequestResult}, shown at their fields and in the status. */
+  readonly problems?: readonly PlaygroundProblem[];
+  /** The evaluated result of a finished call, shown when present. */
+  readonly outcome?: PlaygroundOutcome;
+  /** True while the host's adapter is running. */
+  readonly running?: boolean;
+}
+
+/** The whole accessible form and result data a consumer renderer shows. */
+export interface PlaygroundView {
+  readonly version: 1;
+  /** The form's legend: the operation title. */
+  readonly title: string;
+  readonly fields: readonly PlaygroundFormField[];
+  readonly body?: PlaygroundFormBody;
+  readonly servers: readonly PlaygroundServerChoice[];
+  readonly security: readonly PlaygroundSecurityChoice[];
+  readonly status: PlaygroundStatus;
+  readonly response?: PlaygroundResponseView;
+}
