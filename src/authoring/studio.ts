@@ -25,6 +25,8 @@ import { buildModel } from "../model/build.ts";
 import { build } from "../pipeline/build.ts";
 import { unifiedDiff } from "../diff/unified.ts";
 import { pathMatches, sitePathProblem } from "../permissions/match.ts";
+import { decideAccess } from "../permissions/evaluate.ts";
+import { accessPolicyFingerprint } from "../permissions/policy.ts";
 import type { Diagnostic, Page } from "../contracts/index.ts";
 import type {
   StudioAsset,
@@ -44,6 +46,9 @@ import type {
   StudioPreview,
   StudioPreviewRequest,
   StudioPreviewResult,
+  StudioPublishProposal,
+  StudioPublishRequest,
+  StudioReceipt,
   StudioSaveResult,
   StudioSession,
   StudioSnapshot,
@@ -169,7 +174,7 @@ export async function listStudio(session: StudioSession): Promise<StudioListing>
   const current = await studioSnapshot(session);
   const pages: StudioPage[] = [];
   for (const page of site.pages) {
-    if (!studioPathAllowed(session, page.source.file)) continue;
+    if (!studioPathAllowed(session, page.source.file) || !readAllowed(session, page.source.file, page.url)) continue;
     pages.push({
       url: page.url,
       source: page.source.file,
@@ -218,6 +223,9 @@ export async function readStudioBlock(session: StudioSession, request: StudioBlo
   const found = await studioPage(session, request.page);
   if (found === undefined) {
     return { version: 1, snapshot: current.snapshot.id, status: "removed", reason: "The page is not in the permitted site." };
+  }
+  if (!readAllowed(session, found.source, found.page.url)) {
+    return { version: 1, snapshot: current.snapshot.id, status: "removed", reason: "The policy does not allow this page." };
   }
   const text = current.baseline[found.source];
   if (text === undefined) {
@@ -312,6 +320,10 @@ export async function editStudioBlock(session: StudioSession, edit: StudioBlockE
   if (current === undefined) {
     return { version: 1, status: "stale", reason: "The block or page is gone; read it again.", conflict: { kind: "removed", source: edit.page, block: edit.block } };
   }
+  const decision = writeDecision(session, current.source, current.url, edit.block);
+  if (!decision.allowed) {
+    return { version: 1, status: "denied", reason: decision.reason, path: current.source };
+  }
   const replacement = edit.replacement;
   let after: string;
   try {
@@ -378,6 +390,7 @@ export async function editStudioBlock(session: StudioSession, edit: StudioBlockE
     path: current.source,
     beforeHash,
     afterHash,
+    receipt: receiptOf(session, "save-block", current.source, beforeHash, afterHash),
     ...(updated.context === undefined ? {} : { block: updated.context }),
   };
 }
@@ -503,6 +516,8 @@ export async function editStudioFrontMatter(session: StudioSession, edit: Studio
   if (loaded === undefined) {
     return { version: 1, status: "stale", reason: "The page is gone; read it again.", conflict: { kind: "removed", source: edit.page } };
   }
+  const decision = writeDecision(session, loaded.source, loaded.url, undefined);
+  if (!decision.allowed) return { version: 1, status: "denied", reason: decision.reason, path: loaded.source };
   const beforeHash = sha256(loaded.text);
   if (beforeHash !== edit.sourceHash) {
     return {
@@ -525,6 +540,7 @@ export async function editStudioFrontMatter(session: StudioSession, edit: Studio
     path: loaded.source,
     beforeHash,
     afterHash: sha256(after),
+    receipt: receiptOf(session, "save-front-matter", loaded.source, beforeHash, sha256(after)),
   };
 }
 
@@ -618,8 +634,9 @@ export async function addStudioAsset(session: StudioSession, edit: StudioAssetEd
   if (problem !== undefined) {
     return { version: 1, status: "denied", reason: `The asset path is refused because ${problem}.` };
   }
-  if (!studioPathAllowed(session, path)) {
-    return { version: 1, status: "denied", reason: "The policy does not allow this asset path." };
+  const decision = writeDecision(session, path, undefined, undefined);
+  if (!decision.allowed || !studioPathAllowed(session, path)) {
+    return { version: 1, status: "denied", reason: decision.reason };
   }
   const extension = posix.extname(path).toLowerCase();
   const type = ASSET_TYPES[extension];
@@ -653,16 +670,19 @@ export async function addStudioAsset(session: StudioSession, edit: StudioAssetEd
   if (exists && edit.replace !== true) {
     return { version: 1, status: "denied", reason: "The asset already exists; pass replace: true to overwrite it." };
   }
+  const beforeHash = exists ? sha256(await readFile(target)) : "";
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, bytes);
+  const afterHash = sha256(bytes);
   return {
     version: 1,
     status: "saved",
     reason: exists ? "The existing asset was explicitly replaced." : "The validated asset was added.",
     path,
-    sha256: sha256(bytes),
+    sha256: afterHash,
     size: bytes.byteLength,
     replaced: exists,
+    receipt: receiptOf(session, "add-asset", path, beforeHash, afterHash),
   };
 }
 
@@ -724,4 +744,84 @@ export async function previewStudioPage(session: StudioSession, request: StudioP
     healthy: true,
   };
   return { version: 1, status: "built", preview, diagnostics: built.diagnostics };
+}
+
+/** The decision for one read of a page. */
+function readDecision(session: StudioSession, source: string, url: string): ReturnType<typeof decideAccess> {
+  return decideAccess(session.policy, {
+    capability: "read",
+    task: session.policy.task,
+    snapshot: session.snapshot.id,
+    actor: session.identity,
+    resource: { kind: "page", id: source, page: url },
+  });
+}
+
+/** The decision for one save. */
+function writeDecision(session: StudioSession, path: string, page: string | undefined, block: string | undefined): ReturnType<typeof decideAccess> {
+  return decideAccess(session.policy, {
+    capability: "write",
+    task: session.policy.task,
+    snapshot: session.snapshot.id,
+    actor: session.identity,
+    approvals: session.approvals,
+    operation: "propose-edit",
+    path,
+    scope: {
+      pages: page === undefined ? [] : [page],
+      blocks: block === undefined ? [] : [block],
+      collections: [],
+      files: [path],
+    },
+  });
+}
+
+/** The receipt one successful save produces. */
+function receiptOf(session: StudioSession, action: StudioReceipt["action"], path: string, beforeHash: string, afterHash: string): StudioReceipt {
+  const base = {
+    version: 1 as const,
+    session: session.id,
+    actor: session.identity.agent,
+    action,
+    path,
+    beforeHash,
+    afterHash,
+    snapshot: session.snapshot.id,
+    policy: accessPolicyFingerprint(session.policy),
+  };
+  return { ...base, id: sha256(canonicalJson(base)) };
+}
+
+/** Refuses a read the policy does not allow; used by the listing and the block read. */
+function readAllowed(session: StudioSession, source: string, url: string): boolean {
+  return readDecision(session, source, url).allowed;
+}
+
+/** Adds the read decision to the listing filter. */
+export async function listStudioPageAllowed(session: StudioSession, page: string): Promise<boolean> {
+  const found = await studioPage(session, page);
+  return found === undefined ? false : readAllowed(session, found.source, found.page.url);
+}
+
+/** Proposes publishing the session's files. It never merges, deploys, or writes anything. */
+export async function proposeStudioPublish(session: StudioSession, request: StudioPublishRequest = {}): Promise<StudioPublishProposal> {
+  const decision = decideAccess(session.policy, {
+    capability: "publish",
+    task: session.policy.task,
+    snapshot: session.snapshot.id,
+    actor: session.identity,
+    approvals: session.approvals,
+    operation: "propose-publish",
+  });
+  const paths = (request.paths ?? Object.keys(session.snapshot.files))
+    .filter((path) => studioPathAllowed(session, path))
+    .sort(byCodePoint);
+  return {
+    version: 1,
+    allowed: decision.allowed,
+    reason: decision.reason,
+    decision,
+    paths: decision.allowed ? paths : [],
+    snapshot: session.snapshot.id,
+  };
 }

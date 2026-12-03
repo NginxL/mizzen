@@ -301,6 +301,11 @@ export interface StudioPreviewResult {
   readonly diagnostics: readonly Diagnostic[];
 }
 
+/** One publish proposal request. It names the paths a person may publish later. */
+export interface StudioPublishRequest {
+  readonly paths?: readonly string[];
+}
+
 /** A proposal to publish; creating it never merges or deploys anything. */
 export interface StudioPublishProposal {
   readonly version: StudioVersion;
