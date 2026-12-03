@@ -41,4 +41,77 @@ export {
   type TaskMigrateOptions,
   type TaskMigrateResult,
 } from "./migrate.ts";
+export {
+  DURABLE_TERMINAL_STATUSES,
+  DURABLE_TASK_STATUSES,
+  DURABLE_TASK_VERSION,
+  durableCheckpointOf,
+  durableChecksum,
+  durableIsTerminal,
+  durableReceiptDigest,
+  durableStepKey,
+  parseDurableTaskState,
+  sealDurableState,
+  startDurableTask,
+} from "./durable.ts";
+export {
+  commitDurableStep,
+  DURABLE_STATE_DIR,
+  durableCheckpointPath,
+  durableStatePath,
+  readDurableStateFile,
+  recordDurableStep,
+  saveDurableState,
+  type DurableCommitResult,
+  type DurableStepInput,
+  type DurableWriteOptions,
+} from "./durable-store.ts";
+export {
+  acquireDurableLease,
+  durableLeaseIsLive,
+  durableLeaseProblems,
+  renewDurableLease,
+  type DurableLeaseGuard,
+  type DurableLeaseInput,
+  type DurableStateResult,
+} from "./durable-lease.ts";
+export {
+  durableEffectKey,
+  finishDurableTask,
+  recordDurableEffect,
+  type DurableEffectInput,
+  type DurableEffectResult,
+  type DurableFinishResult,
+} from "./durable-effects.ts";
+export {
+  checkPlan,
+  runDurableTask,
+  type DurableRunOptions,
+  type DurableRunResult,
+  type DurableStepDefinition,
+} from "./durable-run.ts";
+export {
+  cancelDurableTask,
+  requestDurableCancel,
+} from "./durable-cancel.ts";
+export {
+  DurableStepError,
+  errorCodeOf,
+  retryDecision,
+  retrySchedule,
+  type DurableRetryDecision,
+  type DurableRetryPolicy,
+} from "./durable-retry.ts";
+export {
+  DURABLE_DOCUMENT_VERSION,
+  migrateDurableFile,
+  migrateDurableState,
+  type DurableMigrateFileOptions,
+  type DurableMigrateFileResult,
+  type DurableMigrateResult,
+} from "./durable-migrate.ts";
+export {
+  readDurableTask,
+  type DurableRecoveryResult,
+} from "./durable-recovery.ts";
 export { relatedTasks } from "./related.ts";

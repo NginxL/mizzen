@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "taskId": "ad67774231c4d521d6a613af55fb3cd9a4be960d7a702b3603c67c110eb5d906",
+  "goal": "Update the install guide",
+  "step": 1,
+  "snapshot": "b57c9a8375ec215bec29b2ea7e96c0b7b5dffc36812812d8ccce77794a49d1ea",
+  "policy": "policy-v1",
+  "status": "running",
+  "steps": [
+    {
+      "id": "compile",
+      "index": 0,
+      "idempotencyKey": "444f987b57d889fdb3ad1df8656db37a7c5a99d8543d732defe0deab9ab14227",
+      "output": "2aa7a06a1d87de47824640b1cd8d104ab0242bd82cdb1cf73e86dfb612cf0af9"
+    }
+  ],
+  "checkpoint": {
+    "step": 0,
+    "id": "compile",
+    "output": "2aa7a06a1d87de47824640b1cd8d104ab0242bd82cdb1cf73e86dfb612cf0af9",
+    "checksum": "d9ea8e440aba26bd9fa7f3d3a99a3fe11aead33f79e59652a0942bcc73cba143"
+  },
+  "receipt": null,
+  "lease": {
+    "owner": "agent-writer",
+    "generation": 0,
+    "issuedAt": 0,
+    "expiresAt": 60000
+  },
+  "cancelRequested": false,
+  "cancelReason": null,
+  "effects": [],
+  "checksum": "67b421bcd33cbc1e37a748d9ed656bc828541688edb2313a865a308b5bfad51a"
+}
