@@ -41,9 +41,9 @@ block, or record reference extends a path, so its `path` field is carried in the
 
 `SOURCE_IDENTITY_VERSION` is `1`. The version is part of the report as `format`. Additive kinds or fields keep
 version 1; a change to the grammar, to what a kind means, or to the meaning of an existing field bumps it. The
-contract types live in `src/contracts/source.ts` and are type-only; `resolveSourceIdentities` and
-`SOURCE_IDENTITY_VERSION` are exported from the package entry (`@velella/mizzen`), so a consumer runs them from an
-installed package without the engine.
+contract types live in `src/contracts/source.ts` and are type-only; the resolver and its version live in
+`src/source/identity.ts`, so the package entry stays `version` only and no engine module becomes public by landing
+beside it.
 
 ## Input
 
@@ -144,5 +144,31 @@ Every problem is an error; a consumer must not read an empty `identities` list a
   diagnostic at the reference and no identity.
 
 The contract is exercised by `test/source-identity-spec.test.ts` from the source tree, and by
-`test/verified-change/source-identity-spec.test.ts` from the packed, installed package. The installed case id is
+`test/verified-change/source-identity-spec.test.ts` from the compiled package artifact. The installed case id is
 `acc-030-source-identity-spec`.
+
+## Compiled evidence
+
+`node --test test/verified-change/source-identity-spec.test.ts` compiles the package with `tsconfig.build.json` into a
+temporary folder and imports `source/identity.js` from it, as a consumer of the artifact does, then reports:
+
+```text
+✔ the compiled package resolves every identity kind at its expected span
+✔ the compiled package keeps every identity when the host moves or its display name changes
+✔ the compiled package reports a colliding namespace and an ambiguous path at their spans
+```
+
+The rejection it observes, quoted from `expected-collision.json` and `expected-ambiguous.json`:
+
+```text
+source.namespace-collision  docs/index.md:1:1  The file /host/a/docs/index.md sits in the namespace
+                            "velella-sh-mizzen", which more than one repository claims, so it cannot be resolved.
+source.ambiguous-path       docs/index.md:1:1  The path /host/shared/docs/index.md is claimed by
+                            velella-sh-lateen/lateen@dddddddddddd and velella-sh-mizzen/mizzen@cccccccccccc;
+                            name one repository.
+```
+
+The moved host resolves to the same seven identities and zero problems as `host.json`, so no diagnostic changes when
+the checkout folder or display name changes. An absent or unexecuted case leaves the release scope entry unproven;
+this note is the ledger evidence until the case is registered in `release/scope.json` with the release cut.
+
