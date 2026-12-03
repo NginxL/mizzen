@@ -3,49 +3,60 @@
  * server does instead and why, so a limited client sees an honest fallback rather than a silent
  * change in behavior.
  */
-import type { ClientCapabilities, ClientFallback, ClientProfile } from "../contracts/clients.ts";
+import type { ClientCapabilities, ClientFallback, ClientFallbackPath, ClientProfile } from "../contracts/clients.ts";
 
-const LABELS: Readonly<Record<string, string>> = {
-  resources: "resources",
-  notifications: "notifications",
-  progress: "progress",
-  longRunningTasks: "long-running tasks",
-  "long-running-tasks": "long-running tasks",
-  approvals: "approvals",
-  editing: "safe editing",
-  cursors: "cursors",
+/** Every capability and what the server does when it is unavailable, in report order. */
+export const CLIENT_FALLBACK_PATHS: readonly ClientFallbackPath[] = [
+  { capability: "tools", fallback: "No fallback; a client without tools cannot use the server." },
+  { capability: "resources", fallback: "Read page Markdown through get_page; resources are not advertised." },
+  { capability: "notifications", fallback: "Every answer is returned inline; no unsolicited notifications are sent." },
+  { capability: "progress", fallback: "No progress notifications; repeat the read, or read the receipt's hash, to poll." },
+  {
+    capability: "longRunningTasks",
+    fallback: "Calls run synchronously and return their receipt in the answer; there is no task id to poll.",
+  },
+  {
+    capability: "approvals",
+    fallback: "A write needs --allow-edits and any approval the access policy names; otherwise use propose_edit.",
+  },
+  {
+    capability: "editing",
+    fallback: "apply_edit is refused; propose_edit returns the span patch and diff to hand to a person.",
+  },
+  { capability: "cursors", fallback: "Lists return nextOffset for the next page instead of nextCursor." },
+];
+
+/** The reason each missing capability is reported with, in the same order. */
+const REASONS: Readonly<Record<keyof ClientCapabilities, string>> = {
+  tools: "No tools means no shared behavior.",
+  resources: "The client did not declare MCP resource support.",
+  notifications: "The client did not declare that it accepts notifications.",
+  progress: "The client did not declare progress support.",
+  longRunningTasks: "The client did not declare task creation for tool calls.",
+  approvals: "The client did not declare that a person can approve an action.",
+  editing: "The client declared that it cannot apply an edit safely.",
+  cursors: "The client did not declare cursor support.",
 };
 
-function missing(capability: string, fallback: string, reason: string): ClientFallback {
-  return { capability, fallback, reason };
+/** The name a fallback report uses; `longRunningTasks` is hyphenated there. */
+function capabilityName(capability: keyof ClientCapabilities): string {
+  return capability === "longRunningTasks" ? "long-running-tasks" : capability;
 }
 
 /** Every unavailable capability and its fallback, in report order. */
 export function fallbacksOf(capabilities: ClientCapabilities): readonly ClientFallback[] {
-  const out: ClientFallback[] = [];
-  if (!capabilities.resources) {
-    out.push(missing("resources", "Read page Markdown through get_page; resources are not advertised.", "The client did not declare MCP resource support."));
-  }
-  if (!capabilities.notifications) {
-    out.push(missing("notifications", "Every answer is returned inline; no unsolicited notifications are sent.", "The client did not declare that it accepts notifications."));
-  }
-  if (!capabilities.progress) {
-    out.push(missing("progress", "No progress notifications; repeat the read, or read the receipt's hash, to poll.", "The client did not declare progress support."));
-  }
-  if (!capabilities.longRunningTasks) {
-    out.push(missing("long-running-tasks", "Calls run synchronously and return their receipt in the answer; there is no task id to poll.", "The client did not declare task creation for tool calls."));
-  }
-  if (!capabilities.approvals) {
-    out.push(missing("approvals", "A write needs --allow-edits and any approval the access policy names; otherwise use propose_edit.", "The client did not declare that a person can approve an action."));
-  }
-  if (!capabilities.editing) {
-    out.push(missing("editing", "apply_edit is refused; propose_edit returns the span patch and diff to hand to a person.", "The client declared that it cannot apply an edit safely."));
-  }
-  if (!capabilities.cursors) {
-    out.push(missing("cursors", "Lists return nextOffset for the next page instead of nextCursor.", "The client did not declare cursor support."));
-  }
-  return out;
+  return CLIENT_FALLBACK_PATHS.filter((path) => path.capability !== "tools" && !capabilities[path.capability]).map((path) => ({
+    capability: capabilityName(path.capability),
+    fallback: path.fallback,
+    reason: REASONS[path.capability],
+  }));
 }
+
+/** The names a startup log spells out; every other capability is its own name. */
+const LABELS: Readonly<Record<string, string>> = {
+  "long-running-tasks": "long-running tasks",
+  editing: "safe editing",
+};
 
 /** One line for a startup log: the client, its contract and protocol, and what was unavailable. */
 export function clientReport(profile: ClientProfile): string {

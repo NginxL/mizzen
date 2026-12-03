@@ -67,6 +67,43 @@ The server reads the MCP `initialize` hello and reports the result in `_meta.miz
   is recorded in `problems`.
 - `mizzen mcp` logs the same report to stderr: `client <id> (contract 1, protocol ...); unavailable: ...`.
 
+## The installed contract
+
+`initialize` publishes the installed contract beside the detected profile, at
+`capabilities.experimental.mizzen.descriptor`. It is built from the served tool registry and the
+protocol versions this build answers, so it cannot drift from `tools/list`:
+
+```json
+{
+  "contractVersion": 1,
+  "transports": ["stdio"],
+  "protocolVersions": ["2025-06-18", "2025-03-26", "2024-11-05"],
+  "tools": [
+    {
+      "name": "apply_edit",
+      "requires": ["tools", "editing"],
+      "inputSchema": { "type": "object", "properties": {}, "required": [] }
+    }
+  ],
+  "receipts": [
+    { "name": "text", "mediaType": "text/plain", "field": "content[0].text", "use": "Every answer and refusal, including for a client that negotiated an older protocol." },
+    { "name": "json", "mediaType": "application/json", "field": "structuredContent", "use": "The same document as an object, when the client negotiated protocol 2025-06-18 or newer." }
+  ],
+  "fallbacks": [
+    { "capability": "editing", "fallback": "apply_edit is refused; propose_edit returns the span patch and diff to hand to a person." }
+  ]
+}
+```
+
+`tools` is in name order, and each `inputSchema` is the object `tools/list` returns, so the public
+input is the same wherever a client reads it. `requires` names the capability flags a client must
+declare before the call; `tools` is always present, and `apply_edit` also needs `editing`.
+`receipts` names the two answer fields, and `fallbacks` names what the server does for each
+unavailable capability. `checkClientRequirements(descriptor, capabilities)` in
+`src/clients/descriptor.ts` returns one problem per unmet requirement with the tool's JSON Pointer,
+so a client picks the supported fallback before it executes. A client that calls an unsupported
+tool anyway still gets `client-editing-unavailable` and no source change.
+
 ## Generated configuration
 
 `mizzen mcp <dir> --print-config <client>` prints the entry for `claude-code`, `claude-desktop`,

@@ -79,6 +79,52 @@ export interface ClientValidation {
   readonly problems: readonly ClientProblem[];
 }
 
+/** One public tool in the installed contract. */
+export interface ClientToolContract {
+  /** Stable tool name, as `tools/list` publishes and `tools/call` takes. */
+  readonly name: string;
+  /** Capability flags a client must declare before it calls this tool; `tools` is always first. */
+  readonly requires: readonly (keyof ClientCapabilities)[];
+  /** The JSON Schema `tools/call` checks the arguments against; the same object `tools/list` returns. */
+  readonly inputSchema: Readonly<Record<string, unknown>>;
+}
+
+/** One answer format a tool may return. */
+export interface ClientReceiptFormat {
+  /** Stable id, such as `text` or `json`. */
+  readonly name: "text" | "json";
+  /** The media type the answer carries. */
+  readonly mediaType: "text/plain" | "application/json";
+  /** The MCP result field that carries the answer. */
+  readonly field: string;
+  /** When a client sees it and what it reads there, in one sentence. */
+  readonly use: string;
+}
+
+/** What the installed server does when a capability is unavailable. */
+export interface ClientFallbackPath {
+  /** The capability flag this path replaces. */
+  readonly capability: keyof ClientCapabilities;
+  /** What the server or client does instead, in one sentence. */
+  readonly fallback: string;
+}
+
+/** The installed contract a client inspects before it calls a tool. */
+export interface ClientContractDescriptor {
+  /** The contract version; the same number the `initialize` answer carries. */
+  readonly contractVersion: ClientContractVersion;
+  /** Transports the server offers, in preference order. */
+  readonly transports: readonly ClientTransport[];
+  /** MCP protocol versions the server answers, newest first. */
+  readonly protocolVersions: readonly string[];
+  /** Every public tool, in name order. */
+  readonly tools: readonly ClientToolContract[];
+  /** Every answer format a tool may return, in fixed order. */
+  readonly receipts: readonly ClientReceiptFormat[];
+  /** Every capability and its fallback, in report order. */
+  readonly fallbacks: readonly ClientFallbackPath[];
+}
+
 /** One explicit degradation, with the reason the capability is unavailable. */
 export interface ClientFallback {
   /** The missing capability, hyphenated, such as `long-running-tasks`. */
