@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AccessPolicy } from "../src/contracts/permissions.ts";
 import {
+  ACCESS_OPERATIONS,
   accessPolicyFingerprint,
   agentSessionId,
+  decideOperation,
   defaultAccessPolicy,
+  operationCapability,
   parseAccessPolicy,
   parseAgentIdentity,
   startAgentSession,
@@ -168,4 +171,20 @@ test("an approval bound to an agent and delegator covers only that pair", () => 
   assert.equal(audit.actor, "agent-a");
   assert.equal(audit.delegator, "person-1");
   assert.equal(audit.approval, "grant-1");
+});
+
+test("each gateway operation maps to its own capability", () => {
+  const policy = defaultAccessPolicy("task-a");
+  const base = { task: "task-a", snapshot: "snapshot-a" };
+  assert.deepEqual(
+    ACCESS_OPERATIONS.map((operation) => operationCapability(operation)),
+    ["read", "write", "execute", "publish"],
+  );
+  assert.equal(decideOperation(policy, { ...base, operation: "read" }).allowed, true);
+  for (const operation of ["propose-edit", "execute", "propose-publish"] as const) {
+    const decision = decideOperation(policy, { ...base, operation });
+    assert.equal(decision.allowed, false);
+    assert.equal(decision.operation, operation);
+    assert.equal(decision.rule, `capability.${operationCapability(operation)}`);
+  }
 });

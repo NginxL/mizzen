@@ -10,6 +10,9 @@
 /** What a task is allowed to do. Each capability is independent: one never implies another. */
 export type AccessCapability = "read" | "write" | "execute" | "network" | "publish";
 
+/** The four operations the gateway policy distinguishes. Each maps to exactly one capability. */
+export type AccessOperation = "read" | "propose-edit" | "execute" | "propose-publish";
+
 /** The stage a network destination is approved for. Build, verify, and replay are offline by default. */
 export type AccessStage = "build" | "verify" | "replay" | "publish";
 
@@ -231,6 +234,16 @@ export interface AccessDecision {
   readonly reason: string;
   /** The approval id used, when one was. */
   readonly approval?: string;
+}
+
+/** A request that names one of the four operations instead of a raw capability. */
+export interface AccessOperationRequest extends Omit<AccessRequest, "capability"> {
+  readonly operation: AccessOperation;
+}
+
+/** A decision that also names the operation it decided. */
+export interface AccessOperationDecision extends AccessDecision {
+  readonly operation: AccessOperation;
 }
 
 /** One audit line: the task, actor, capability, decision, rule, and approval, never the content. */

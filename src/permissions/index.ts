@@ -53,6 +53,7 @@ export {
   redactFields,
 } from "./redact.ts";
 export { audiencesOf, pageResource, readablePage } from "./read.ts";
+export { ACCESS_OPERATIONS, decideOperation, operationCapability } from "./operation.ts";
 export {
   agentSessionId,
   parseAgentIdentity,
