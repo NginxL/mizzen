@@ -24,6 +24,8 @@ export const CAPABILITY_KEYS = [
   "approvals",
   "editing",
   "cursors",
+  "streaming",
+  "crossRepository",
 ] as const;
 
 /** What the shipped adapters assume: tools, resources, notifications, cursors, and edits. The rest is declared by the hello. */
@@ -36,6 +38,8 @@ const COMMON: ClientCapabilities = {
   approvals: false,
   editing: true,
   cursors: true,
+  streaming: false,
+  crossRepository: false,
 };
 
 /** A client that says nothing beyond its name: the protocol defaults, with optional channels declared only by the hello. */
@@ -48,6 +52,8 @@ const GENERIC: ClientCapabilities = {
   approvals: false,
   editing: true,
   cursors: true,
+  streaming: false,
+  crossRepository: false,
 };
 
 function adapter(id: string, name: string, configKey: string, capabilities: ClientCapabilities = COMMON): ClientDescriptor {

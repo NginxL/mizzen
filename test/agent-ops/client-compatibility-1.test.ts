@@ -11,7 +11,7 @@ import type { ClientContractDescriptor } from "../../src/contracts/clients.ts";
 import { copyFixture, harness } from "../mcp-helpers.ts";
 
 const HELLO = fileURLToPath(new URL("../fixtures/client-compatibility/hello-editing-off.json", import.meta.url));
-const ALL_CAPABILITIES = ["tools", "resources", "notifications", "progress", "longRunningTasks", "approvals", "editing", "cursors"];
+const ALL_CAPABILITIES = ["tools", "resources", "notifications", "progress", "longRunningTasks", "approvals", "editing", "cursors", "streaming", "crossRepository"];
 
 test("initialize publishes the installed contract before any tool runs, and the same server gives the same bytes", { timeout: 180_000 }, async () => {
   const first = await harness(copyFixture("docs-site"), { allowEdits: true });

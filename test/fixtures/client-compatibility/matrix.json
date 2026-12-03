@@ -1,0 +1,25 @@
+{
+  "mizzen": "0.2.8",
+  "protocolVersions": ["2025-06-18", "2025-03-26", "2024-11-05"],
+  "capabilities": ["tools", "editing", "streaming", "crossRepository"],
+  "harnesses": [
+    {
+      "id": "cli",
+      "capabilities": ["tools"],
+      "outcome": "pass",
+      "detail": "read a task and its receipt without MCP"
+    },
+    {
+      "id": "mcp",
+      "capabilities": ["tools", "editing"],
+      "outcome": "fail",
+      "detail": "apply_edit was offered although the client declared editing: false"
+    },
+    {
+      "id": "gateway",
+      "capabilities": ["tools", "streaming"],
+      "outcome": "skipped",
+      "detail": "waits on the gateway session"
+    }
+  ]
+}

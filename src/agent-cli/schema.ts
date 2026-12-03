@@ -332,6 +332,47 @@ const COMMANDS: readonly AgentCommandSchema[] = [
     ),
   },
   {
+    name: "agent.task.receipt",
+    summary: "Read the last run receipt of a task, without MCP.",
+    cli: "mizzen agent task receipt <id> [dir] [--format json|text]",
+    input: {
+      type: "object",
+      required: ["id"],
+      properties: { id: { type: "string" }, ...taskOptionProperties },
+      additionalProperties: false,
+    },
+    output: success(
+      "agent.task.receipt",
+      {
+        receipt: {
+          type: "object",
+          required: ["version", "taskId", "requestId", "taskState", "outcome", "result"],
+          properties: {
+            version: { const: 1 },
+            taskId: { type: "string" },
+            requestId: { type: "string" },
+            taskState: { type: "string" },
+            outcome: { type: "string" },
+            result: { type: "object" },
+          },
+        },
+      },
+      ["receipt"],
+    ),
+  },
+  {
+    name: "agent.session",
+    summary: "Validate a gateway session JSON document and print it, without MCP.",
+    cli: "mizzen agent session <file> [--format json|text]",
+    input: {
+      type: "object",
+      required: ["file"],
+      properties: { file: { type: "string", description: "Gateway session JSON file." } },
+      additionalProperties: false,
+    },
+    output: success("agent.session", { session: { type: "object", description: "The validated GatewaySession." } }, ["session"]),
+  },
+  {
     name: "agent.task.resume",
     summary: "Resume a waiting or blocked task by id, optionally recording review approvals.",
     cli: "mizzen agent task resume <id> [dir] [--approve <ids|all>] [--format json|text]",

@@ -31,6 +31,10 @@ export interface ClientCapabilities {
   readonly editing: boolean;
   /** The client can continue a list with an opaque cursor. */
   readonly cursors: boolean;
+  /** The client can read a streamed answer; `false` waits for the whole answer. */
+  readonly streaming: boolean;
+  /** The client can work across repositories; `false` names one served site per task. */
+  readonly crossRepository: boolean;
 }
 
 /** Where a client keeps its MCP server list. */

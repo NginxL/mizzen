@@ -16,7 +16,7 @@ secrets, and the skill reader live in `src/clients/`.
 | `id`, `name` | Stable lowercase id and a display name. |
 | `transport` | `stdio`. |
 | `protocolVersions` | MCP protocol versions the adapter knows, newest first. |
-| `capabilities` | Eight independent booleans, below. |
+| `capabilities` | Ten independent booleans, below. |
 | `config` | `{ format: "mcp-json", key, name }`, the top-level key and server entry name. |
 
 Every capability is explicit:
@@ -31,6 +31,8 @@ Every capability is explicit:
 | `approvals` | false | A write depends on `--allow-edits` and the access policy; otherwise propose only. |
 | `editing` | true | `apply_edit` is refused with `client-editing-unavailable`; `propose_edit` returns the patch. |
 | `cursors` | true | Lists return `nextOffset` instead of `nextCursor`. |
+| `streaming` | false | Answers are returned whole when the call finishes; long work is read through `get_operation` and its receipt hash. |
+| `crossRepository` | false | One served site per call; prepare one task per repository and name each site explicitly. |
 
 Validation reports every problem with a JSON Pointer such as `/capabilities/editing`, so a typo
 cannot silently grant a capability. Unknown capability keys are refused.
@@ -136,6 +138,22 @@ The output contains a command, its arguments, and no credential. The same client
 | `contractVersion: 2` or newer | Refused with `client.version-newer`: update the server or send version 1. |
 | `0`, negative, a string, a fraction | Refused with `client.version-invalid`; versions are never guessed from text. |
 | Unknown protocol version | Answered with the newest supported protocol; recorded as a fallback problem. |
+| `experimental.mizzen.protocolVersions` | The highest version in the server's list that the client also lists is selected; an empty intersection is refused before a session or task is created. |
+
+### Protocol failure codes
+
+| Code | When |
+| --- | --- |
+| `client.protocol-version-invalid` | `protocolVersion` is not a string; the server answers with its newest version. |
+| `client.protocol-version-fallback` | A single string version this build does not speak; the server answers with its newest version. |
+| `client.protocol-version-unsupported` | The client lists the protocol versions it speaks and none is shared; the refusal names the versions to upgrade to and no session opens. |
+| `client.version-newer` | The experimental contract version is newer than this build. |
+| `client.version-invalid` | The experimental contract version is not a positive integer. |
+| `parse-error` | A line is not JSON; the server refuses it and keeps serving until the stream ends. |
+| `invalid-params` | `initialize` params are not an object. |
+
+No answer carries a stack trace, a machine folder, or a credential; every message goes through the
+same redaction as a tool answer.
 
 Migration from the pre-versioning shape is additive: add
 `capabilities.experimental.mizzen.contractVersion: 1` and declare only the flags the client

@@ -11,20 +11,22 @@ import { version } from "../index.ts";
 import { CAPABILITIES, capabilitiesDocument } from "./capabilities.ts";
 import { emit, refuse, type AgentFormat, type AgentIo } from "./io.ts";
 import { registerCommand } from "./register.ts";
+import { sessionCommand } from "./session.ts";
 import {
   cancelCommand,
   previewCommand,
   resumeCommand,
+  receiptCommand,
   runCommand,
   statusCommand,
 } from "./run.ts";
 import { commandSchema, schemaList, unknownSchema } from "./schema.ts";
 
 /** The agent subcommands, for help and errors. */
-export const AGENT_COMMANDS = ["capabilities", "schema", "task"] as const;
+export const AGENT_COMMANDS = ["capabilities", "schema", "session", "task"] as const;
 
 /** The `task` subcommands, for help and errors. */
-export const AGENT_TASK_COMMANDS = ["register", "preview", "run", "status", "resume", "cancel"] as const;
+export const AGENT_TASK_COMMANDS = ["register", "preview", "run", "status", "receipt", "resume", "cancel"] as const;
 
 /** The agent help, printed by `mizzen agent --help` and by a usage error. */
 export const agentUsage = `Usage: mizzen agent <command> [options]
@@ -32,10 +34,12 @@ export const agentUsage = `Usage: mizzen agent <command> [options]
 Commands:
   capabilities               Print versioned JSON capabilities: task, pack, edit, verify, replay, eval
   schema [name]              Print a command's input schema, output schema, and exit codes
+  session <file>             Validate a gateway session JSON document and print it
   task register [dir]        Register a task from --file <path> or --stdin
   task preview [dir]         Show proposed changes, required checks, and affected outputs; writes nothing
   task run <id> [dir]        Compile a registered task; --dry-run previews; --events <file> writes JSON Lines
   task status <id> [dir]     Print a task, its last run result, and its approvals
+  task receipt <id> [dir]    Print the last run receipt of a task as JSON
   task resume <id> [dir]     Resume a waiting or blocked task; --approve <ids|all>
   task cancel <id> [dir]     Cancel a task; --reason <text>
 
@@ -246,8 +250,19 @@ export async function runAgent(args: readonly string[], io: AgentIo): Promise<nu
     return emit(io, chosen.format, document, `mizzen: ${name}: ${String(entry.summary)}`);
   }
 
+  if (command === "session") {
+    const parsed = parseOptions(rest, ["format"]);
+    if (parsed.raw === undefined) return refuse(io, "json", "agent.session", parsed.problems ?? [], 2);
+    const chosen = formatOf(parsed.raw, ["json", "text"]);
+    if (chosen.format === undefined) return refuse(io, "json", "agent.session", chosen.problems ?? [], 2);
+    const [file] = parsed.raw.positionals;
+    if (file === undefined) return refuse(io, chosen.format, "agent.session", [{ path: "/file", code: "agent.usage", message: "agent session needs a gateway session JSON file." }], 2);
+    if (parsed.raw.positionals.length > 1) return refuse(io, chosen.format, "agent.session", [{ path: "", code: "agent.usage", message: "agent session takes one JSON file." }], 2);
+    return sessionCommand({ file, format: chosen.format }, io);
+  }
+
   if (command !== "task") {
-    return refuse(io, "json", "agent", [{ path: "", code: "agent.usage", message: `unknown agent command: ${command}; choose capabilities, schema, or task.` }], 2);
+    return refuse(io, "json", "agent", [{ path: "", code: "agent.usage", message: `unknown agent command: ${command}; choose ${AGENT_COMMANDS.join(", ")}.` }], 2);
   }
 
   const [subcommand, ...taskArgs] = rest;
@@ -302,6 +317,17 @@ export async function runAgent(args: readonly string[], io: AgentIo): Promise<nu
     if (id === undefined) return refuse(io, chosen.format, "agent.task.status", [{ path: "/id", code: "agent.usage", message: "agent task status needs a task id." }], 2);
     if (parsed.raw.positionals.length > 2) return refuse(io, chosen.format, "agent.task.status", [{ path: "", code: "agent.usage", message: "agent task status takes one task id and one site folder." }], 2);
     return statusCommand({ root: root ?? ".", id, format: chosen.format }, io);
+  }
+
+  if (subcommand === "receipt") {
+    const parsed = parseOptions(taskArgs, ["format"]);
+    if (parsed.raw === undefined) return refuse(io, "json", "agent.task.receipt", parsed.problems ?? [], 2);
+    const chosen = formatOf(parsed.raw, ["json", "text"]);
+    if (chosen.format === undefined) return refuse(io, "json", "agent.task.receipt", chosen.problems ?? [], 2);
+    const [id, root] = parsed.raw.positionals;
+    if (id === undefined) return refuse(io, chosen.format, "agent.task.receipt", [{ path: "/id", code: "agent.usage", message: "agent task receipt needs a task id." }], 2);
+    if (parsed.raw.positionals.length > 2) return refuse(io, chosen.format, "agent.task.receipt", [{ path: "", code: "agent.usage", message: "agent task receipt takes one task id and one site folder." }], 2);
+    return receiptCommand({ root: root ?? ".", id, format: chosen.format }, io);
   }
 
   if (subcommand === "resume") {

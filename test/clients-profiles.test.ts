@@ -67,7 +67,7 @@ const fullHello: ClientHello = {
   capabilities: {
     tasks: { requests: { tools: { call: {} } } },
     elicitation: {},
-    experimental: { mizzen: { contractVersion: 1, capabilities: { resources: true, notifications: true, progress: true, editing: true, cursors: true } } },
+    experimental: { mizzen: { contractVersion: 1, capabilities: { resources: true, notifications: true, progress: true, editing: true, cursors: true, streaming: true, crossRepository: true } } },
   },
 };
 
@@ -78,7 +78,7 @@ const limitedHello: ClientHello = {
     experimental: {
       mizzen: {
         contractVersion: 1,
-        capabilities: { tools: true, resources: false, notifications: false, progress: false, longRunningTasks: false, approvals: false, editing: false, cursors: false },
+        capabilities: { tools: true, resources: false, notifications: false, progress: false, longRunningTasks: false, approvals: false, editing: false, cursors: false, streaming: false, crossRepository: false },
       },
     },
   },
@@ -97,7 +97,7 @@ test("two client profiles read and propose identically, and the limited one gets
   assert.deepEqual(fullInit.result._meta.mizzen.fallbacks, []);
   assert.deepEqual(
     limitedInit.result._meta.mizzen.fallbacks.map((fallback: { capability: string }) => fallback.capability),
-    ["resources", "notifications", "progress", "long-running-tasks", "approvals", "editing", "cursors"],
+    ["resources", "notifications", "progress", "long-running-tasks", "approvals", "editing", "cursors", "streaming", "cross-repository"],
   );
   assert.ok(fullInit.result.capabilities.resources);
   assert.equal(limitedInit.result.capabilities.resources, undefined, "resources are not advertised to a client that declared none");
@@ -157,5 +157,5 @@ test("two client profiles read and propose identically, and the limited one gets
 
   // The startup report is on stderr, never on the protocol stream.
   assert.match(fullServer.stderr.join(""), /client claude-code .*all declared capabilities available/);
-  assert.match(limitedServer.stderr.join(""), /client generic .*unavailable: resources, notifications, progress, long-running tasks, approvals, safe editing, cursors/);
+  assert.match(limitedServer.stderr.join(""), /client generic .*unavailable: resources, notifications, progress, long-running tasks, approvals, safe editing, cursors, streaming, cross-repository/);
 });

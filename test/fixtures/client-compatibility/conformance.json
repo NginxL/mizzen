@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "scenarios": [
+    { "id": "initialize", "summary": "Initialize against the installed server and negotiate a protocol version." },
+    { "id": "discovery", "summary": "List the tools the installed server advertises." },
+    { "id": "read", "summary": "Read a page through get_page and get its Markdown." },
+    { "id": "edit-proposal", "summary": "Propose an edit and check that nothing was written." },
+    { "id": "error", "summary": "Call an unknown tool and get a stable, readable refusal." },
+    { "id": "disconnect", "summary": "Close stdin and check that the server exits cleanly." },
+    {
+      "id": "gateway-session",
+      "summary": "Pin and resume a gateway session across a reconnect.",
+      "gateway": true,
+      "skipReason": "The MCP gateway session lands in #1780; this scenario records skipped, not failed, until it is installed."
+    }
+  ]
+}

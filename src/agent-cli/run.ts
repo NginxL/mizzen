@@ -532,6 +532,26 @@ export async function statusCommand(options: StatusOptions, io: AgentIo): Promis
   return emit(io, options.format, document, `mizzen: task ${task.id} is ${task.state}; ${run === undefined ? "no run recorded" : `last run ${run.outcome}`}; ${approvals.length} approvals.`);
 }
 
+/** What `agent task receipt` reads. */
+export interface ReceiptOptions {
+  readonly root: string;
+  readonly id: string;
+  readonly format: AgentFormat;
+}
+
+/** `agent task receipt`: the last run record, so a client without MCP reads the same receipt as `agent task status`. */
+export async function receiptCommand(options: ReceiptOptions, io: AgentIo): Promise<number> {
+  const record = await readRecord<AgentRunRecord>(options.root, runPath(options.id));
+  if (record === undefined) {
+    return refuse(io, options.format, "agent.task.receipt", [{
+      path: "/id",
+      code: "agent.receipt-missing",
+      message: `No run receipt for task ${options.id}; run \`mizzen agent task run ${options.id}\` first.`,
+    }], 1);
+  }
+  return emit(io, options.format, { version: 1, ok: true, command: "agent.task.receipt", receipt: record }, `mizzen: task ${record.taskId} receipt ${record.outcome} (${record.taskState}).`);
+}
+
 /** `agent task resume`: a waiting or blocked task returns to ready, with any approvals recorded. */
 export async function resumeCommand(options: ResumeOptions, io: AgentIo): Promise<number> {
   const task = await readTask(options.root, options.id);

@@ -33,6 +33,8 @@ const full: ClientCapabilities = {
   approvals: true,
   editing: true,
   cursors: true,
+  streaming: true,
+  crossRepository: true,
 };
 
 const limited: ClientCapabilities = {
@@ -44,6 +46,8 @@ const limited: ClientCapabilities = {
   approvals: false,
   editing: false,
   cursors: false,
+  streaming: false,
+  crossRepository: false,
 };
 
 test("every shipped adapter validates and shares the protocol list", () => {
@@ -133,7 +137,7 @@ test("fallbacks name what happens instead and why", () => {
   const fallbacks = fallbacksOf(limited);
   assert.deepEqual(
     fallbacks.map((fallback) => fallback.capability),
-    ["resources", "notifications", "progress", "long-running-tasks", "approvals", "editing", "cursors"],
+    ["resources", "notifications", "progress", "long-running-tasks", "approvals", "editing", "cursors", "streaming", "cross-repository"],
   );
   for (const fallback of fallbacks) {
     assert.ok(fallback.fallback.length > 20, fallback.capability);
@@ -150,7 +154,7 @@ test("a hello upgrades standard capabilities and applies a declared block", () =
     capabilities: {
       tasks: { requests: { tools: { call: {} } } },
       elicitation: {},
-      experimental: { mizzen: { contractVersion: 1, capabilities: { resources: true, notifications: true, progress: true, editing: true, cursors: true } } },
+      experimental: { mizzen: { contractVersion: 1, capabilities: { resources: true, notifications: true, progress: true, editing: true, cursors: true, streaming: true, crossRepository: true } } },
     },
   });
   assert.equal(profile.client.id, "claude-code");
@@ -166,7 +170,7 @@ test("a hello upgrades standard capabilities and applies a declared block", () =
   });
   assert.equal(downgraded.client.id, "generic");
   assert.equal(downgraded.capabilities.editing, false);
-  assert.equal(downgraded.fallbacks.length, 7);
+  assert.equal(downgraded.fallbacks.length, 9);
   assert.match(clientReport(downgraded), /unavailable:/);
 });
 

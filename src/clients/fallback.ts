@@ -24,6 +24,14 @@ export const CLIENT_FALLBACK_PATHS: readonly ClientFallbackPath[] = [
     fallback: "apply_edit is refused; propose_edit returns the span patch and diff to hand to a person.",
   },
   { capability: "cursors", fallback: "Lists return nextOffset for the next page instead of nextCursor." },
+  {
+    capability: "streaming",
+    fallback: "Answers are returned whole when the call finishes; read a long operation through get_operation and its receipt hash.",
+  },
+  {
+    capability: "crossRepository",
+    fallback: "The served site is the only repository in one call; prepare one task per repository and name each site explicitly.",
+  },
 ];
 
 /** The reason each missing capability is reported with, in the same order. */
@@ -36,11 +44,15 @@ const REASONS: Readonly<Record<keyof ClientCapabilities, string>> = {
   approvals: "The client did not declare that a person can approve an action.",
   editing: "The client declared that it cannot apply an edit safely.",
   cursors: "The client did not declare cursor support.",
+  streaming: "The client did not declare streamed answers.",
+  crossRepository: "The client did not declare multi-repository support.",
 };
 
 /** The name a fallback report uses; `longRunningTasks` is hyphenated there. */
 function capabilityName(capability: keyof ClientCapabilities): string {
-  return capability === "longRunningTasks" ? "long-running-tasks" : capability;
+  if (capability === "longRunningTasks") return "long-running-tasks";
+  if (capability === "crossRepository") return "cross-repository";
+  return capability;
 }
 
 /** Every unavailable capability and its fallback, in report order. */
