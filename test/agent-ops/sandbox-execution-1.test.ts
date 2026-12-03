@@ -63,6 +63,37 @@ test("#1772 an invalid or incomplete profile is refused before the command runs"
   }
 });
 
+test("#1772 every malformed field is named with a stable sandbox code", () => {
+  const invalid = [
+    null,
+    [],
+    { ...valid, version: undefined },
+    { ...valid, version: 0 },
+    { ...valid, filesystem: "**" },
+    { ...valid, filesystem: { read: "**", write: [] } },
+    { ...valid, filesystem: { read: [""], write: [] } },
+    { ...valid, filesystem: { read: ["docs/**", "docs/**"], write: [] } },
+    { ...valid, filesystem: { read: [], write: [], extra: true } },
+    { ...valid, network: undefined },
+    { ...valid, network: { allow: "all" } },
+    { ...valid, network: { allow: [null] } },
+    { ...valid, network: { allow: [{ host: "example.test", port: 443, scheme: "https" }] } },
+    { ...valid, network: { allow: [{ host: 443, port: 443 }] } },
+    { ...valid, network: { allow: [{ host: "example.test", port: "443" }] } },
+    { ...valid, env: undefined },
+    { ...valid, env: "MODE" },
+    { ...valid, env: ["MODE", "MODE"] },
+    { ...valid, limits: "small" },
+    { ...valid, limits: { ...valid.limits, extra: 1 } },
+  ];
+  for (const value of invalid) {
+    const parsed = parseSandboxProfile(value);
+    assert.ok(parsed.profile === undefined, JSON.stringify(value));
+    assert.ok(parsed.problems.length > 0, JSON.stringify(value));
+    assert.ok(parsed.problems.every((entry) => entry.code.startsWith("sandbox.")), parsed.problems.map((entry) => entry.code).join(","));
+  }
+});
+
 test("#1772 a valid profile runs the command and reports success", async () => {
   const result = await runSandbox({ profile: valid, command: "/bin/sh", args: ["-c", "printf ok"], env: { MODE: "test" } });
   assert.equal(result.status, "ok", result.stderr);

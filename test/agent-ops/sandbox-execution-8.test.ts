@@ -59,6 +59,8 @@ test("#1802 unsupported artifact types are excluded and reported", async () => {
   );
   assert.equal(isSandboxArtifactType("result.md"), true);
   assert.equal(isSandboxArtifactType("payload.exe"), false);
+  assert.equal(isSandboxArtifactType("Makefile"), false);
+  assert.equal(isSandboxArtifactType(".env"), false, "a dot file is not an artifact");
 });
 
 test("#1802 an oversized artifact is bounded and the run reports output-limited", async () => {
