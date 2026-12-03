@@ -354,6 +354,7 @@ export async function editStudioBlock(session: StudioSession, edit: StudioBlockE
       conflict: { kind: "external-change", source: current.source, expected: edit.sourceHash, actual: beforeHash, block: edit.block, span: current.current.span, current: current.markdown },
     };
   }
+  const updated = await readStudioBlock(session, { page: current.url, block: edit.block });
   return {
     version: 1,
     status: "saved",
@@ -361,5 +362,6 @@ export async function editStudioBlock(session: StudioSession, edit: StudioBlockE
     path: current.source,
     beforeHash,
     afterHash,
+    ...(updated.context === undefined ? {} : { block: updated.context }),
   };
 }
