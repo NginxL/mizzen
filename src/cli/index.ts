@@ -58,6 +58,7 @@ import {
 import { EditTransactionError } from "../edits/edit-transaction.ts";
 import { formatVerifyProofJson, verifyProof, verifyProofMessage } from "./edit-verify.ts";
 import { clientConfig, isClient, serveMcp, CLIENTS } from "./mcp.ts";
+import { readCredentialFile } from "../mcp/transport.ts";
 import { pack } from "./pack.ts";
 import { verify, verifyMessage } from "./verify.ts";
 import { compareReports, reproduce } from "./reproduce.ts";
@@ -255,6 +256,9 @@ Options:
   --link-base <url>    For diff --format markdown: link page URLs under this base
   --allow-edits        For mcp: also offer apply_edit, which writes a patch to source with a proof
   --print-config <c>   For mcp: print the configuration for claude-code, claude-desktop, cursor, or vscode, and exit
+  --bind <host>        For mcp: serve over HTTP on this address instead of stdio; a non-loopback host also needs --credentials
+  --port <n>           For mcp: the HTTP port for --bind (default: 7331)
+  --credentials <file> For mcp: "credential agent client" lines that authenticate callers of a remote HTTP bind
   --starter <name>     For init: the theme starter to copy into the folder (default folder: .)
   --collections <a,b>  For inputs export: collections to carry; their references targets are added. For data refresh: collections to fetch (default: every collection)
   --collection <name>  For data transform-diff: the collection to compare when both configs declare several
@@ -665,6 +669,9 @@ type McpOpts = {
   readonly allowEdits: boolean;
   readonly printConfig?: string;
   readonly policy?: string;
+  readonly bind?: string;
+  readonly port?: number;
+  readonly credentials?: string;
 };
 
 type ImportOpts = {
@@ -1480,18 +1487,31 @@ function parseCompare(args: readonly string[]): Parsed {
   return { options: { command: "compare", before: reports[0]!, after: reports[1]!, format } };
 }
 
-/** Parses `mcp [dir] [--theme <dir>] [--allow-edits] [--print-config <client>]`. */
+/** Parses `mcp [dir] [--theme <dir>] [--allow-edits] [--print-config <client>] [--bind <host>] [--port <n>]`. */
 function parseMcp(args: readonly string[]): Parsed {
   let root: string | undefined;
   let theme: string | undefined;
   let allowEdits = false;
   let printConfig: string | undefined;
   let policy: string | undefined;
+  let bind: string | undefined;
+  let port: number | undefined;
+  let credentials: string | undefined;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (arg === "-h" || arg === "--help") return { help: true };
     if (arg === "--allow-edits") allowEdits = true;
-    else if (arg === "--policy") {
+    else if (arg === "--bind" || arg === "--port" || arg === "--credentials") {
+      const next = args[++i];
+      if (next === undefined || next.startsWith("-")) return { error: `${arg} needs a value` };
+      if (arg === "--bind") bind = next;
+      else if (arg === "--credentials") credentials = next;
+      else {
+        const parsed = Number(next);
+        if (!Number.isInteger(parsed) || parsed < 0 || parsed > 65535) return { error: `--port must be a port number, not ${next}` };
+        port = parsed;
+      }
+    } else if (arg === "--policy") {
       const next = args[++i];
       if (next === undefined || next.startsWith("-")) return { error: "--policy needs a file" };
       policy = next;
@@ -1507,7 +1527,20 @@ function parseMcp(args: readonly string[]): Parsed {
     else if (root === undefined) root = arg;
     else return { error: `unexpected argument: ${arg}` };
   }
-  return { options: { command: "mcp", root: root ?? ".", allowEdits, ...(theme === undefined ? {} : { theme }), ...(printConfig === undefined ? {} : { printConfig }), ...(policy === undefined ? {} : { policy }) } };
+  if (port !== undefined && bind === undefined) return { error: "--port needs --bind" };
+  return {
+    options: {
+      command: "mcp",
+      root: root ?? ".",
+      allowEdits,
+      ...(theme === undefined ? {} : { theme }),
+      ...(printConfig === undefined ? {} : { printConfig }),
+      ...(policy === undefined ? {} : { policy }),
+      ...(bind === undefined ? {} : { bind }),
+      ...(port === undefined ? {} : { port }),
+      ...(credentials === undefined ? {} : { credentials }),
+    },
+  };
 }
 
 /** Parses `import <name> [dir] [--out <dir>] [--fail-on-manual] [--allow <ids>]`. */
@@ -2082,6 +2115,7 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
         error(`${NAME}: no theme found; set theme.name in the config or pass --theme`);
         return 2;
       }
+      const verifyCredential = options.credentials === undefined ? undefined : await readCredentialFile(options.credentials);
       const loaded = options.policy === undefined ? undefined : await readAccessPolicyFile(options.policy);
       if (loaded !== undefined && loaded.policy === undefined) {
         for (const problem of loaded.problems) error(`${NAME}: ${problem}`);
@@ -2095,6 +2129,7 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
           version,
           defaultLayout: DEFAULT_LAYOUT,
           ...(loaded?.policy === undefined ? {} : { access: loaded.policy }),
+          ...(options.bind === undefined ? {} : { transport: { bind: options.bind, ...(options.port === undefined ? {} : { port: options.port }), ...(verifyCredential === undefined ? {} : { verifyCredential }) } }),
         },
         (message) => process.stderr.write(`${message}\n`),
       );

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { AccessPolicy } from "../contracts/permissions.ts";
 import { clientConfig, clientReport, CLIENTS, isClient, type Client } from "../clients/index.ts";
 import { createServer } from "../mcp/server.ts";
+import { resolveTransport, startHttp, type TransportOptions } from "../mcp/transport.ts";
 import { loadTools } from "../mcp/registry.ts";
 import { declaresCollections, SiteState } from "../mcp/site.ts";
 
@@ -19,6 +20,8 @@ export interface McpOptions {
   readonly defaultLayout?: string;
   /** The access policy every tool call is held to; absent means public read only. */
   readonly access?: AccessPolicy;
+  /** Where to listen: absent keeps stdio, a bind address asks for HTTP. */
+  readonly transport?: TransportOptions;
 }
 
 /** Serves the site on stdin and stdout until stdin ends. Logs go to `log` (stderr), never to stdout. */
@@ -32,6 +35,7 @@ export async function serveMcp(options: McpOptions, log: (message: string) => vo
     ...(options.access === undefined ? {} : { access: options.access }),
   });
   try {
+    const transport = resolveTransport(options.transport ?? {});
     log(`mizzen mcp: serving ${registry.tools.length} tools${options.allowEdits ? " (edits allowed)" : " (read-only)"}`);
     const server = createServer({
       site,
@@ -39,8 +43,22 @@ export async function serveMcp(options: McpOptions, log: (message: string) => vo
       info: { name: "mizzen", version: options.version },
       log,
       onClient: (profile) => log(`mizzen mcp: ${clientReport(profile)}`),
+      ...(options.transport?.verifyCredential === undefined ? {} : { verifyCredential: options.transport.verifyCredential }),
     });
-    await server.serve(process.stdin, process.stdout);
+    if (transport.kind === "stdio") {
+      await server.serve(process.stdin, process.stdout);
+      return 0;
+    }
+    const handle = await startHttp(server, transport);
+    log(`mizzen mcp: listening on ${handle.url} (${transport.kind === "remote" ? "remote, credential required" : "loopback only"})`);
+    try {
+      await new Promise<void>((resolve) => {
+        process.once("SIGINT", resolve);
+        process.once("SIGTERM", resolve);
+      });
+    } finally {
+      await handle.close();
+    }
     return 0;
   } finally {
     await site.close();
