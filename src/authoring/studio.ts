@@ -6,13 +6,13 @@
  * span, saves through the existing span-preserving patch writer, and builds a local preview.
  */
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { parseDocument, stringify } from "yaml";
 import type { ErrorObject } from "ajv";
 import type { Ajv2020 as Ajv2020Class } from "ajv/dist/2020.js";
-import { join, posix, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, posix, relative, resolve, sep } from "node:path";
 import { blocksOf } from "../blocks/parse.ts";
 import { parseFrontMatter } from "../content/frontmatter.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
@@ -22,10 +22,12 @@ import { canonicalJson, sha256 } from "../data/lock.ts";
 import { lineIndex, spanOf } from "../data/positions.ts";
 import { applyPatch, EditFileError, hashSource, PatchError, writeFilePatches } from "../edits/patch.ts";
 import { buildModel } from "../model/build.ts";
-import { pathMatches } from "../permissions/match.ts";
+import { pathMatches, sitePathProblem } from "../permissions/match.ts";
 import type { Diagnostic, Page } from "../contracts/index.ts";
 import type {
   StudioAsset,
+  StudioAssetEdit,
+  StudioAssetResult,
   StudioBlockRef,
   StudioCollection,
   StudioBlockEdit,
@@ -518,5 +520,143 @@ export async function editStudioFrontMatter(session: StudioSession, edit: Studio
     path: loaded.source,
     beforeHash,
     afterHash: sha256(after),
+  };
+}
+
+/** Asset types the studio accepts, with the maximum size in bytes. */
+const ASSET_TYPES: Readonly<Record<string, string>> = {
+  ".svg": "svg",
+  ".png": "png",
+  ".jpg": "jpeg",
+  ".jpeg": "jpeg",
+  ".gif": "gif",
+  ".webp": "webp",
+  ".avif": "avif",
+  ".ico": "ico",
+  ".pdf": "pdf",
+  ".woff": "woff",
+  ".woff2": "woff2",
+  ".ttf": "ttf",
+  ".otf": "otf",
+  ".css": "text",
+  ".js": "text",
+  ".json": "text",
+  ".txt": "text",
+};
+const MAX_ASSET_BYTES = 10 * 1024 * 1024;
+
+/** True when the bytes look like the type the extension names; text types are checked for NUL bytes. */
+function assetBytesMatch(type: string, bytes: Uint8Array): boolean {
+  const head = Array.from(bytes.slice(0, 16));
+  const ascii = (start: number, end: number): string => String.fromCharCode(...head.slice(start, end));
+  switch (type) {
+    case "svg": {
+      const text = new TextDecoder().decode(bytes.slice(0, 512)).trimStart();
+      return text.startsWith("<svg") || (text.startsWith("<?xml") && text.includes("<svg"));
+    }
+    case "png":
+      return head[0] === 0x89 && ascii(1, 4) === "PNG";
+    case "jpeg":
+      return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    case "gif":
+      return ascii(0, 4) === "GIF8";
+    case "webp":
+      return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
+    case "avif":
+      return ascii(4, 8) === "ftyp" && ascii(8, 12).startsWith("avif");
+    case "ico":
+      return head[0] === 0 && head[1] === 0 && head[2] === 1 && head[3] === 0;
+    case "pdf":
+      return ascii(0, 4) === "%PDF";
+    case "woff":
+      return ascii(0, 4) === "wOFF";
+    case "woff2":
+      return ascii(0, 4) === "wOF2";
+    case "ttf":
+      return head[0] === 0 && head[1] === 1 && head[2] === 0 && head[3] === 0;
+    case "otf":
+      return ascii(0, 4) === "OTTO";
+    default:
+      return bytes.every((byte) => byte !== 0);
+  }
+}
+
+/** One existing ancestor of `path`, from the deepest upward, or `undefined` when none exists. */
+async function existingAncestor(path: string): Promise<string | undefined> {
+  let current = path;
+  for (;;) {
+    try {
+      await stat(current);
+      return current;
+    } catch {
+      const parent = dirname(current);
+      if (parent === current) return undefined;
+      current = parent;
+    }
+  }
+}
+
+/** True only when the real path of the nearest existing ancestor stays inside the real site root. */
+async function assetInsideRoot(root: string, path: string): Promise<boolean> {
+  const realRoot = await realpath(root);
+  const ancestor = await existingAncestor(dirname(path));
+  if (ancestor === undefined) return false;
+  const realAncestor = await realpath(ancestor);
+  const inside = relative(realRoot, realAncestor);
+  return inside === "" || (inside !== ".." && !inside.startsWith(`..${sep}`));
+}
+
+/** Adds one validated asset; an existing file is replaced only when the caller explicitly says so. */
+export async function addStudioAsset(session: StudioSession, edit: StudioAssetEdit): Promise<StudioAssetResult> {
+  const path = edit.path.replace(/\\/g, "/");
+  const problem = sitePathProblem(path);
+  if (problem !== undefined) {
+    return { version: 1, status: "denied", reason: `The asset path is refused because ${problem}.` };
+  }
+  if (!studioPathAllowed(session, path)) {
+    return { version: 1, status: "denied", reason: "The policy does not allow this asset path." };
+  }
+  const extension = posix.extname(path).toLowerCase();
+  const type = ASSET_TYPES[extension];
+  if (type === undefined) {
+    return { version: 1, status: "invalid", reason: `The asset type ${extension === "" ? "without an extension" : extension} is not accepted.` };
+  }
+  if (basename(path).startsWith(".") || /[\u0000-\u001f]/.test(path)) {
+    return { version: 1, status: "invalid", reason: "The asset name is hidden or holds a control character." };
+  }
+  const bytes = typeof edit.content === "string" ? Buffer.from(edit.content, "utf8") : edit.content;
+  if (bytes.byteLength === 0) return { version: 1, status: "invalid", reason: "The asset is empty." };
+  if (bytes.byteLength > MAX_ASSET_BYTES) {
+    return { version: 1, status: "invalid", reason: `The asset is larger than ${MAX_ASSET_BYTES} bytes.` };
+  }
+  if (!assetBytesMatch(type, bytes)) {
+    return { version: 1, status: "invalid", reason: `The bytes do not look like a ${type} file.` };
+  }
+  const target = join(session.root, path);
+  if (!(await assetInsideRoot(session.root, target))) {
+    return { version: 1, status: "denied", reason: "The asset destination resolves outside the site root." };
+  }
+  let exists = false;
+  try {
+    const info = await lstat(target);
+    if (info.isSymbolicLink()) return { version: 1, status: "denied", reason: "The asset destination is a symbolic link." };
+    if (!info.isFile()) return { version: 1, status: "denied", reason: "The asset destination is not a regular file." };
+    exists = true;
+  } catch {
+    exists = false;
+  }
+  if (exists && edit.replace !== true) {
+    return { version: 1, status: "denied", reason: "The asset already exists; pass replace: true to overwrite it." };
+  }
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, bytes);
+  return {
+    version: 1,
+    status: "saved",
+    reason: exists ? "The existing asset was explicitly replaced." : "The validated asset was added.",
+    path,
+    sha256: sha256(bytes),
+    size: bytes.byteLength,
+    replaced: exists,
   };
 }
