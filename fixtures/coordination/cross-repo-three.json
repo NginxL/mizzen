@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "goal": "Change greet to return a Greeting object across the product, SDK, and docs",
+  "order": [
+    "product",
+    "sdk",
+    "docs"
+  ],
+  "proposals": [
+    {
+      "repository": "docs",
+      "id": "0bde781554002b0a48a7561f8312777e0198836486bb3887a1d01178047e42d0",
+      "status": "ready",
+      "files": [
+        {
+          "file": "docs/greet.md",
+          "beforeHash": "6ba7e779921a8d47df5bdc22367f1a2a3651aacaf5bf41bca60c6be0b6e39bab",
+          "afterHash": "bd9b3917a6ac686f68d02550e8c3d7c0ae723e2870faa59e22ac4892bb1d93b8"
+        }
+      ]
+    },
+    {
+      "repository": "product",
+      "id": "124617e173f06de7227084c2f914993ba1b2bcc167a2baeda12ab3e1a11a28cc",
+      "status": "ready",
+      "files": [
+        {
+          "file": "src/greet.ts",
+          "beforeHash": "c2d442c19c49dba932d13cdbd0ae124b53043f1a342d4ae2de59c42502159535",
+          "afterHash": "a0e35879f87a8de5edcb46319ef92868e68abcae287a011a56853c751c43a8b9"
+        }
+      ]
+    },
+    {
+      "repository": "sdk",
+      "id": "70c77cb52a4edfd8c108784c25441a9200e06b68a26e5e3ec41ddbd5bfa5de5b",
+      "status": "ready",
+      "files": [
+        {
+          "file": "src/client.ts",
+          "beforeHash": "6d00931e8db0e7b5146755d333116355923652d75421129b91c1b07a84fb49e1",
+          "afterHash": "d3dec051e648b6c5ea2b8f5246b6ba70f0bdd6f63e8a06c89389f5b8fb22fc9b"
+        }
+      ]
+    }
+  ],
+  "contexts": [
+    {
+      "repository": "docs",
+      "files": [
+        "docs/greet.md"
+      ],
+      "evidence": [
+        "product-greeting-type",
+        "sdk-client"
+      ],
+      "omitted": [
+        "customer-sample"
+      ]
+    },
+    {
+      "repository": "product",
+      "files": [
+        "src/greet.ts"
+      ],
+      "evidence": [
+        "product-greeting-type"
+      ],
+      "omitted": []
+    },
+    {
+      "repository": "sdk",
+      "files": [
+        "src/client.ts"
+      ],
+      "evidence": [
+        "product-greeting-type",
+        "sdk-client"
+      ],
+      "omitted": []
+    }
+  ],
+  "verification": {
+    "ready": true,
+    "entries": [
+      {
+        "repository": "product",
+        "state": "verified"
+      },
+      {
+        "repository": "sdk",
+        "state": "verified"
+      },
+      {
+        "repository": "docs",
+        "state": "verified"
+      }
+    ]
+  },
+  "plans": [
+    {
+      "repository": "docs",
+      "title": "Document the Greeting return type",
+      "dependsOn": [
+        "sdk"
+      ],
+      "status": "ready",
+      "evidence": [
+        "product-greeting-type",
+        "sdk-client"
+      ],
+      "withheld": [
+        "customer-sample"
+      ],
+      "createExecuted": false,
+      "mergeExecuted": false
+    },
+    {
+      "repository": "product",
+      "title": "Return a Greeting object from greet",
+      "dependsOn": [],
+      "status": "ready",
+      "evidence": [
+        "product-greeting-type"
+      ],
+      "withheld": [],
+      "createExecuted": false,
+      "mergeExecuted": false
+    },
+    {
+      "repository": "sdk",
+      "title": "Consume the Greeting object in the SDK",
+      "dependsOn": [
+        "product"
+      ],
+      "status": "ready",
+      "evidence": [
+        "product-greeting-type",
+        "sdk-client"
+      ],
+      "withheld": [],
+      "createExecuted": false,
+      "mergeExecuted": false
+    }
+  ],
+  "failure": {
+    "repository": "docs",
+    "check": "docs.links",
+    "ready": false,
+    "state": "failed",
+    "reason": "Check `docs.links` failed."
+  }
+}

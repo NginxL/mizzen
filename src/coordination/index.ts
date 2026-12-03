@@ -38,3 +38,4 @@ export {
   resumeChangeSet,
   verifyChangeSet,
 } from "./change-set.ts";
+export { runCrossRepoDemo, type CrossRepoDemo } from "./change-set-demo.ts";
