@@ -10,6 +10,7 @@
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import type { ClientHello, ClientProfile } from "../contracts/clients.ts";
+import { GATEWAY_SESSION_VERSION } from "../contracts/version.ts";
 import { detectClient } from "../clients/detect.ts";
 import { DEFAULT_LIMITS, MAX_PACK_TOKENS, McpError, capAnswer, scrub, timeoutFor, type Limits } from "./limits.ts";
 import type { Registry } from "./registry.ts";
@@ -110,6 +111,7 @@ export function createServer(options: ServerOptions): Server {
       experimental: {
         mizzen: {
           contractVersion: CONTRACT_VERSION,
+          sessionContractVersion: GATEWAY_SESSION_VERSION,
           session: session.id,
           snapshot: session.snapshot,
           tasks: {

@@ -83,6 +83,7 @@ test("initialize announces the contract version, task capabilities, and limits",
   assert.ok(response.capabilities.tools);
   const announced = response.capabilities.experimental.mizzen;
   assert.equal(announced.contractVersion, 1);
+  assert.equal(announced.sessionContractVersion, 1);
   assert.deepEqual(announced.tasks.operations, ["pack", "verify", "replay"]);
   assert.equal(announced.tasks.async, true);
   assert.equal(announced.tasks.recovery, true);

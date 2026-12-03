@@ -1,5 +1,5 @@
 /** The package's contract surface: every contract type a consumer may import, plus the theme contract version numbers. */
-export { THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR, TOOL_CONTRACT_VERSION } from "./version.ts";
+export { GATEWAY_SESSION_VERSION, THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR, TOOL_CONTRACT_VERSION } from "./version.ts";
 export type { SourcePos } from "./source.ts";
 export type { ThemeSocial, ThemeSocialResolved } from "./theme.ts";
 export type { ToolContext, ToolDownload, ToolGroup, ToolInput, ToolInputKind, ToolModule, ToolResult, ToolStatus, ToolSummaryItem } from "./tool.ts";

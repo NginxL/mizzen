@@ -50,7 +50,7 @@ test("the packed entry points export version and the contracts, and nothing else
   assert.equal(entry.version, manifest.version);
 
   const contracts = await importEntry("@velella/mizzen/contracts");
-  assert.deepEqual(Object.keys(contracts).sort(), ["THEME_CONTRACT_MAJOR", "THEME_CONTRACT_MINOR", "TOOL_CONTRACT_VERSION"]);
+  assert.deepEqual(Object.keys(contracts).sort(), ["GATEWAY_SESSION_VERSION", "THEME_CONTRACT_MAJOR", "THEME_CONTRACT_MINOR", "TOOL_CONTRACT_VERSION"]);
   assertVersionExports(contracts);
 
   const root = readFileSync(join(DIST, "index.js"), "utf8");

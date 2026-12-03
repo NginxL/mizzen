@@ -121,6 +121,84 @@ export interface ClientHello {
   readonly _meta?: Readonly<Record<string, unknown>>;
 }
 
+/** The gateway session contract version this build writes and reads. */
+export type GatewaySessionVersion = 1;
+
+/** The authenticated agent a session is opened for; the identity is bound when the session opens. */
+export interface GatewayAgent {
+  /** Stable agent id, distinct from any display name. */
+  readonly id: string;
+  /** The agent's display name, for a report. */
+  readonly name: string;
+}
+
+/** The client that opened a session. */
+export interface GatewayClient {
+  /** Stable client id, such as `claude-code`. */
+  readonly id: string;
+  /** The client's display name. */
+  readonly name: string;
+}
+
+/** The one project a session may read. */
+export interface GatewayProject {
+  /** Stable project id, unique when more than one project is served. */
+  readonly id: string;
+  /** The site root this project was opened from. */
+  readonly root: string;
+}
+
+/** The build snapshot a session is pinned to. */
+export interface GatewaySnapshot {
+  /** The build hash every read, search, edit proposal, and verification of the session uses. */
+  readonly hash: string;
+  /** The moment the snapshot stands for, as an ISO-8601 date or instant. */
+  readonly asOf: string;
+}
+
+/** The policy version and hash a session is locked to; a reconnect must present the same lock. */
+export interface GatewayPolicyLock {
+  /** The policy version, a positive integer. */
+  readonly version: number;
+  /** SHA-256 of the policy the version names. */
+  readonly hash: string;
+}
+
+/**
+ * One versioned gateway session: who acts, for which client and project, over which pinned snapshot and policy,
+ * with the capability names agreed before any tool ran. The same value is the public input a caller writes and the
+ * output the server stores; parsing it never guesses a missing or newer field into a different meaning.
+ */
+export interface GatewaySession {
+  /** The session contract version. Only 1 exists. */
+  readonly contractVersion: GatewaySessionVersion;
+  readonly agent: GatewayAgent;
+  readonly client: GatewayClient;
+  readonly project: GatewayProject;
+  readonly snapshot: GatewaySnapshot;
+  /** Capability names agreed by both sides, unique and in the order they were negotiated. */
+  readonly capabilities: readonly string[];
+  readonly policyLock: GatewayPolicyLock;
+}
+
+/** One located problem with a gateway session. */
+export interface GatewaySessionProblem {
+  /** JSON Pointer to the offending value, such as `/snapshot/asOf`; `""` is the document. */
+  readonly path: string;
+  /** Stable identifier, such as `gateway.version-newer`; never reused for another meaning. */
+  readonly code: string;
+  /** What is wrong and what to write instead, in one sentence. */
+  readonly message: string;
+}
+
+/** The result of parsing a gateway session. */
+export interface GatewaySessionValidation {
+  /** The session; present exactly when `problems` is empty. */
+  readonly session?: GatewaySession;
+  /** Every problem, in document order. */
+  readonly problems: readonly GatewaySessionProblem[];
+}
+
 /** A skill package's manifest, as installed by a client. */
 export interface SkillPackageManifest {
   /** The manifest schema; only `velella.skill.v1` is read. */

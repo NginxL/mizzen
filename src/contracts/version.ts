@@ -6,3 +6,6 @@ export const THEME_CONTRACT_MINOR = 1;
 
 /** The tool contract version: bumped when `ToolModule`, `ToolInput`, `ToolContext`, or `ToolResult` changes incompatibly. */
 export const TOOL_CONTRACT_VERSION = 1;
+
+/** The gateway session contract version this build writes and reads. */
+export const GATEWAY_SESSION_VERSION = 1;

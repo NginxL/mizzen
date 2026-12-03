@@ -1,0 +1,24 @@
+{
+  "contractVersion": 1,
+  "agent": {
+    "id": "agent-docs-reviewer",
+    "name": "Docs reviewer"
+  },
+  "client": {
+    "id": "claude-code",
+    "name": "Claude Code"
+  },
+  "project": {
+    "id": "beacon-docs",
+    "root": "fixtures/docs-site"
+  },
+  "snapshot": {
+    "hash": "snap:2f5a8c1de4b7a9306c1f8d2e5b4a7c90",
+    "asOf": "2026-01-15T09:30:00.000Z"
+  },
+  "capabilities": ["edit-proposals", "read", "search", "verify"],
+  "policyLock": {
+    "version": 3,
+    "hash": "9f2b7c4d1e8a6350b7c2d9e4f1a8b5c60d3e7f2a9b4c1d8e5f0a3b6c9d2e7f41"
+  }
+}
