@@ -311,6 +311,36 @@ export interface WorkflowPackParseResult {
   readonly problems: readonly TaskProblem[];
 }
 
+/** One reviewed origin a lock pins. */
+export interface WorkflowPackLockEntry {
+  /** The origin reference, matching a manifest source. */
+  readonly ref: string;
+  /** SHA-256 of the content at that origin. */
+  readonly digest: string;
+}
+
+/** A reviewed lock: the pack identity, its manifest digest, and its pinned origins. */
+export interface WorkflowPackLock {
+  /** The lock version, always `1`. */
+  readonly version: 1;
+  /** The pack identity and the manifest digest the review approved. */
+  readonly pack: {
+    readonly id: string;
+    readonly version: string;
+    readonly digest: string;
+  };
+  /** Every pinned origin, in a stable order. */
+  readonly origins: readonly WorkflowPackLockEntry[];
+}
+
+/** The result of parsing a workflow pack lock. */
+export interface WorkflowPackLockParseResult {
+  /** The validated lock; present exactly when `problems` is empty. */
+  readonly lock?: WorkflowPackLock;
+  /** Every problem found; empty when the lock is valid. */
+  readonly problems: readonly TaskProblem[];
+}
+
 /** Whether a related task is a duplicate or a dependency of the query. */
 export type TaskRelatedKind = "duplicate" | "dependent";
 
