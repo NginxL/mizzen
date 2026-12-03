@@ -306,3 +306,52 @@ test("a corrupt durable state is reported with its last healthy checkpoint", asy
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("a durable recovery produces the same receipt as an uninterrupted run", async () => {
+  const referenceRoot = mkdtempSync(join(tmpdir(), "mizzen-lifecycle-reference-"));
+  const crashedRoot = mkdtempSync(join(tmpdir(), "mizzen-lifecycle-crashed-"));
+  try {
+    const reference = await runDurableTask({
+      root: referenceRoot,
+      state: startDurableTask(registered(), "policy-v1").state!,
+      plan: [
+        { id: "compile", run: () => "a".repeat(64) },
+        { id: "verify", run: () => "b".repeat(64) },
+      ],
+      owner: "agent",
+      leaseTtlMs: 60_000,
+      nowMs: () => 1,
+    });
+    const crashed = await runDurableTask({
+      root: crashedRoot,
+      state: startDurableTask(registered(), "policy-v1").state!,
+      plan: [
+        { id: "compile", run: () => "a".repeat(64) },
+        { id: "verify", run: () => { throw new Error("crash"); } },
+      ],
+      owner: "agent",
+      leaseTtlMs: 60_000,
+      nowMs: () => 2,
+    });
+    assert.equal(crashed.problems[0]?.code, "durable.step-failed");
+    const loaded = await readDurableTask(crashedRoot, crashed.state!.taskId);
+    assert.ok(loaded.state);
+    const resumed = await runDurableTask({
+      root: crashedRoot,
+      state: loaded.state,
+      plan: [
+        { id: "compile", run: () => "wrong".repeat(12) },
+        { id: "verify", run: () => "b".repeat(64) },
+      ],
+      owner: "agent",
+      leaseTtlMs: 60_000,
+      nowMs: () => 3,
+    });
+    assert.deepEqual(resumed.problems, []);
+    assert.equal(resumed.state?.receipt?.digest, reference.state?.receipt?.digest);
+    assert.deepEqual(resumed.state?.receipt?.steps, reference.state?.receipt?.steps);
+  } finally {
+    rmSync(referenceRoot, { recursive: true, force: true });
+    rmSync(crashedRoot, { recursive: true, force: true });
+  }
+});
