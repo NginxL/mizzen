@@ -83,7 +83,7 @@ const LOCKED_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const RUNTIME = /^([a-z][a-z0-9-]*)@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
 const PACKAGE = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 /** A path segment or file name that names a credential rather than example source. */
-const SECRET_NAME = /(?:^|[._/-])(?:secret|secrets|credential|credentials|password|passwords|token|tokens|private[-_]?key|id_rsa|id_ed25519)(?:[._/-]|$)/i;
+const SECRET_NAME = /(?:^|[._/-])(?:secret|secrets|credential|credentials|password|passwords|token|tokens|private|private[-_]?key|id_rsa|id_ed25519)(?:[._/-]|$)/i;
 const SECRET_EXTENSION = /\.(?:pem|key|p12|pfx)$/i;
 const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/;
 
@@ -402,6 +402,44 @@ export async function parseExampleDeclaration(options: ParseExampleOptions): Pro
   return { declaration, files: read.files, diagnostics };
 }
 
+/** The entries every provider payload carries: the files and pinned versions, in stable order. */
+function payloadBase(declaration: ExampleDeclaration, files: readonly ExampleFile[]): Pick<ExampleEmbed, "version" | "files" | "dependencies" | "runtime"> {
+  const fileMap: Record<string, string> = {};
+  for (const file of files) fileMap[file.path] = file.code;
+  return {
+    version: 1,
+    files: fileMap,
+    dependencies: sortedRecord(declaration.dependencies),
+    runtime: declaration.runtime,
+  };
+}
+
+/** The StackBlitz payload: a form post to `/run`, with one flattened field per file and dependency. */
+export function stackblitzEmbed(declaration: ExampleDeclaration, files: readonly ExampleFile[]): ExampleEmbed {
+  const base = payloadBase(declaration, files);
+  const fields: Record<string, string> = {};
+  for (const [path, code] of Object.entries(base.files)) fields[`project[files][${path}]`] = code;
+  for (const [name, version] of Object.entries(base.dependencies)) fields[`project[dependencies][${name}]`] = version;
+  fields["project[template]"] = "node";
+  fields["project[title]"] = declaration.name;
+  fields["project[description]"] = declaration.fallback;
+  const active = declaration.embeds.includes("stackblitz");
+  return {
+    ...base,
+    provider: "stackblitz",
+    active,
+    action: "https://stackblitz.com/run",
+    method: "POST",
+    fields,
+    ...(active ? { url: "https://stackblitz.com/run" } : {}),
+  };
+}
+
+/** Every provider payload for a declaration, in provider order. Inactive payloads are generated but never loaded. */
+export function embedsOf(declaration: ExampleDeclaration, files: readonly ExampleFile[]): readonly ExampleEmbed[] {
+  return [stackblitzEmbed(declaration, files)];
+}
+
 /** The state a build can vouch for: no active provider and no run yet is `unsupported`. */
 export function builtState(activeProviders: number, receiptStatus?: "failed"): ExampleState {
   if (receiptStatus === "failed") return "failed";
@@ -422,8 +460,8 @@ export async function buildInteractiveExample(
   options: BuildExampleOptions,
 ): Promise<{ readonly example?: InteractiveExample; readonly declaration?: ExampleDeclaration; readonly diagnostics: readonly Diagnostic[] }> {
   const parsed = await parseExampleDeclaration(options);
-  if (parsed.declaration === undefined || parsed.files === undefined) {
-    return { diagnostics: parsed.diagnostics };
+  if (parsed.declaration === undefined || parsed.files === undefined || parsed.diagnostics.some(({ severity }) => severity === "error")) {
+    return { ...(parsed.declaration === undefined ? {} : { declaration: parsed.declaration }), diagnostics: parsed.diagnostics };
   }
   const { declaration } = parsed;
   const files = assetsOf(options.base, declaration, parsed.files);
@@ -433,13 +471,13 @@ export async function buildInteractiveExample(
     name: declaration.name,
     language: declaration.language,
     entry: declaration.entry,
-    state: builtState(0),
+    state: builtState(declaration.embeds.length),
     states: EXAMPLE_STATES,
     runtime: declaration.runtime,
     dependencies: declaration.dependencies,
     files,
     assets,
-    embeds: [] as readonly ExampleEmbed[],
+    embeds: embedsOf(declaration, parsed.files),
     fallback: {
       explanation: declaration.fallback,
       files: files.map((file) => ({ path: file.path, language: file.language, code: file.code })),
