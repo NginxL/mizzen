@@ -39,6 +39,7 @@ import { runAuthor } from "./author.ts";
 import { runImport } from "./import.ts";
 import { runInputs } from "./inputs.ts";
 import { runTool } from "./tool.ts";
+import { runWorkflow } from "./workflow.ts";
 import { staleDiagnostics } from "../stale/diagnostics.ts";
 import { buildModel } from "../model/build.ts";
 import { urlsReport } from "./urls.ts";
@@ -77,7 +78,7 @@ import type { ReadinessDimension } from "../contracts/readiness.ts";
 export const NAME = "mizzen";
 
 /** Every command the parser registers, in the order the help lists them. */
-export const COMMANDS = ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "decisions", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "federation", "graph", "import", "init", "knowledge", "mcp", "network", "pack", "propagate", "published-site", "readiness", "references", "reproduce", "stale", "surface", "trace", "urls", "verify", "versions", "watch", "inputs", "tool"] as const;
+export const COMMANDS = ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "decisions", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "federation", "graph", "import", "init", "knowledge", "mcp", "network", "pack", "propagate", "published-site", "readiness", "references", "reproduce", "stale", "surface", "trace", "urls", "verify", "versions", "watch", "workflow", "inputs", "tool"] as const;
 
 const FORMATS = ["text", "json", "sarif"] as const;
 type Format = (typeof FORMATS)[number];
@@ -205,6 +206,7 @@ Commands:
                             Copy the current pages and navigation into a new version folder
   surface [dir]             Report public-surface documentation coverage and gaps (--json, --baseline, --min)
   watch [dir]               Rebuild the site whenever a source or theme file changes
+  workflow <subcommand>     List, verify, or run a versioned workflow pack (--dir, --lock, --json)
   inputs export [dir]       Write selected collection sources to one transferable package (--collections, --out)
   inputs inspect <file>     Print a package's format, inputs, sizes, and hashes (--json); changes nothing
   inputs verify <file>      Check every content hash and that no undeclared bytes follow; changes nothing
@@ -492,6 +494,11 @@ type ToolOpts = {
   readonly args: readonly string[];
 };
 
+type WorkflowOpts = {
+  readonly command: "workflow";
+  readonly args: readonly string[];
+};
+
 type InitOpts = {
   readonly command: "init";
   readonly root: string;
@@ -724,6 +731,7 @@ type Parsed =
         | ImportOpts
         | InputsOpts
         | ToolOpts
+        | WorkflowOpts
         | McpOpts
         | EvidenceOpts
         | NetworkOpts
@@ -1765,6 +1773,10 @@ export function parseArgs(args: readonly string[]): Parsed {
     if (rest[0] === "-h" || rest[0] === "--help") return { help: true };
     return { options: { command: "tool", args: rest } };
   }
+  if (command === "workflow") {
+    if (rest[0] === "-h" || rest[0] === "--help") return { help: true };
+    return { options: { command: "workflow", args: rest } };
+  }
   if (command === "data") return parseData(rest);
   if (command === "urls") return parseUrls(rest);
   if (command === "init") return parseInit(rest);
@@ -2308,6 +2320,15 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
   if (options.command === "tool") {
     try {
       return await runTool(options.args, { log, error });
+    } catch (err) {
+      error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
+      return 2;
+    }
+  }
+
+  if (options.command === "workflow") {
+    try {
+      return await runWorkflow(options.args, { write, error });
     } catch (err) {
       error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
       return 2;

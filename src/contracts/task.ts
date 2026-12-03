@@ -209,6 +209,158 @@ export interface TaskCriterionEvidence {
   };
 }
 
+/** The value kinds a workflow parameter may hold. `path` is a relative forward-slash path. */
+export type WorkflowPackInputType = "string" | "number" | "boolean" | "string[]" | "path";
+
+/** One declared parameter of a workflow pack. */
+export interface WorkflowPackInput {
+  /** The parameter name a step refers to. */
+  readonly name: string;
+  /** The value kind. */
+  readonly type: WorkflowPackInputType;
+  /** What the value is for, in one sentence. */
+  readonly description?: string;
+  /** True when a run must supply the value. */
+  readonly required?: boolean;
+  /** The value used when an optional parameter is omitted. */
+  readonly default?: WorkflowParameterValue;
+  /** The allowed string values. */
+  readonly enum?: readonly string[];
+  /** True when the value is sensitive and is redacted from prompts, reports, and diagnostics. */
+  readonly secret?: boolean;
+}
+
+/** One parameter value a run supplies or a pack declares as a default. */
+export type WorkflowParameterValue = string | number | boolean | readonly string[];
+
+/** One checkpointed step: the tool it runs, its inputs, outputs, budget, and checkpoint. */
+export interface WorkflowPackStep {
+  /** The stable step id recorded in the checkpoint. */
+  readonly id: string;
+  /** The tool the step runs, such as `api.propose`. */
+  readonly uses: string;
+  /** The declared parameters the step reads. */
+  readonly inputs: readonly string[];
+  /** The declared outputs the step produces. */
+  readonly outputs: readonly string[];
+  /** The step's own limits. */
+  readonly budget: TaskBudget;
+  /** Every step is checkpointed; the only accepted value is `true`. */
+  readonly checkpoint: true;
+}
+
+/** One declared output, with the evidence it needs and the checks that prove it. */
+export interface WorkflowPackOutput {
+  /** The output id a step produces. */
+  readonly id: string;
+  /** What the output is for, in one sentence. */
+  readonly description?: string;
+  /** The evidence kinds the output must be backed by. */
+  readonly evidence: readonly string[];
+  /** The executable checks that prove the output. */
+  readonly checks: readonly string[];
+}
+
+/** The approval policy a pack's steps run under. */
+export interface WorkflowPackPolicy {
+  /** `none` runs every step; `human` requires an approved review before a `publish.` step. */
+  readonly approval: "none" | "human";
+}
+
+/** One pinned origin of the pack's contents. */
+export interface WorkflowPackSource {
+  /** The origin reference, such as a repository path, URL, or release tag. */
+  readonly ref: string;
+  /** SHA-256 of the pinned content. */
+  readonly digest: string;
+}
+
+/** A versioned workflow pack manifest. */
+export interface WorkflowPackManifest {
+  /** The manifest version, always `1`. */
+  readonly version: 1;
+  /** The pack identity, such as `api-change` or `acme/audit`. */
+  readonly id: string;
+  /** The pack in one line, shown by discovery. */
+  readonly title: string;
+  /** The pack version, such as `1.0.0`. */
+  readonly packVersion: string;
+  /** What the pack does, when one line is not enough. */
+  readonly description?: string;
+  /** The declared parameters, in caller order. */
+  readonly inputs: readonly WorkflowPackInput[];
+  /** The capabilities the pack needs. */
+  readonly capabilities: readonly string[];
+  /** The approval policy the steps run under. */
+  readonly policy: WorkflowPackPolicy;
+  /** The ordered steps. */
+  readonly steps: readonly WorkflowPackStep[];
+  /** The declared outputs, each with its evidence and checks. */
+  readonly outputs: readonly WorkflowPackOutput[];
+  /** Executable criteria: each names a declared check or requires human review. */
+  readonly acceptance: readonly TaskAcceptanceCriterion[];
+  /** The pinned origins of the pack's contents. */
+  readonly sources?: readonly WorkflowPackSource[];
+}
+
+/** The result of parsing a workflow pack manifest. */
+export interface WorkflowPackParseResult {
+  /** The validated manifest; present exactly when `problems` is empty. */
+  readonly manifest?: WorkflowPackManifest;
+  /** Every problem found, in document order; empty when the manifest is valid. */
+  readonly problems: readonly TaskProblem[];
+}
+
+/** One reviewed origin a lock pins. */
+export interface WorkflowPackLockEntry {
+  /** The origin reference, matching a manifest source. */
+  readonly ref: string;
+  /** SHA-256 of the content at that origin. */
+  readonly digest: string;
+}
+
+/** A reviewed lock: the pack identity, its manifest digest, and its pinned origins. */
+export interface WorkflowPackLock {
+  /** The lock version, always `1`. */
+  readonly version: 1;
+  /** The pack identity and the manifest digest the review approved. */
+  readonly pack: {
+    readonly id: string;
+    readonly version: string;
+    readonly digest: string;
+  };
+  /** Every pinned origin, in a stable order. */
+  readonly origins: readonly WorkflowPackLockEntry[];
+}
+
+/** One release claim a caller supplies, linked to the acceptance case that proves it. */
+export interface WorkflowClaim {
+  /** The claim id, unique in the run. */
+  readonly id: string;
+  /** The claim in one sentence. */
+  readonly statement: string;
+  /** The check named by the pack's acceptance that proves the claim. */
+  readonly check: string;
+}
+
+/** One claim's outcome: whether it links to an executable acceptance case. */
+export interface WorkflowClaimResult {
+  /** The claim id. */
+  readonly id: string;
+  /** The check the claim names. */
+  readonly check: string;
+  /** True when the check is a declared acceptance check. */
+  readonly linked: boolean;
+}
+
+/** The result of parsing a workflow pack lock. */
+export interface WorkflowPackLockParseResult {
+  /** The validated lock; present exactly when `problems` is empty. */
+  readonly lock?: WorkflowPackLock;
+  /** Every problem found; empty when the lock is valid. */
+  readonly problems: readonly TaskProblem[];
+}
+
 /** Whether a related task is a duplicate or a dependency of the query. */
 export type TaskRelatedKind = "duplicate" | "dependent";
 

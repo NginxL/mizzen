@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "pack": {
+    "id": "acme/onboarding",
+    "version": "0.1.0",
+    "digest": "4769388aff97c31ebce84dfe5b5f9d3c75a34221cb81669c35315b5e09aed8df"
+  },
+  "origins": [
+    {
+      "ref": "docs/onboarding.md",
+      "digest": "d5b0ba31aa8a29335e73ddce0dd8f4b37bb4e01babffe7ddea37106ecb8eaddc"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "source": "docusaurus",
+  "target": "docs/guides",
+  "pages": 4,
+  "migrated": ["install", "quickstart", "configuration", "troubleshooting"],
+  "unresolved": [],
+  "brokenLinks": []
+}

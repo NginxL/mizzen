@@ -1,0 +1,18 @@
+{
+  "package": "@acme/widgets",
+  "version": "2.0.0",
+  "changed": [
+    {
+      "name": "parseWidget",
+      "before": "parseWidget(input: string): Widget",
+      "after": "parseWidget(input: string, options?: WidgetOptions): Widget",
+      "breaking": false
+    },
+    {
+      "name": "renderWidget",
+      "before": "renderWidget(widget: Widget): string",
+      "after": "renderWidget(widget: Widget, target: 'html' | 'text'): string",
+      "breaking": true
+    }
+  ]
+}

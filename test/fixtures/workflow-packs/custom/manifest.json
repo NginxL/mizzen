@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "id": "acme/onboarding",
+  "title": "Draft an onboarding page",
+  "packVersion": "0.1.0",
+  "description": "An original two-step pack: outline an onboarding topic, then propose the draft.",
+  "inputs": [
+    {
+      "name": "topic",
+      "type": "string",
+      "required": true,
+      "description": "The onboarding topic, such as first-deploy."
+    },
+    {
+      "name": "outline",
+      "type": "path",
+      "required": true,
+      "description": "The source outline, relative to the site root."
+    }
+  ],
+  "capabilities": ["read:content", "write:proposal"],
+  "policy": { "approval": "none" },
+  "steps": [
+    {
+      "id": "outline",
+      "uses": "acme.outline",
+      "inputs": ["outline"],
+      "outputs": ["topic-outline"],
+      "budget": { "contextTokens": 1000, "toolCalls": 2, "timeMs": 60000 },
+      "checkpoint": true
+    },
+    {
+      "id": "draft",
+      "uses": "acme.draft",
+      "inputs": ["topic"],
+      "outputs": ["draft-proposal"],
+      "budget": { "contextTokens": 2000, "toolCalls": 3, "timeMs": 60000 },
+      "checkpoint": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "topic-outline",
+      "description": "The topic outline, in source order.",
+      "evidence": ["source-span"],
+      "checks": ["outline"]
+    },
+    {
+      "id": "draft-proposal",
+      "description": "The proposed onboarding draft.",
+      "evidence": ["source-span", "diff"],
+      "checks": ["docs-check"]
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "outline",
+      "statement": "The outline covers the onboarding topic.",
+      "check": "outline"
+    },
+    {
+      "id": "docs",
+      "statement": "The draft passes the documentation check.",
+      "check": "docs-check"
+    }
+  ],
+  "sources": [
+    {
+      "ref": "docs/onboarding.md",
+      "digest": "d5b0ba31aa8a29335e73ddce0dd8f4b37bb4e01babffe7ddea37106ecb8eaddc"
+    }
+  ]
+}

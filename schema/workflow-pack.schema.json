@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/velella-sh/mizzen/schema/workflow-pack.schema.json",
+  "title": "Mizzen workflow pack manifest",
+  "description": "A versioned workflow pack: identity, parameters, required capabilities, approval policy, checkpointed steps, outputs with required evidence and checks, and acceptance criteria. `parseWorkflowPackManifest` in `src/packs/workflow.ts` validates against this schema and the cross-field rules. Parsing is local and offline: no network, no model, no clock.",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "title",
+    "packVersion",
+    "inputs",
+    "capabilities",
+    "policy",
+    "steps",
+    "outputs",
+    "acceptance"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "The manifest version. Only 1 exists."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?$",
+      "description": "The pack identity, such as `api-change` or `acme/audit`. A consumer namespace keeps custom packs from colliding with shipped ones."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S",
+      "description": "The pack in one line, shown by discovery."
+    },
+    "packVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "The pack version, such as `1.0.0`. A change to the manifest needs a new version and a reviewed lock."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "What the pack does, when one line is not enough."
+    },
+    "inputs": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/input"
+      },
+      "description": "The parameters the pack accepts. A step may only name a declared input."
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "description": "The capabilities the pack needs, such as `read:api-surface` or `write:proposal`."
+    },
+    "policy": {
+      "$ref": "#/$defs/policy",
+      "description": "The approval policy the steps run under."
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/step"
+      },
+      "description": "The ordered steps. Each names its tool, inputs, outputs, budget, and checkpoint."
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/output"
+      },
+      "description": "The declared outputs, each with the evidence it needs and the checks that prove it."
+    },
+    "acceptance": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/criterion"
+      },
+      "description": "Executable criteria: each names a declared check or explicitly requires human review."
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/source"
+      },
+      "description": "The pinned origins of the pack's contents. A reviewed lock pins the same refs and digests."
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A 64-character lowercase SHA-256 digest."
+    },
+    "input": {
+      "type": "object",
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9._-]{0,63}$",
+          "description": "The parameter name a step refers to."
+        },
+        "type": {
+          "enum": ["string", "number", "boolean", "string[]", "path"],
+          "description": "The value kind. `path` is a relative file path with forward slashes."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "True when a run must supply the value."
+        },
+        "default": {
+          "description": "The value used when the run omits an optional parameter. Its type must match `type`."
+        },
+        "enum": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The allowed string values."
+        },
+        "secret": {
+          "type": "boolean",
+          "description": "True when the value is sensitive: it is redacted from prompts and reports and never named in a diagnostic."
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["contextTokens", "toolCalls", "timeMs"],
+      "additionalProperties": false,
+      "properties": {
+        "contextTokens": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Most estimated context tokens the step may use."
+        },
+        "toolCalls": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Most tool calls the step may make."
+        },
+        "timeMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Most milliseconds the step may run."
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["id", "uses", "inputs", "outputs", "budget", "checkpoint"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "description": "The stable step id recorded in the checkpoint."
+        },
+        "uses": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "The tool the step runs, such as `api.propose`. A `publish.` prefix needs approval under the `human` policy."
+        },
+        "inputs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9._-]{0,63}$"
+          },
+          "description": "The declared parameters the step reads."
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "description": "The declared outputs the step produces."
+        },
+        "budget": {
+          "$ref": "#/$defs/budget",
+          "description": "The step's own limits."
+        },
+        "checkpoint": {
+          "const": true,
+          "description": "Every step is checkpointed; the only accepted value is true."
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["id", "evidence", "checks"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "description": "The output id a step produces."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "description": "The evidence kinds the output must be backed by, such as `signature-diff`."
+        },
+        "checks": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
+          "description": "The executable checks that prove the output."
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "required": ["approval"],
+      "additionalProperties": false,
+      "properties": {
+        "approval": {
+          "enum": ["none", "human"],
+          "description": "`none` runs every step; `human` requires an approved review before a `publish.` step runs."
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["ref", "digest"],
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S",
+          "description": "The origin reference, such as a repository path, URL, or release tag."
+        },
+        "digest": {
+          "$ref": "#/$defs/digest",
+          "description": "SHA-256 of the pinned content."
+        }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "required": ["id", "statement"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "description": "Stable criterion id, unique in the pack."
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S",
+          "description": "What must be true."
+        },
+        "check": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "A check declared by one of the pack's outputs."
+        },
+        "review": {
+          "const": true,
+          "description": "Explicitly requires human review."
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["check"],
+          "properties": {
+            "check": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "review": false
+          }
+        },
+        {
+          "required": ["review"],
+          "properties": {
+            "check": false,
+            "review": {
+              "const": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

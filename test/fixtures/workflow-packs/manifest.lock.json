@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "pack": {
+    "id": "install-guide",
+    "version": "1.0.0",
+    "digest": "ff62e42cecc50bcbee93f5800900085856e9b60e8b6cf8da87b4905daf420187"
+  },
+  "origins": [
+    {
+      "ref": "docs/install.md",
+      "digest": "9d573162bff31ae06fbd97d77ca05637a4033587e31cf383d4725765c7f87b67"
+    }
+  ]
+}

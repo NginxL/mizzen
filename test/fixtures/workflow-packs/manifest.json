@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "id": "install-guide",
+  "title": "Refresh an install guide",
+  "packVersion": "1.0.0",
+  "description": "Read an install guide, then propose the documented change.",
+  "inputs": [
+    {
+      "name": "guide",
+      "type": "path",
+      "required": true,
+      "description": "The guide to refresh, relative to the site root."
+    },
+    {
+      "name": "channel",
+      "type": "string",
+      "enum": ["stable", "next"],
+      "default": "stable",
+      "description": "The release channel the guide documents."
+    },
+    {
+      "name": "token",
+      "type": "string",
+      "secret": true,
+      "description": "A credential the proposal tool needs; never echoed."
+    }
+  ],
+  "capabilities": ["read:content", "write:proposal"],
+  "policy": { "approval": "none" },
+  "steps": [
+    {
+      "id": "read",
+      "uses": "docs.read",
+      "inputs": ["guide"],
+      "outputs": ["guide-outline"],
+      "budget": { "contextTokens": 2000, "toolCalls": 2, "timeMs": 60000 },
+      "checkpoint": true
+    },
+    {
+      "id": "propose",
+      "uses": "docs.propose",
+      "inputs": ["guide", "channel"],
+      "outputs": ["guide-proposal"],
+      "budget": { "contextTokens": 3000, "toolCalls": 3, "timeMs": 120000 },
+      "checkpoint": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "guide-outline",
+      "description": "Every install step, in source order.",
+      "evidence": ["source-span"],
+      "checks": ["outline"]
+    },
+    {
+      "id": "guide-proposal",
+      "description": "The proposed guide change.",
+      "evidence": ["source-span", "diff"],
+      "checks": ["docs-build"]
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "outline",
+      "statement": "The outline covers every install step.",
+      "check": "outline"
+    },
+    {
+      "id": "build",
+      "statement": "The proposal builds as documentation.",
+      "check": "docs-build"
+    }
+  ],
+  "sources": [
+    {
+      "ref": "docs/install.md",
+      "digest": "9d573162bff31ae06fbd97d77ca05637a4033587e31cf383d4725765c7f87b67"
+    }
+  ]
+}
