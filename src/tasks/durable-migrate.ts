@@ -6,6 +6,7 @@
  * fields. The migration fills those from the content, so the result is a normal sealed state.
  * A failed conversion returns no state and leaves the original file byte-identical.
  */
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import type { DurableReceipt, DurableStateParseResult, DurableTaskState } from "../contracts/durable.ts";
 import { canonicalJson, sha256 } from "../data/lock.ts";
@@ -30,12 +31,21 @@ export interface DurableMigrateResult extends DurableStateParseResult {
 export interface DurableMigrateFileOptions {
   /** Where to write the migrated state. Default: the source path, replaced atomically. */
   readonly target?: string;
+  /** Where to keep the pre-migration bytes. Default: `<source>.bak`. `false` writes no backup. */
+  readonly backup?: string | false;
 }
 
 /** The result of migrating a file. */
 export interface DurableMigrateFileResult extends DurableMigrateResult {
   /** The file that now holds the migrated state, when the write succeeded. */
   readonly written?: string;
+  /** The backup that holds the pre-migration bytes, when one was needed or already existed. */
+  readonly backup?: string;
+}
+
+/** The default backup path beside a durable state file. */
+export function durableBackupPath(source: string): string {
+  return `${source}.bak`;
 }
 
 /** Migrates a decoded durable state. Supported versions: 0, migrated; 1, read as-is. */
@@ -171,8 +181,14 @@ export async function migrateDurableFile(
   if (migrated.state === undefined) return migrated;
 
   const target = options.target ?? source;
+  const backup = options.backup === false ? undefined : options.backup ?? durableBackupPath(source);
+  // The backup is the original bytes and is written before the target. A second attempt finds it and keeps it, so a
+  // retry never replaces the only recoverable copy with an already-migrated one.
+  if (backup !== undefined && migrated.migrated) {
+    if (!existsSync(backup)) await writeDurableFile(backup, text);
+  }
   await writeDurableFile(target, `${JSON.stringify(migrated.state, null, 2)}\n`);
-  return { ...migrated, written: target };
+  return { ...migrated, written: target, ...(backup === undefined ? {} : { backup }) };
 }
 
 /** True for a plain JSON object. */
