@@ -152,3 +152,28 @@ export function netlifyPlan(manifest: DeployManifest, target: DeployTarget = {})
 export function netlify(transport: DeployHostTransport): DeployHostAdapter {
   return createHostAdapter({ name: "netlify", credentialEnv: "NETLIFY_AUTH_TOKEN", plan: netlifyPlan }, transport);
 }
+
+/**
+ * Vercel deployments are selected by explicit project, target, and alias settings. A target defaults to `preview`, so a
+ * consumer that asks for production must say so; the alias is sent only when it is set.
+ */
+export function vercelPlan(manifest: DeployManifest, target: DeployTarget = {}): DeployHostPlan {
+  return {
+    host: "vercel",
+    basePath: manifest.basePath,
+    files: planFiles(manifest),
+    redirects: manifest.redirects,
+    headers: manifest.headers,
+    settings: planSettings({
+      alias: target.alias,
+      branch: target.branch,
+      project: target.project,
+      target: target.target ?? "preview",
+    }),
+  };
+}
+
+/** The Vercel adapter: `VERCEL_TOKEN`, with project, target, and alias carried in its settings. */
+export function vercel(transport: DeployHostTransport): DeployHostAdapter {
+  return createHostAdapter({ name: "vercel", credentialEnv: "VERCEL_TOKEN", plan: vercelPlan }, transport);
+}
