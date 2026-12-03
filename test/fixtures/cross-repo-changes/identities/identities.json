@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "repositories": [
+    {
+      "identity": { "id": "app-one", "commit": "1111111111111111111111111111111111111111", "build": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+      "name": "api",
+      "path": "packages/api",
+      "snapshot": "snapshot-one",
+      "classification": "public"
+    },
+    {
+      "identity": { "id": "app-two", "commit": "2222222222222222222222222222222222222222", "build": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+      "name": "api",
+      "path": "packages/api",
+      "snapshot": "snapshot-two",
+      "classification": "public"
+    }
+  ],
+  "changes": [
+    { "repository": "app-one", "title": "Change the first API", "file": "src/index.ts", "before": "one\n", "after": "one changed\n" },
+    { "repository": "app-two", "title": "Change the second API", "file": "src/index.ts", "before": "two\n", "after": "two changed\n" }
+  ]
+}
