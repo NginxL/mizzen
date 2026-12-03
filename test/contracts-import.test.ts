@@ -52,6 +52,7 @@ test("the packed entry points export version and the contracts, and nothing else
   const contracts = await importEntry("@velella/mizzen/contracts");
   assert.deepEqual(Object.keys(contracts).sort(), [
     "GATEWAY_SESSION_VERSION",
+    "PLAYGROUND_CONTRACT_VERSION",
     "SANDBOX_PROFILE_VERSION",
     "THEME_CONTRACT_MAJOR",
     "THEME_CONTRACT_MINOR",

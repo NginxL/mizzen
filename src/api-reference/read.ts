@@ -26,10 +26,47 @@ export interface ApiOperation {
   readonly description?: string;
   readonly tags: readonly string[];
   readonly deprecated: boolean;
+  /** The first server URL, kept for a page that only needs one address. */
   readonly server?: string;
+  /** Every server the operation may run on, with the variables its URL declares. */
+  readonly servers: readonly ApiServer[];
+  /** The security the operation requires, with every scheme name resolved. Empty when it requires none. */
+  readonly security: readonly ApiSecurity[];
   readonly parameters: readonly ApiParameter[];
   readonly requestBody?: ApiRequestBody;
   readonly responses: readonly ApiResponse[];
+}
+
+/** One server an operation may run on. */
+export interface ApiServer {
+  readonly url: string;
+  readonly description?: string;
+  /** The `{name}` variables in `url`, with their defaults and allowed values. */
+  readonly variables: readonly ApiServerVariable[];
+}
+
+/** One server URL variable. */
+export interface ApiServerVariable {
+  readonly name: string;
+  readonly default?: string;
+  readonly values?: readonly string[];
+  readonly description?: string;
+}
+
+/** One security requirement the operation declares, as its `components.securitySchemes` entry describes it. */
+export interface ApiSecurity {
+  /** The scheme's key under `components.securitySchemes`. */
+  readonly name: string;
+  readonly kind: "bearer" | "basic" | "apiKey" | "oauth2" | "openIdConnect";
+  /** Where an API key travels; set only for `apiKey`. */
+  readonly in?: "header" | "query" | "cookie";
+  /** The header, query, or cookie name of an API key; set only for `apiKey`. */
+  readonly field?: string;
+  /** The scopes this requirement asks for. */
+  readonly scopes: readonly string[];
+  readonly authorizationUrl?: string;
+  readonly tokenUrl?: string;
+  readonly openIdConnectUrl?: string;
 }
 
 /** One parameter of an operation or its path item. */
@@ -78,6 +115,11 @@ export interface ApiSchema {
   readonly description?: string;
   readonly enum?: readonly Json[];
   readonly default?: Json;
+  readonly minimum?: number;
+  readonly maximum?: number;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+  readonly pattern?: string;
   readonly required: readonly string[];
   readonly properties: readonly ApiProperty[];
   readonly items?: ApiSchema;
@@ -181,6 +223,96 @@ function compareStatus(a: string, b: string): number {
   if (left === 0) return Number(a) - Number(b);
   if (left === 1) return Number(a[0]) - Number(b[0]);
   return byCodePoint(a, b);
+}
+
+/** Reads a `servers` list, keeping its order: the first entry is the default. */
+function serversOf(servers: unknown): ApiServer[] {
+  if (!Array.isArray(servers)) return [];
+  const out: ApiServer[] = [];
+  for (const server of servers) {
+    if (!isObject(server) || typeof server.url !== "string" || server.url === "") continue;
+    const variables: ApiServerVariable[] = [];
+    if (isObject(server.variables)) {
+      for (const [name, variable] of Object.entries(server.variables)) {
+        if (!isObject(variable)) continue;
+        const values = Array.isArray(variable.enum)
+          ? variable.enum.filter((value): value is string => typeof value === "string").sort(byCodePoint)
+          : undefined;
+        variables.push({
+          name,
+          ...(typeof variable.default === "string" ? { default: variable.default } : {}),
+          ...(values === undefined ? {} : { values }),
+          ...(typeof variable.description === "string" ? { description: variable.description } : {}),
+        });
+      }
+      variables.sort((a, b) => byCodePoint(a.name, b.name));
+    }
+    out.push({
+      url: server.url,
+      ...(typeof server.description === "string" ? { description: server.description } : {}),
+      variables,
+    });
+  }
+  return out;
+}
+
+/** The first server URL of `servers`, or of the first list that declares one. */
+function firstServerOf(lists: readonly unknown[]): { servers: ApiServer[]; server?: string } {
+  for (const list of lists) {
+    const servers = serversOf(list);
+    if (servers.length > 0) return { servers, server: servers[0]!.url };
+  }
+  return { servers: [] };
+}
+
+/** A security scheme name from `components.securitySchemes`, following a local `$ref` chain. */
+function securitySchemeOf(schemes: Record<string, unknown>, name: string): Record<string, unknown> | undefined {
+  let scheme = schemes[name];
+  const seen = new Set<string>();
+  while (isObject(scheme) && typeof scheme.$ref === "string") {
+    if (seen.has(scheme.$ref)) return undefined;
+    seen.add(scheme.$ref);
+    if (!scheme.$ref.startsWith("#/components/securitySchemes/")) return undefined;
+    const key = decodePointer(scheme.$ref.slice("#/components/securitySchemes/".length));
+    if (key === undefined) return undefined;
+    scheme = schemes[key];
+  }
+  return isObject(scheme) ? scheme : undefined;
+}
+
+/** One scheme as an operation requirement, or `undefined` when its type is not one this version describes. */
+function securityOf(name: string, scheme: Record<string, unknown>, scopes: readonly string[]): ApiSecurity | undefined {
+  const type = typeof scheme.type === "string" ? scheme.type : "";
+  if (type === "http") {
+    const kind = typeof scheme.scheme === "string" ? scheme.scheme.toLowerCase() : "";
+    if (kind !== "bearer" && kind !== "basic") return undefined;
+    return { name, kind, scopes: [...scopes].sort(byCodePoint) };
+  }
+  if (type === "apiKey") {
+    if (typeof scheme.name !== "string" || scheme.name === "") return undefined;
+    const location = scheme.in;
+    if (location !== "header" && location !== "query" && location !== "cookie") return undefined;
+    return { name, kind: "apiKey", in: location, field: scheme.name, scopes: [...scopes].sort(byCodePoint) };
+  }
+  if (type === "oauth2") {
+    const flows = isObject(scheme.flows) ? scheme.flows : {};
+    const flow = ["authorizationCode", "implicit", "password", "clientCredentials"]
+      .map((key) => flows[key])
+      .find(isObject);
+    if (flow === undefined) return undefined;
+    return {
+      name,
+      kind: "oauth2",
+      scopes: [...scopes].sort(byCodePoint),
+      ...(typeof flow.authorizationUrl === "string" ? { authorizationUrl: flow.authorizationUrl } : {}),
+      ...(typeof flow.tokenUrl === "string" ? { tokenUrl: flow.tokenUrl } : {}),
+    };
+  }
+  if (type === "openIdConnect") {
+    if (typeof scheme.openIdConnectUrl !== "string") return undefined;
+    return { name, kind: "openIdConnect", scopes: [...scopes].sort(byCodePoint), openIdConnectUrl: scheme.openIdConnectUrl };
+  }
+  return undefined;
 }
 
 /** True when `value` may stand where `kind` is expected. A response and a request body both carry content. */
@@ -449,6 +581,11 @@ export function readApiReference(text: string, file: string, path = "/reference/
     return {
       ...(type === undefined ? {} : { type }),
       ...(typeof schema.format === "string" ? { format: schema.format } : {}),
+      ...(typeof schema.minimum === "number" ? { minimum: schema.minimum } : {}),
+      ...(typeof schema.maximum === "number" ? { maximum: schema.maximum } : {}),
+      ...(typeof schema.minLength === "number" ? { minLength: schema.minLength } : {}),
+      ...(typeof schema.maxLength === "number" ? { maxLength: schema.maxLength } : {}),
+      ...(typeof schema.pattern === "string" ? { pattern: schema.pattern } : {}),
       ...(typeof schema.description === "string" ? { description: schema.description } : {}),
       ...(Array.isArray(schema.enum) ? { enum: schema.enum as readonly Json[] } : {}),
       ...("default" in schema ? { default: schema.default as Json } : {}),
@@ -534,6 +671,39 @@ export function readApiReference(text: string, file: string, path = "/reference/
       description: typeof response.description === "string" ? response.description : "",
       content: mediaTypesOf(response.content, [...located.path, "content"]),
     };
+  };
+
+  const securitySchemes =
+    isObject(root.components) && isObject(root.components.securitySchemes) ? root.components.securitySchemes : {};
+
+  /** The operation's effective requirements; an absent list inherits the document's, and `[]` means none. */
+  const securityFor = (operation: Record<string, unknown>): ApiSecurity[] => {
+    const requirements = Array.isArray(operation.security)
+      ? operation.security
+      : Array.isArray(root.security)
+        ? root.security
+        : [];
+    const out: ApiSecurity[] = [];
+    const used = new Set<string>();
+    for (const requirement of requirements) {
+      if (!isObject(requirement)) continue;
+      for (const [name, scopes] of Object.entries(requirement)) {
+        if (used.has(name)) continue;
+        const scheme = securitySchemeOf(securitySchemes, name);
+        const normalized = scheme === undefined ? undefined : securityOf(name, scheme, Array.isArray(scopes) ? scopes.filter((scope): scope is string => typeof scope === "string") : []);
+        if (normalized === undefined) {
+          diagnostics.push({
+            id: "api-reference.security-scheme",
+            severity: "warning",
+            message: `Security scheme "${name}" in "${file}" is absent or not a type this version describes; the playground does not offer it.`,
+          });
+          continue;
+        }
+        used.add(name);
+        out.push(normalized);
+      }
+    }
+    return out;
   };
 
   const operations: ApiOperation[] = [];
@@ -624,8 +794,7 @@ export function readApiReference(text: string, file: string, path = "/reference/
       const tags = Array.isArray(operation.tags)
         ? operation.tags.filter((tag): tag is string => typeof tag === "string").sort(byCodePoint)
         : [];
-      const server =
-        firstServer(operation.servers) ?? firstServer(value.servers) ?? firstServer(root.servers);
+      const { servers, server } = firstServerOf([operation.servers, value.servers, root.servers]);
 
       operations.push({
         id,
@@ -637,6 +806,8 @@ export function readApiReference(text: string, file: string, path = "/reference/
         tags,
         deprecated: operation.deprecated === true,
         ...(server === undefined ? {} : { server }),
+        servers,
+        security: securityFor(operation),
         parameters,
         ...(requestBody === undefined ? {} : { requestBody }),
         responses,
@@ -656,15 +827,6 @@ export function readApiReference(text: string, file: string, path = "/reference/
     },
     diagnostics,
   };
-}
-
-/** The first `url` a `servers` list names. */
-function firstServer(servers: unknown): string | undefined {
-  if (!Array.isArray(servers)) return undefined;
-  for (const server of servers) {
-    if (isObject(server) && typeof server.url === "string" && server.url !== "") return server.url;
-  }
-  return undefined;
 }
 
 /** A path as a JSON pointer, for a diagnostic that names the schema it is about. */

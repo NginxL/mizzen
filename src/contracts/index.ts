@@ -1,5 +1,5 @@
 /** The package's contract surface: every contract type a consumer may import, plus the theme contract version numbers. */
-export { GATEWAY_SESSION_VERSION, SANDBOX_PROFILE_VERSION, THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR, TOOL_CONTRACT_VERSION } from "./version.ts";
+export { GATEWAY_SESSION_VERSION, PLAYGROUND_CONTRACT_VERSION, SANDBOX_PROFILE_VERSION, THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR, TOOL_CONTRACT_VERSION } from "./version.ts";
 export type { RepositoryIdentity, RepositorySnapshot, SourcePos } from "./source.ts";
 export type { ThemeSocial, ThemeSocialResolved } from "./theme.ts";
 export type { ToolContext, ToolDownload, ToolGroup, ToolInput, ToolInputKind, ToolModule, ToolResult, ToolStatus, ToolSummaryItem } from "./tool.ts";
@@ -9,7 +9,7 @@ export type { CalendarLink, ChangeEvent, Collection, CollectionSnapshot, DataRec
 export type { AgentInstructions, Block, BlockReference, FrontMatter, Heading, Page, PageKind, PageStale, PageStaleFile, PageStatus, PreviewPolicy, ReferenceResolution, ReferenceStatus, Site } from "./content.ts";
 export type { NavGroup, NavItem, NavLink, NavTree, Pager, Trail } from "./nav.ts";
 export type { Output, OutputBuild, OutputContext, OutputFile, OutputThemeSocial } from "./output.ts";
-export type { Chrome, ChromeProps, Component, ComponentProps, Head, Island, Layout, LayoutProps, LinkTag, MetaTag, RenderComponent, RenderHints, RenderNode, ScriptTag, ToolIsland } from "./render.ts";
+export type { Chrome, ChromeProps, Component, ComponentProps, Head, Island, Layout, LayoutProps, LinkTag, MetaTag, PlaygroundBody, PlaygroundBodyView, PlaygroundCodeSample, PlaygroundCredential, PlaygroundDownload, PlaygroundExecution, PlaygroundFailure, PlaygroundFailureKind, PlaygroundFormBody, PlaygroundFormField, PlaygroundInput, PlaygroundLanguage, PlaygroundLimits, PlaygroundManifest, PlaygroundMediaType, PlaygroundMethod, PlaygroundOperation, PlaygroundOutcome, PlaygroundParameter, PlaygroundProblem, PlaygroundProperty, PlaygroundRequest, PlaygroundRequestResult, PlaygroundResponse, PlaygroundResponseView, PlaygroundSchema, PlaygroundSecurity, PlaygroundSecurityChoice, PlaygroundServer, PlaygroundServerChoice, PlaygroundServerResult, PlaygroundServerSelection, PlaygroundServerVariable, PlaygroundStatus, PlaygroundStatusState, PlaygroundTransport, PlaygroundTransportResponse, PlaygroundValue, PlaygroundView, PlaygroundViewInput, RenderComponent, RenderHints, RenderNode, ScriptTag, ToolIsland } from "./render.ts";
 export type { CodeConfig, MarkdownSource, MaybePromise, Plugin, PluginHooks } from "./plugin.ts";
 export type { CodeAnnotation, CodeLineRange, CodeMeta, ExampleRunStatus, FenceExampleResult, RecordedExampleResult } from "./code.ts";
 export type { ContextConstraints, ContextRequest, ContextRequestProblem, ContextRequestResult, EvidenceRequirement, TaskIntent, TaskKind, TokenBudget, VersionRange } from "./context-request.ts";

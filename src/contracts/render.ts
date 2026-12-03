@@ -201,3 +201,372 @@ export type Chrome = (props: ChromeProps) => RenderNode;
 
 /** A component unit: the default export of `components/<name>/index.ts`. */
 export type Component<P extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>> = (props: ComponentProps<P>) => RenderNode;
+
+/** An HTTP method a playground operation may use. */
+export type PlaygroundMethod = "get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace";
+
+/** A JSON value a schema may allow. */
+export type PlaygroundValue = string | number | boolean | null | readonly PlaygroundValue[] | { readonly [key: string]: PlaygroundValue };
+
+/** The part of a schema the playground validates and shows. */
+export interface PlaygroundSchema {
+  readonly type?: string | readonly string[];
+  readonly format?: string;
+  readonly description?: string;
+  readonly enum?: readonly PlaygroundValue[];
+  readonly default?: PlaygroundValue;
+  readonly minimum?: number;
+  readonly maximum?: number;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+  readonly pattern?: string;
+  readonly required: readonly string[];
+  readonly properties: readonly PlaygroundProperty[];
+  readonly items?: PlaygroundSchema;
+  readonly additionalProperties?: boolean | PlaygroundSchema;
+}
+
+/** One named property of a schema. */
+export interface PlaygroundProperty {
+  readonly name: string;
+  readonly schema: PlaygroundSchema;
+}
+
+/** One parameter of a playground operation. */
+export interface PlaygroundParameter {
+  /** The name the document gives. */
+  readonly name: string;
+  readonly in: "path" | "query" | "header" | "cookie";
+  readonly required: boolean;
+  readonly deprecated: boolean;
+  /** A human label for the form control; never empty. */
+  readonly label: string;
+  readonly description?: string;
+  readonly schema: PlaygroundSchema;
+}
+
+/** One media type of a request body or a response. */
+export interface PlaygroundMediaType {
+  readonly type: string;
+  readonly schema?: PlaygroundSchema;
+}
+
+/** The body a request sends. */
+export interface PlaygroundBody {
+  readonly required: boolean;
+  readonly description?: string;
+  readonly content: readonly PlaygroundMediaType[];
+}
+
+/** One response of an operation. */
+export interface PlaygroundResponse {
+  readonly status: string;
+  readonly description: string;
+  readonly content: readonly PlaygroundMediaType[];
+}
+
+/** One variable in a server URL. */
+export interface PlaygroundServerVariable {
+  readonly name: string;
+  readonly default?: string;
+  /** The values the document allows; absent when it allows any value. */
+  readonly values?: readonly string[];
+  readonly description?: string;
+}
+
+/** One server an operation may run on. The URL keeps `{variable}` placeholders; resolving one is a runtime step. */
+export interface PlaygroundServer {
+  readonly url: string;
+  readonly description?: string;
+  readonly variables: readonly PlaygroundServerVariable[];
+}
+
+/** One security requirement, as a descriptor: it names the scheme and never holds a credential. */
+export interface PlaygroundSecurity {
+  /** The scheme's key under `components.securitySchemes`. */
+  readonly scheme: string;
+  readonly kind: "bearer" | "basic" | "apiKey" | "oauth2" | "openIdConnect";
+  /** Where an API key travels; set only for `apiKey`. */
+  readonly in?: "header" | "query" | "cookie";
+  /** The header, query, or cookie name of an API key; set only for `apiKey`. */
+  readonly field?: string;
+  /** The scopes this requirement asks for. */
+  readonly scopes: readonly string[];
+  readonly authorizationUrl?: string;
+  readonly tokenUrl?: string;
+  readonly openIdConnectUrl?: string;
+}
+
+/** The operation a playground manifest describes. */
+export interface PlaygroundOperation {
+  readonly id: string;
+  readonly method: PlaygroundMethod;
+  readonly path: string;
+  readonly url: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly deprecated: boolean;
+}
+
+/**
+ * One operation's interactive manifest: the versioned data a consumer renderer turns into a form, a request, and a
+ * result. It is built from the reference's operation model and adds only what a renderer needs, so the operation page
+ * stays the reference it already was.
+ */
+export interface PlaygroundManifest {
+  /** The manifest version; it is {@link PLAYGROUND_CONTRACT_VERSION}, and a renderer must refuse a newer one. */
+  readonly version: 1;
+  readonly operation: PlaygroundOperation;
+  readonly servers: readonly PlaygroundServer[];
+  readonly parameters: readonly PlaygroundParameter[];
+  readonly body?: PlaygroundBody;
+  readonly responses: readonly PlaygroundResponse[];
+  readonly security: readonly PlaygroundSecurity[];
+}
+
+/** One input problem, tied to the field it came from so a renderer can show it at that control. */
+export interface PlaygroundProblem {
+  /** A stable machine code, such as `playground.required`. */
+  readonly code: string;
+  /** The field id, `<in>:<name>` for a parameter, `body` for the body, or empty for the request as a whole. */
+  readonly field: string;
+  /** A sentence a reader can show beside the field. */
+  readonly message: string;
+}
+
+/** The values a renderer submits. A field is keyed `<in>:<name>`; the body is its text and content type. */
+export interface PlaygroundInput {
+  /** The base URL, already resolved from a server template. Defaults to the manifest's first server. */
+  readonly server?: string;
+  readonly fields?: Readonly<Record<string, string>>;
+  readonly body?: string;
+  readonly contentType?: string;
+  /** Credentials by security scheme name. They stay in runtime memory and never enter a manifest or a sample. */
+  readonly credentials?: Readonly<Record<string, string>>;
+}
+
+/** One submitted credential, kept aside from the URL and headers until the authorized send step. */
+export interface PlaygroundCredential {
+  readonly scheme: string;
+  readonly kind: PlaygroundSecurity["kind"];
+  readonly in?: PlaygroundSecurity["in"];
+  readonly field?: string;
+  readonly value: string;
+}
+
+/** One request, ready for a host adapter. It holds no credential unless the caller supplied one. */
+export interface PlaygroundRequest {
+  readonly method: PlaygroundMethod;
+  readonly url: string;
+  /** Header names to values, in code-point order. */
+  readonly headers: Readonly<Record<string, string>>;
+  /** The request body. */
+  readonly body?: string;
+  readonly contentType?: string;
+  /** Credentials the authorized send step attaches. A request that was never submitted carries none. */
+  readonly credentials?: readonly PlaygroundCredential[];
+}
+
+/** What building a request found: a request when every declared field is valid, problems otherwise. */
+export interface PlaygroundRequestResult {
+  readonly request?: PlaygroundRequest;
+  readonly problems: readonly PlaygroundProblem[];
+}
+
+/** The server a renderer selected and the values it resolved at run time. */
+export interface PlaygroundServerSelection {
+  /** The server's index in the manifest; default 0. */
+  readonly index?: number;
+  /** Values for the URL variables, by name. A value `${NAME}` is read from `environment`. */
+  readonly values?: Readonly<Record<string, string>>;
+  /** Environment values a variable may name. They are never written into a manifest or a build. */
+  readonly environment?: Readonly<Record<string, string>>;
+}
+
+/** A resolved server URL, or the problems that kept it from resolving. */
+export interface PlaygroundServerResult {
+  readonly url?: string;
+  readonly problems: readonly PlaygroundProblem[];
+}
+
+/** A language a code sample can be written in. */
+export type PlaygroundLanguage = "curl" | "javascript" | "python";
+
+/** One deterministic request sample. Its credentials are placeholders, never a submitted value. */
+export interface PlaygroundCodeSample {
+  readonly language: PlaygroundLanguage;
+  readonly code: string;
+}
+
+/** What a host transport returns for one authorized request. */
+export interface PlaygroundTransportResponse {
+  readonly status: number;
+  readonly headers?: Readonly<Record<string, string>>;
+  /** The body text, or its bytes when the response is binary. */
+  readonly body?: string | Uint8Array;
+  /** The time the host measured; when absent the engine measures the adapter call. */
+  readonly durationMs?: number;
+}
+
+/**
+ * The host's send function. It receives the request with credentials attached, so it runs only after the host approved
+ * the call. A build never invokes it and never imports a network client.
+ */
+export type PlaygroundTransport = (request: PlaygroundRequest) => PlaygroundTransportResponse | Promise<PlaygroundTransportResponse>;
+
+/** What one adapter call produced: the request, the raw response or the thrown error, and the elapsed time. */
+export interface PlaygroundExecution {
+  /** The request as built, with credentials still separate from the URL and headers. */
+  readonly request: PlaygroundRequest;
+  readonly response?: PlaygroundTransportResponse;
+  /** The value the transport threw, kept for classification. */
+  readonly error?: unknown;
+  readonly durationMs: number;
+}
+
+/** The class of a playground failure: a transport problem, or a response the document does not describe. */
+export type PlaygroundFailureKind = "cors" | "network" | "timeout" | "unknown" | "status" | "media-type" | "schema" | "size";
+
+/** One failure with a stable machine code and a sentence a reader can show. */
+export interface PlaygroundFailure {
+  readonly kind: PlaygroundFailureKind;
+  /** A stable code, such as `playground.error.cors`. */
+  readonly code: string;
+  readonly message: string;
+  readonly retryable: boolean;
+  /** The fields that failed schema validation, when the failure is one. */
+  readonly problems?: readonly PlaygroundProblem[];
+}
+
+/** The evaluated result of one adapter call: success, or one failure. Never both. */
+export interface PlaygroundOutcome {
+  readonly ok: boolean;
+  readonly failure?: PlaygroundFailure;
+  readonly problems: readonly PlaygroundProblem[];
+  /** The joined response, present only when the call succeeded. */
+  readonly response?: PlaygroundResponseView;
+}
+
+/** Caps on a response the renderer may hold. Values are UTF-8 bytes; defaults are 1 MiB of text and 8 MiB of binary. */
+export interface PlaygroundLimits {
+  readonly textBytes?: number;
+  readonly binaryBytes?: number;
+}
+
+/** A binary response described for a safe download, without its bytes in the view. */
+export interface PlaygroundDownload {
+  /** A deterministic, sanitized file name. */
+  readonly filename: string;
+  readonly mediaType: string;
+  readonly size: number;
+  /** The SHA-256 of the bytes, so a host can verify what it downloads. */
+  readonly sha256: string;
+}
+
+/** The body a renderer shows: parsed JSON, text, a download descriptor, or nothing. */
+export type PlaygroundBodyView =
+  | { readonly kind: "empty" }
+  | { readonly kind: "json"; readonly value: PlaygroundValue }
+  | { readonly kind: "text"; readonly value: string }
+  | { readonly kind: "binary"; readonly download: PlaygroundDownload };
+
+/** A runtime response joined to the operation's declared status and media type. */
+export interface PlaygroundResponseView {
+  readonly status: number;
+  /** The declared status that matched: `200`, `2XX`, or `default`. */
+  readonly declaredStatus: string;
+  readonly mediaType: string;
+  /** Header names to values, sorted by code point. */
+  readonly headers: readonly (readonly [string, string])[];
+  readonly durationMs: number;
+  readonly body: PlaygroundBodyView;
+}
+
+/** One playground form control, with the ids a renderer uses for its label, hint, and errors. */
+export interface PlaygroundFormField {
+  /** The element id, stable for one parameter. */
+  readonly id: string;
+  /** The field key problems name, `<in>:<name>`. */
+  readonly key: string;
+  readonly label: string;
+  readonly parameter: PlaygroundParameter;
+  readonly value: string;
+  readonly required: boolean;
+  /** The element id of the errors, and the `aria-describedby` value when there are any. */
+  readonly errorId: string;
+  /** The element id of the hint, when a description exists. */
+  readonly hintId?: string;
+  /** The `aria-describedby` ids: the hint, then the errors. */
+  readonly describedBy: readonly string[];
+  /** One message per failed check, in the order the checks ran. */
+  readonly errors: readonly string[];
+}
+
+/** The request body as a form control, with the same association data as a parameter. */
+export interface PlaygroundFormBody {
+  readonly id: string;
+  readonly label: string;
+  readonly value: string;
+  readonly contentType?: string;
+  readonly required: boolean;
+  readonly errorId: string;
+  readonly hintId?: string;
+  readonly describedBy: readonly string[];
+  readonly errors: readonly string[];
+}
+
+/** One server choice, as a select option. */
+export interface PlaygroundServerChoice {
+  readonly index: number;
+  readonly label: string;
+  readonly url: string;
+  readonly selected: boolean;
+}
+
+/** One security descriptor as a labelled choice; it never holds a value. */
+export interface PlaygroundSecurityChoice {
+  readonly scheme: string;
+  readonly label: string;
+  readonly kind: PlaygroundSecurity["kind"];
+  readonly in?: PlaygroundSecurity["in"];
+  readonly field?: string;
+  readonly scopes: readonly string[];
+}
+
+/** The state a renderer announces through text and tone, so color alone never conveys it. */
+export type PlaygroundStatusState = "idle" | "invalid" | "running" | "success" | "error";
+
+/** The status line: text is always present, and tone is only a visual aid. */
+export interface PlaygroundStatus {
+  readonly state: PlaygroundStatusState;
+  readonly text: string;
+  readonly tone: "neutral" | "success" | "danger";
+  readonly code?: string;
+}
+
+/** The inputs a renderer builds a form from. Credentials are deliberately absent: a form shows placeholders only. */
+export interface PlaygroundViewInput {
+  readonly values?: Readonly<Record<string, string>>;
+  readonly body?: string;
+  readonly contentType?: string;
+  readonly serverIndex?: number;
+  /** Problems from {@link PlaygroundRequestResult}, shown at their fields and in the status. */
+  readonly problems?: readonly PlaygroundProblem[];
+  /** The evaluated result of a finished call, shown when present. */
+  readonly outcome?: PlaygroundOutcome;
+  /** True while the host's adapter is running. */
+  readonly running?: boolean;
+}
+
+/** The whole accessible form and result data a consumer renderer shows. */
+export interface PlaygroundView {
+  readonly version: 1;
+  /** The form's legend: the operation title. */
+  readonly title: string;
+  readonly fields: readonly PlaygroundFormField[];
+  readonly body?: PlaygroundFormBody;
+  readonly servers: readonly PlaygroundServerChoice[];
+  readonly security: readonly PlaygroundSecurityChoice[];
+  readonly status: PlaygroundStatus;
+  readonly response?: PlaygroundResponseView;
+}
