@@ -1,4 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -108,4 +110,51 @@ export async function withSearchIndex(run: (index: SearchIndex) => Promise<void>
   await withSite(SEARCH_FILES, async (_root, result) => {
     await run(searchIndex(result.site));
   });
+}
+
+/** One request a fake provider host received. */
+export interface FakeRequest {
+  readonly method: string;
+  readonly path: string;
+  readonly headers: Readonly<Record<string, string | string[] | undefined>>;
+  readonly body: string;
+}
+
+/** The answer a fake provider host gives one request. */
+export interface FakeAnswer {
+  readonly status?: number;
+  readonly body?: string;
+}
+
+/**
+ * Starts a fake provider on a free loopback port, answers each request through `answer`, and hands the callback the
+ * base URL and every request received. The server is closed afterwards.
+ */
+export async function withFakeHost(
+  answer: (request: FakeRequest) => FakeAnswer,
+  run: (endpoint: string, requests: readonly FakeRequest[]) => Promise<void> | void,
+): Promise<void> {
+  const requests: FakeRequest[] = [];
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const seen: FakeRequest = {
+      method: request.method ?? "GET",
+      path: request.url ?? "/",
+      headers: request.headers,
+      body: Buffer.concat(chunks).toString("utf8"),
+    };
+    requests.push(seen);
+    const replied = answer(seen);
+    response.statusCode = replied.status ?? 200;
+    response.setHeader("content-type", "application/json");
+    response.end(replied.body ?? "{}");
+  });
+  await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+  const { port } = server.address() as AddressInfo;
+  try {
+    await run(`http://127.0.0.1:${port}`, requests);
+  } finally {
+    await new Promise<void>((closed) => server.close(() => closed()));
+  }
 }

@@ -37,3 +37,26 @@ whose own `search` field is `false`, and a site with `search: false` stay out.
 audience is the public default, so a restricted document and its title never leave the build for a public destination.
 
 Provider adapters, incremental diffs, and sync receipts build on this manifest.
+
+## Adapters
+
+`syncSearch({ index, target })` in `src/outputs/search-sync.ts` performs an explicit sync and returns a receipt. A
+target names the write credential by environment variable; the secret is read at sync time and never written to the
+config, the index, a receipt, or a log. The transport and credential source are injectable, so a test uses a fake host
+and a host can use its own secret store. The build never calls a provider.
+
+```ts
+const receipt = await syncSearch({
+  index: searchIndex(site),
+  target: {
+    provider: "algolia",
+    endpoint: "https://example.test",
+    application: "APPID",
+    index: "docs",
+    credential: "ALGOLIA_WRITE_KEY",
+  },
+});
+```
+
+Algolia receives one batch of `updateObject` actions keyed by the index's stable id. The receipt records the counts,
+the index digest, and, on failure, a stable error code such as `credential`, `response`, or `network`.
