@@ -308,6 +308,15 @@ export type AuditAction = "read" | "propose-edit" | "execute" | "propose-publish
 /** How an audited operation ended. `denied` is a policy refusal; `failed` ran and did not succeed. */
 export type AuditOutcome = "allowed" | "denied" | "failed" | "skipped";
 
+/** Who acted, for which task and session, and through which action; the evidence link a reader follows. */
+export interface AuditAttribution {
+  readonly task: TraceTask;
+  readonly session: string | null;
+  readonly actor: AuditActor | null;
+  readonly delegator: AuditDelegator | null;
+  readonly action: AuditAction;
+}
+
 /** The agent that performed an operation. The credential is never here; `client` names the program. */
 export interface AuditActor {
   readonly agent: string;

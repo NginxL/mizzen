@@ -20,6 +20,7 @@ import type {
   AuditAlertReport,
   AuditAlertRules,
   AuditActor,
+  AuditAttribution,
   AuditDocument,
   AuditEvent,
   AuditExport,
@@ -411,13 +412,25 @@ export function verifyAudit(value: unknown): { readonly ok: boolean; readonly id
   };
 }
 
+/** The direct actor, the delegated identity, and the task and session the operation belongs to. */
+export function attributionOf(event: AuditEvent): AuditAttribution {
+  return {
+    task: { id: event.task.id, goal: event.task.goal },
+    session: event.session ?? null,
+    actor: event.actor === null ? null : { agent: event.actor.agent, client: event.actor.client },
+    delegator: event.delegator === null
+      ? null
+      : { kind: event.delegator.kind, id: event.delegator.id, grant: event.delegator.grant },
+    action: event.action,
+  };
+}
+
 /** The events that match every field of the filter, in ledger order. */
 export function queryAudit(audit: AuditDocument, filter: AuditFilter = {}): readonly AuditEvent[] {
   return audit.events.filter((event) => matchesAudit(event, filter));
 }
 
-/** True when one event matches every field of the filter. */
-function matchesAudit(event: AuditEvent, filter: AuditFilter): boolean {
+/** True when one event matches every field of the filter. */function matchesAudit(event: AuditEvent, filter: AuditFilter): boolean {
   if (filter.actor !== undefined) {
     const agent = event.actor?.agent;
     const delegator = event.delegator?.id;

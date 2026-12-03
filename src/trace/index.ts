@@ -36,6 +36,7 @@ export {
   auditJson,
   auditMarkdown,
   auditUsage,
+  attributionOf,
   exportAudit,
   exportAuditJson,
   parseAudit,
