@@ -77,9 +77,45 @@ export function createServer(options: ServerOptions): Server {
   let client: { name: string; version: string } | undefined;
   let protocolVersion: string = SUPPORTED_VERSIONS[0];
   let inFlight = 0;
+  const queue: Array<() => void> = [];
   let profile: ClientProfile | undefined;
   const controllers = new Map<string, AbortController>();
   const descriptor = contractDescriptor(options.registry.tools, SUPPORTED_VERSIONS);
+
+  /** Waits for an in-flight slot, or `false` when the queue is full or the call is cancelled. */
+  function admit(signal: AbortSignal): Promise<boolean> {
+    if (inFlight < limits.maxInFlight) {
+      inFlight += 1;
+      return Promise.resolve(true);
+    }
+    if (queue.length >= limits.maxQueue) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      const grant = (): void => {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener("abort", cancel);
+        inFlight += 1;
+        resolve(true);
+      };
+      const cancel = (): void => {
+        if (settled) return;
+        settled = true;
+        const index = queue.indexOf(grant);
+        if (index >= 0) queue.splice(index, 1);
+        resolve(false);
+      };
+      queue.push(grant);
+      if (signal.aborted) cancel();
+      else signal.addEventListener("abort", cancel, { once: true });
+    });
+  }
+
+  /** Frees one slot and hands it to the first waiting call, if any. */
+  function release(): void {
+    inFlight -= 1;
+    queue.shift()?.();
+  }
 
   const fail = (id: Id, code: number, message: string, stage: Stage = "protocol"): Response => {
     const failure = failureOf(codeName(code), message, { stage, folders: options.site.privateFolders });
@@ -134,6 +170,8 @@ export function createServer(options: ServerOptions): Server {
             maxAnswerBytes: limits.maxAnswerBytes,
             maxPackTokens: MAX_PACK_TOKENS,
             maxInFlight: limits.maxInFlight,
+            maxQueue: limits.maxQueue,
+            maxSessions: limits.maxSessions,
             maxOperations: limits.maxOperations,
             maxEventsPerOperation: limits.maxEventsPerOperation,
             callTimeoutMs: limits.callTimeoutMs,
@@ -198,15 +236,25 @@ export function createServer(options: ServerOptions): Server {
     const input = params.arguments ?? {};
     const problems = options.registry.validate(name, input);
     if (problems.length > 0) return errorResult(`Invalid input for ${name}: ${problems.join("; ")}`, "invalid-input", { stage: toolStage(tool) });
-    if (inFlight >= limits.maxInFlight) {
-      return errorResult(`Too many calls are running (limit ${limits.maxInFlight}); try again.`, "busy", { retryable: true, stage: toolStage(tool) });
+    const admitted = await admit(signal);
+    if (!admitted) {
+      if (signal.aborted) {
+        return errorResult("The call was cancelled while waiting for a free slot; no result was kept.", "cancelled", {
+          stage: toolStage(tool),
+          retryable: true,
+        });
+      }
+      return errorResult(
+        `Too many calls are running (limit ${limits.maxInFlight}) and the queue is full (limit ${limits.maxQueue}); retry.`,
+        "overload",
+        { retryable: true, stage: toolStage(tool) },
+      );
     }
-    inFlight += 1;
 
     try {
       return await runTool(tool, name, input, params, signal, controller);
     } finally {
-      inFlight -= 1;
+      release();
     }
   }
 
