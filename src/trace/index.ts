@@ -26,6 +26,25 @@ export { TraceExportError, exportFilename, exportJson, exportTrace } from "./exp
 export { DEFAULT_TRACE_LIMITS, boundTrace, type TraceLimits } from "./retain.ts";
 export { handoffOf } from "./handoff.ts";
 export {
+  AUDIT_VERSION,
+  AuditExportError,
+  AuditRecordError,
+  AuditRecorder,
+  auditAlerts,
+  auditEventHashOf,
+  auditIdOf,
+  auditJson,
+  auditMarkdown,
+  auditUsage,
+  exportAudit,
+  exportAuditJson,
+  parseAudit,
+  queryAudit,
+  retainAudit,
+  verifyAudit,
+  type AuditAppendRequest,
+} from "./audit.ts";
+export {
   recordEditApply,
   recordMcpEdit,
   recordPack,
