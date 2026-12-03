@@ -59,7 +59,9 @@ export function stageChangeSetProposals(changeSet: ChangeSetManifest): ChangeSet
     });
   });
 
-  const statuses = staged.map(({ repository, proposal }) => ({ repository, status: proposal.status }));
+  const statuses = staged
+    .map(({ repository, proposal }) => ({ repository, status: proposal.status }))
+    .sort((a, b) => byCodePoint(a.repository, b.repository));
   return {
     version: 1,
     proposals: staged
