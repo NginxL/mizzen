@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "outputs": [
+    {
+      "id": "topic-outline",
+      "refs": ["outline:onboarding"],
+      "evidence": ["source-span:docs/onboarding.md:1-12"]
+    },
+    {
+      "id": "draft-proposal",
+      "refs": ["draft:onboarding"],
+      "evidence": ["source-span:docs/onboarding.md:1-12", "diff:onboarding"]
+    }
+  ]
+}
