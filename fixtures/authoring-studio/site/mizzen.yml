@@ -1,0 +1,5 @@
+title: Authoring Studio fixture
+description: A local site two pages and one asset wide.
+url: https://example.org
+theme:
+  name: theme
