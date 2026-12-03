@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "description": "Every fixture and the result the installed schema and parser must give for it.",
+  "cases": [
+    {
+      "fixture": "valid.json",
+      "id": "505f517661a711081a8b18a5619109987fca1a29c3c650c85133ebb11a77b516",
+      "canonical": "valid.canonical.json",
+      "problems": []
+    },
+    {
+      "fixture": "missing-base.json",
+      "problems": [
+        {
+          "path": "/base",
+          "code": "change-envelope.missing-base",
+          "message": "A verified change needs a `base` snapshot; add the file hashes it started from."
+        }
+      ]
+    },
+    {
+      "fixture": "invalid-scope.json",
+      "problems": [
+        {
+          "path": "/scope/pages/0",
+          "code": "change-envelope.invalid-scope",
+          "message": "`scope.pages` needs a non-empty value."
+        },
+        {
+          "path": "/scope/files/0",
+          "code": "change-envelope.invalid-scope",
+          "message": "`scope.files` needs a non-empty relative file path with forward slashes and no `..` segment."
+        }
+      ]
+    }
+  ]
+}
