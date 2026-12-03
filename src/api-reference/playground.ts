@@ -6,14 +6,18 @@
  * {@link PLAYGROUND_CONTRACT_VERSION}. It holds descriptors only: no credential, no environment value, and no network
  * call is part of a build.
  */
+import { createHash } from "node:crypto";
 import type {
   PlaygroundBody,
+  PlaygroundBodyView,
   PlaygroundCodeSample,
   PlaygroundCredential,
+  PlaygroundDownload,
   PlaygroundExecution,
   PlaygroundFailure,
   PlaygroundInput,
   PlaygroundLanguage,
+  PlaygroundLimits,
   PlaygroundManifest,
   PlaygroundMediaType,
   PlaygroundOperation,
@@ -23,6 +27,7 @@ import type {
   PlaygroundRequest,
   PlaygroundRequestResult,
   PlaygroundResponse,
+  PlaygroundResponseView,
   PlaygroundSchema,
   PlaygroundSecurity,
   PlaygroundServer,
@@ -712,12 +717,57 @@ function bodyText(body: string | Uint8Array | undefined): string {
   return typeof body === "string" ? body : new TextDecoder().decode(body);
 }
 
+/** The body's bytes, so a size cap counts UTF-8 bytes whatever form the adapter returned. */
+function bodyBytes(body: string | Uint8Array | undefined): Uint8Array {
+  if (body === undefined) return new Uint8Array();
+  return typeof body === "string" ? new TextEncoder().encode(body) : body;
+}
+
+const DEFAULT_TEXT_LIMIT = 1_048_576;
+const DEFAULT_BINARY_LIMIT = 8_388_608;
+
+/** True when the media type is bytes rather than text: images, archives, PDFs, audio, video, and opaque streams. */
+function isBinaryMedia(mediaType: string): boolean {
+  const type = mediaType.toLowerCase();
+  return !(type.startsWith("text/") || type.includes("json") || type.includes("xml") || type === "application/javascript" || type === "application/x-www-form-urlencoded");
+}
+
+/** The file extension a download uses: the subtype, with the common aliases made readable. */
+function downloadExtension(mediaType: string): string {
+  const subtype = mediaType.split("/")[1]?.split("+")[0] ?? "bin";
+  const aliases: Readonly<Record<string, string>> = { "octet-stream": "bin", plain: "txt", jpeg: "jpg" };
+  return (aliases[subtype] ?? subtype).replace(/[^a-z0-9]/g, "") || "bin";
+}
+
+/** A safe download descriptor: a sanitized name, the exact size, and the digest of the bytes. */
+function downloadOf(manifest: PlaygroundManifest, mediaType: string, bytes: Uint8Array): PlaygroundDownload {
+  const base = manifest.operation.id.replace(/[^A-Za-z0-9._-]/g, "-") || "response";
+  return {
+    filename: `${base}.${downloadExtension(mediaType)}`,
+    mediaType,
+    size: bytes.byteLength,
+    sha256: createHash("sha256").update(bytes).digest("hex"),
+  };
+}
+
+function sortedHeaderList(headers: Readonly<Record<string, string>> | undefined): readonly (readonly [string, string])[] {
+  if (headers === undefined) return [];
+  return Object.keys(headers)
+    .sort(byCodePoint)
+    .map((name): readonly [string, string] => [name, headers[name]!]);
+}
+
 /**
  * Evaluates one adapter call against the operation's declared responses. A status the document does not declare, a media
- * type it does not describe, or a body that fails its schema is a failure; only a response that matches all three is
- * reported as a valid result.
+ * type it does not describe, a body that fails its schema, or a body over the size cap is a failure; only a response
+ * that matches the declaration is reported as a valid result. A binary body becomes a download descriptor, never bytes
+ * in the view.
  */
-export function evaluatePlaygroundExecution(manifest: PlaygroundManifest, execution: PlaygroundExecution): PlaygroundOutcome {
+export function evaluatePlaygroundExecution(
+  manifest: PlaygroundManifest,
+  execution: PlaygroundExecution,
+  limits: PlaygroundLimits = {},
+): PlaygroundOutcome {
   if (execution.error !== undefined) {
     const failure = classifyPlaygroundError(execution.error);
     return { ok: false, failure, problems: failure.problems ?? [] };
@@ -731,10 +781,12 @@ export function evaluatePlaygroundExecution(manifest: PlaygroundManifest, execut
     return failureOutcome("status", "playground.error.status", `Status ${response.status} is not declared for this operation.`, false);
   }
   const contentType = (headerValue(response.headers, "content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  const bytes = bodyBytes(response.body);
   const text = bodyText(response.body);
+  const view = { status: response.status, declaredStatus: declared.status, mediaType: contentType, headers: sortedHeaderList(response.headers), durationMs: execution.durationMs };
   if (declared.content.length === 0) {
     return text === ""
-      ? { ok: true, problems: [] }
+      ? { ok: true, problems: [], response: { ...view, body: { kind: "empty" } } }
       : failureOutcome("media-type", "playground.error.media-type", `The response declares no content, but sent ${contentType || "a body"}.`, false);
   }
   const media = declared.content.find((entry) => entry.type.toLowerCase() === contentType);
@@ -746,10 +798,21 @@ export function evaluatePlaygroundExecution(manifest: PlaygroundManifest, execut
       false,
     );
   }
-  if (media.type.includes("json") && media.schema !== undefined) {
-    let parsed: unknown;
+  const binary = isBinaryMedia(media.type);
+  const limit = binary ? (limits.binaryBytes ?? DEFAULT_BINARY_LIMIT) : (limits.textBytes ?? DEFAULT_TEXT_LIMIT);
+  if (bytes.byteLength > limit) {
+    return failureOutcome(
+      "size",
+      "playground.error.size",
+      `The response is ${bytes.byteLength} bytes, over the ${limit}-byte ${binary ? "binary" : "text"} limit.`,
+      false,
+    );
+  }
+  let parsed: PlaygroundValue | undefined;
+  const isJson = media.type.includes("json");
+  if (isJson && media.schema !== undefined) {
     try {
-      parsed = JSON.parse(text);
+      parsed = JSON.parse(text) as PlaygroundValue;
     } catch {
       return failureOutcome("schema", "playground.error.schema", "The response body is not valid JSON.", false);
     }
@@ -764,6 +827,15 @@ export function evaluatePlaygroundExecution(manifest: PlaygroundManifest, execut
       );
     }
   }
-  return { ok: true, problems: [] };
+  const body: PlaygroundBodyView = binary
+    ? bytes.byteLength === 0
+      ? { kind: "empty" }
+      : { kind: "binary", download: downloadOf(manifest, media.type, bytes) }
+    : isJson && parsed !== undefined
+      ? { kind: "json", value: parsed }
+      : text === ""
+        ? { kind: "empty" }
+        : { kind: "text", value: text };
+  return { ok: true, problems: [], response: { ...view, body } };
 }
 

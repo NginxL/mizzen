@@ -443,4 +443,41 @@ export interface PlaygroundOutcome {
   readonly ok: boolean;
   readonly failure?: PlaygroundFailure;
   readonly problems: readonly PlaygroundProblem[];
+  /** The joined response, present only when the call succeeded. */
+  readonly response?: PlaygroundResponseView;
+}
+
+/** Caps on a response the renderer may hold. Values are UTF-8 bytes; defaults are 1 MiB of text and 8 MiB of binary. */
+export interface PlaygroundLimits {
+  readonly textBytes?: number;
+  readonly binaryBytes?: number;
+}
+
+/** A binary response described for a safe download, without its bytes in the view. */
+export interface PlaygroundDownload {
+  /** A deterministic, sanitized file name. */
+  readonly filename: string;
+  readonly mediaType: string;
+  readonly size: number;
+  /** The SHA-256 of the bytes, so a host can verify what it downloads. */
+  readonly sha256: string;
+}
+
+/** The body a renderer shows: parsed JSON, text, a download descriptor, or nothing. */
+export type PlaygroundBodyView =
+  | { readonly kind: "empty" }
+  | { readonly kind: "json"; readonly value: PlaygroundValue }
+  | { readonly kind: "text"; readonly value: string }
+  | { readonly kind: "binary"; readonly download: PlaygroundDownload };
+
+/** A runtime response joined to the operation's declared status and media type. */
+export interface PlaygroundResponseView {
+  readonly status: number;
+  /** The declared status that matched: `200`, `2XX`, or `default`. */
+  readonly declaredStatus: string;
+  readonly mediaType: string;
+  /** Header names to values, sorted by code point. */
+  readonly headers: readonly (readonly [string, string])[];
+  readonly durationMs: number;
+  readonly body: PlaygroundBodyView;
 }

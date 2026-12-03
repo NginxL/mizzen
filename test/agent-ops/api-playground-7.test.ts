@@ -42,7 +42,11 @@ test("CORS, network, timeout, and unknown errors classify with stable codes", ()
 
 test("a valid response is the only outcome reported as ok", async () => {
   const execution = await executePlaygroundRequest(request, () => response());
-  assert.deepEqual(evaluatePlaygroundExecution(getPet, execution), { ok: true, problems: [] });
+  const outcome = evaluatePlaygroundExecution(getPet, execution);
+  assert.equal(outcome.ok, true);
+  assert.equal(outcome.failure, undefined);
+  assert.deepEqual(outcome.response?.body, { kind: "json", value: { id: "rex", name: "Rex" } });
+  assert.equal(outcome.response?.declaredStatus, "200");
 });
 
 test("an undeclared status, an unsupported type, and a missing body each fail without a schema success", () => {
@@ -100,13 +104,13 @@ test("a declared error response with its own schema is valid, and no body is req
     }),
     durationMs: 5,
   });
-  assert.deepEqual(notFound, { ok: true, problems: [] });
+  assert.equal(notFound.ok, true);
+  assert.deepEqual(notFound.response?.body, { kind: "json", value: { code: "not-found", message: "No pet." } });
 
   const noContentManifest = { ...getPet, responses: [{ status: "204", description: "Removed.", content: [] }] };
-  assert.deepEqual(
-    evaluatePlaygroundExecution(noContentManifest, { request, response: { status: 204, durationMs: 2 }, durationMs: 2 }),
-    { ok: true, problems: [] },
-  );
+  const noContent = evaluatePlaygroundExecution(noContentManifest, { request, response: { status: 204, durationMs: 2 }, durationMs: 2 });
+  assert.equal(noContent.ok, true);
+  assert.deepEqual(noContent.response?.body, { kind: "empty" });
   assert.equal(
     evaluatePlaygroundExecution(noContentManifest, {
       request,
