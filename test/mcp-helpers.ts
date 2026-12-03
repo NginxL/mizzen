@@ -30,10 +30,15 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function harness(root: string, options: { allowEdits?: boolean; limits?: Partial<Limits> } = {}): Promise<Harness> {
+export async function harness(root: string, options: { allowEdits?: boolean; limits?: Partial<Limits>; asOf?: string } = {}): Promise<Harness> {
   const allowEdits = options.allowEdits ?? false;
   const registry = await loadTools(TOOLS, { allowEdits, collections: declaresCollections(root) });
-  const site = await SiteState.open({ root, themeRoot: THEME, defaultLayout: "doc" });
+  const site = await SiteState.open({
+    root,
+    themeRoot: THEME,
+    defaultLayout: "doc",
+    ...(options.asOf === undefined ? {} : { asOf: options.asOf }),
+  });
   const server = createServer({ site, registry, info: { name: "mizzen", version: "test" }, ...(options.limits === undefined ? {} : { limits: options.limits }) });
   let id = 0;
   const rpc = async (method: string, params: Record<string, unknown> = {}) => (await server.handle({ jsonrpc: "2.0", id: ++id, method, params })) as any;

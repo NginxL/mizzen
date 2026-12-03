@@ -46,6 +46,8 @@ export interface SiteOptions {
   readonly defaultLayout?: string;
   /** The access policy every tool call is held to; absent means public read only. */
   readonly access?: AccessPolicy;
+  /** The explicit as-of date, `YYYY-MM-DD`; it wins over the config's `asOf` and is never read from the clock. */
+  readonly asOf?: string;
 }
 
 /** Files and folders the fingerprint ignores: hidden ones (`.mizzen`, `.git`) and dependencies. */
@@ -107,6 +109,11 @@ export class SiteState {
     return this.#snapshot;
   }
 
+  /** The explicit as-of date this site is built with; absent when neither the server nor the config sets one. */
+  get asOf(): string | undefined {
+    return this.#options.asOf ?? this.site.config.asOf;
+  }
+
   /** Whether the policy allows reading one page; without a policy every page stays visible, as before. */
   readable(page: Page): boolean {
     return this.access === undefined || readablePage(this.access, page);
@@ -162,8 +169,9 @@ export class SiteState {
       out,
       themeRoot: this.#options.themeRoot,
       defaultLayout: this.#options.defaultLayout ?? "doc",
+      ...(this.#options.asOf === undefined ? {} : { asOf: this.#options.asOf }),
     });
-    const model = await buildModel(this.root);
+    const model = await buildModel(this.root, this.#options.asOf === undefined ? {} : { asOf: this.#options.asOf });
     const previous = this.out;
     this.out = out;
     this.site = model.site;
