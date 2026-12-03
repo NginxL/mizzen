@@ -196,6 +196,154 @@ async function algoliaSync(
   );
 }
 
+/** A field name safe in a Typesense schema: lowercase letters, digits, and underscores. */
+function typesenseField(name: string): string {
+  return `facet_${name.toLowerCase().replace(/[^a-z0-9_]+/g, "_")}`;
+}
+
+/** The facet names the index's documents actually use, in code-point order. */
+function facetNames(operations: SyncOperations): string[] {
+  const names = new Set<string>();
+  for (const document of operations.documents) {
+    for (const name of Object.keys(document.facets)) names.add(name);
+  }
+  return [...names].sort();
+}
+
+/** The Typesense collection schema the index implies, so a facet stays a filterable string list. */
+function typesenseSchema(target: SearchTarget, operations: SyncOperations): Readonly<Record<string, unknown>> {
+  return {
+    name: target.index,
+    fields: [
+      { name: "id", type: "string" },
+      { name: "url", type: "string" },
+      { name: "block", type: "string", optional: true },
+      { name: "lang", type: "string", facet: true },
+      { name: "version", type: "string", optional: true, facet: true },
+      { name: "visibility", type: "string[]", facet: true },
+      { name: "title", type: "string" },
+      { name: "text", type: "string" },
+      ...facetNames(operations).map((name) => ({ name: typesenseField(name), type: "string[]", facet: true })),
+    ],
+  };
+}
+
+/** One document in the Typesense shape: fixed fields plus one string list per facet. */
+function typesenseDocument(document: SearchDocument): Readonly<Record<string, unknown>> {
+  const mapped: Record<string, unknown> = {
+    id: document.id,
+    url: document.url,
+    lang: document.lang,
+    visibility: document.visibility === "public" ? [] : document.visibility === "private" ? ["private"] : document.visibility,
+    title: document.title,
+    text: document.text,
+  };
+  if (document.block !== null) mapped.block = document.block;
+  if (document.version !== null) mapped.version = document.version;
+  for (const [name, values] of Object.entries(document.facets)) mapped[typesenseField(name)] = values;
+  return mapped;
+}
+
+/** The schema fields a Typesense collection answered with. */
+interface TypesenseCollection {
+  readonly fields?: readonly { readonly name?: unknown; readonly type?: unknown }[];
+}
+
+/**
+ * Reads the collection schema and refuses an incompatible one before any write. A missing collection is created with
+ * the index's schema, because there is no data to protect yet.
+ */
+async function typesenseCollection(
+  target: SearchTarget,
+  secret: string,
+  operations: SyncOperations,
+  transport: SearchTransport,
+): Promise<void> {
+  const base = target.endpoint.replace(/\/+$/, "");
+  const headers = { "content-type": "application/json", "x-typesense-api-key": secret };
+  const url = `${base}/collections/${encodeURIComponent(target.index)}`;
+  const existing = await transport({ method: "GET", url, headers });
+  if (existing.status === 404) {
+    checkResponse(
+      "typesense",
+      await transport({ method: "POST", url: `${base}/collections`, headers, body: JSON.stringify(typesenseSchema(target, operations)) }),
+    );
+    return;
+  }
+  checkResponse("typesense", existing);
+  let collection: TypesenseCollection;
+  try {
+    collection = JSON.parse(existing.body) as TypesenseCollection;
+  } catch {
+    throw new SearchSyncError("schema", `Typesense returned a collection that is not JSON.`);
+  }
+  const actual = new Map(
+    (collection.fields ?? [])
+      .filter((field) => typeof field.name === "string" && typeof field.type === "string")
+      .map((field) => [field.name as string, field.type as string]),
+  );
+  for (const field of typesenseSchema(target, operations).fields as { name: string; type: string }[]) {
+    const found = actual.get(field.name);
+    if (found === undefined) {
+      throw new SearchSyncError(
+        "schema",
+        `Typesense collection "${target.index}" has no field "${field.name}"; no document was written.`,
+      );
+    }
+    if (found !== field.type) {
+      throw new SearchSyncError(
+        "schema",
+        `Typesense collection "${target.index}" has "${field.name}" as ${found}, not ${field.type}; no document was written.`,
+      );
+    }
+  }
+}
+
+/** Writes the operations to one Typesense collection: an upsert import, then one delete per removed id. */
+async function typesenseSync(
+  target: SearchTarget,
+  secret: string,
+  operations: SyncOperations,
+  transport: SearchTransport,
+): Promise<void> {
+  const base = target.endpoint.replace(/\/+$/, "");
+  const collection = encodeURIComponent(target.index);
+  const headers = { "content-type": "text/plain", "x-typesense-api-key": secret };
+  await typesenseCollection(target, secret, operations, transport);
+  if (operations.documents.length > 0) {
+    const body = operations.documents.map((document) => JSON.stringify(typesenseDocument(document))).join("\n");
+    const imported = await transport({
+      method: "POST",
+      url: `${base}/collections/${collection}/documents/import?action=upsert`,
+      headers,
+      body,
+    });
+    checkResponse("typesense", imported);
+    for (const line of imported.body.split("\n")) {
+      if (line.trim() === "") continue;
+      let entry: { success?: unknown };
+      try {
+        entry = JSON.parse(line) as { success?: unknown };
+      } catch {
+        throw new SearchSyncError("response", "Typesense returned an import result that is not JSON.");
+      }
+      if (entry.success === false) {
+        throw new SearchSyncError("response", `Typesense rejected a document in collection "${target.index}".`);
+      }
+    }
+  }
+  for (const id of operations.delete) {
+    checkResponse(
+      "typesense",
+      await transport({
+        method: "DELETE",
+        url: `${base}/collections/${collection}/documents/${encodeURIComponent(id)}`,
+        headers: { "x-typesense-api-key": secret },
+      }),
+    );
+  }
+}
+
 /** Runs the operations on the target's provider. */
 async function execute(
   target: SearchTarget,
@@ -204,6 +352,7 @@ async function execute(
   transport: SearchTransport,
 ): Promise<void> {
   if (target.provider === "algolia") return algoliaSync(target, secret, operations, transport);
+  if (target.provider === "typesense") return typesenseSync(target, secret, operations, transport);
   throw new SearchSyncError("provider", `The ${target.provider} adapter is not implemented yet.`);
 }
 

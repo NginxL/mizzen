@@ -60,3 +60,7 @@ const receipt = await syncSearch({
 
 Algolia receives one batch of `updateObject` actions keyed by the index's stable id. The receipt records the counts,
 the index digest, and, on failure, a stable error code such as `credential`, `response`, or `network`.
+
+Typesense receives the same documents with each facet mapped to a filterable string-list field (`facet_<name>`). The
+adapter reads the collection schema first and refuses a missing or differently typed field before writing anything; an
+absent collection is created from the index schema. A rejected import line stays a failed sync.
