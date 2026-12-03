@@ -16,6 +16,7 @@ import { EXAMPLES_LOCK_FILE, validRunCommit, validRunDate } from "../examples/pi
 import {
   collectExamples,
   INTERACTIVE_LOCK_FILE,
+  exampleErrorOf,
   interactiveLockEntry,
   lockMismatch,
   readInteractiveLock,
@@ -255,7 +256,16 @@ async function runExamplesEmbedsRun(
     return 1;
   }
   const run = await runInteractiveExample({ sourceDir: collected.sourceDir, declaration: found.declaration });
-  const examples: Record<string, typeof entry> = { ...lock!.examples, [found.declaration.name]: { ...entry, ...(run.receipt === undefined ? {} : { receipt: run.receipt }) } };
+  const error = exampleErrorOf(found.declaration, run);
+  const { error: _previous, ...before } = entry;
+  const examples: Record<string, typeof entry> = {
+    ...lock!.examples,
+    [found.declaration.name]: {
+      ...before,
+      ...(run.receipt === undefined ? {} : { receipt: run.receipt }),
+      ...(error === undefined ? {} : { error }),
+    },
+  };
   await writeInteractiveLock(root, { version: 1, examples } satisfies InteractiveLock);
   io.log(JSON.stringify({
     status: run.status,

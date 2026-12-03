@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { lstat, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
-import type { Diagnostic, ExampleAsset, ExampleEmbed, ExampleProvider, ExampleSourceFile, ExampleState, InteractiveExample } from "../contracts/index.ts";
+import type { Diagnostic, ExampleAsset, ExampleEmbed, ExampleError, ExampleProvider, ExampleSourceFile, ExampleState, InteractiveExample } from "../contracts/index.ts";
 import type { SourcePos } from "../contracts/source.ts";
 import { sitePathProblem } from "../permissions/match.ts";
 import { discover } from "../content/discover.ts";
@@ -32,6 +32,8 @@ export interface InteractiveLockEntry {
   readonly dependencies: Readonly<Record<string, string>>;
   readonly files: Readonly<Record<string, string>>;
   readonly receipt?: SandboxReceipt;
+  /** The positioned failure the last run left, when it did not finish cleanly. */
+  readonly error?: ExampleError;
 }
 
 /** Every locked example, keyed by its stable name. */
@@ -67,7 +69,13 @@ function isLockEntry(value: unknown): value is InteractiveLockEntry {
   if (!isRecord(value.runtime) || typeof value.runtime.name !== "string" || typeof value.runtime.version !== "string") return false;
   if (!isRecord(value.dependencies) || Object.values(value.dependencies).some((version) => typeof version !== "string")) return false;
   if (!isRecord(value.files) || Object.values(value.files).some((digest) => typeof digest !== "string")) return false;
-  return value.receipt === undefined || isRecord(value.receipt);
+  if (value.receipt !== undefined && !isRecord(value.receipt)) return false;
+  if (value.error !== undefined) {
+    if (!isRecord(value.error) || typeof value.error.code !== "string" || typeof value.error.message !== "string" || !isRecord(value.error.pos)) return false;
+    const pos = value.error.pos;
+    if (typeof pos.file !== "string" || typeof pos.line !== "number" || typeof pos.column !== "number") return false;
+  }
+  return true;
 }
 
 /** Reads the lock; a missing file is no lock, and a malformed one is a problem a build reports once. */
@@ -108,6 +116,7 @@ export function interactiveLockText(lock: InteractiveLock): string {
       dependencies: sortedRecord(entry.dependencies),
       files: sortedRecord(entry.files),
       ...(entry.receipt === undefined ? {} : { receipt: entry.receipt }),
+      ...(entry.error === undefined ? {} : { error: entry.error }),
     };
   }
   return `${JSON.stringify({ version: 1, examples }, null, 2)}\n`;
@@ -123,6 +132,34 @@ export async function writeInteractiveLock(root: string, lock: InteractiveLock):
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
+}
+
+/**
+ * The positioned error a failed run leaves. The runner's stderr is searched for its own `file:line:column`, so a
+ * reader lands on the failing source line; without one, the entry file's first line is the position.
+ */
+export function exampleErrorOf(
+  declaration: ExampleDeclaration,
+  run: { readonly status: string; readonly stderr: string },
+): ExampleError | undefined {
+  if (run.status === "ok") return undefined;
+  const matches = [...run.stderr.matchAll(/(?:^|\n)([^\s:]+):(\d+):(\d+)(?::|\s|$)/g)];
+  const match = matches.at(-1);
+  const path = match?.[1]?.replace(/^\.\//, "");
+  const line = match === undefined ? 1 : Number(match[2]);
+  const column = match === undefined ? 1 : Number(match[3]);
+  const message = run.stderr.trim() === "" ? `The example runner ended with status ${run.status}.` : run.stderr.trim();
+  return {
+    code: "example.run-failed",
+    message,
+    pos: {
+      file: path === undefined ? `${declaration.dir}/${declaration.entry}` : `${declaration.dir}/${path}`,
+      line,
+      column,
+      endLine: line,
+      endColumn: column + 1,
+    },
+  };
 }
 
 /** The fallback state of an example whose declaration is valid but has no provider or run yet. */
@@ -625,6 +662,16 @@ export async function buildInteractiveExample(
     });
   }
   const receipt = entry !== undefined && mismatch === undefined ? entry.receipt : undefined;
+  const runError = entry !== undefined && mismatch === undefined ? entry.error : undefined;
+  if (runError !== undefined) {
+    diagnostics.push({
+      id: "example.run-failed",
+      severity: "warning",
+      message: `The last run of the example "${declaration.name}" failed: ${runError.message}`,
+      pos: runError.pos,
+      help: "Fix the entry and run `mizzen examples embeds run`, or remove the recorded receipt.",
+    });
+  }
   const active = declaration.embeds.length;
   const example: InteractiveExample = {
     version: 1,
@@ -646,6 +693,7 @@ export async function buildInteractiveExample(
     frame: { title: `${declaration.name} example`, tabIndex: 0, allow: "fullscreen" },
     source: options.pos,
     ...(receipt === undefined ? {} : { receipt }),
+    ...(runError === undefined ? {} : { error: runError }),
   };
   return { example, declaration, diagnostics };
 }

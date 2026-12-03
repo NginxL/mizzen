@@ -173,6 +173,38 @@ interface PageJson {
   };
   /** The page's recorded example results, keyed by fence id; absent when the page has no recorded evidence. */
   readonly examples?: Readonly<Record<string, PageJsonExample>> | undefined;
+  /** The page's interactive example, with its state and positioned failure; absent without a declaration. */
+  readonly example?: PageJsonInteractiveExample;
+}
+
+/** One interactive example, as page JSON publishes it: its state, locked inputs, files, and provider links. */
+interface PageJsonInteractiveExample {
+  readonly name: string;
+  readonly state: NonNullable<Page["example"]>["state"];
+  readonly states: NonNullable<Page["example"]>["states"];
+  readonly runtime: NonNullable<Page["example"]>["runtime"];
+  readonly dependencies: NonNullable<Page["example"]>["dependencies"];
+  readonly files: readonly { readonly path: string; readonly url: string; readonly sha256: string }[];
+  readonly embeds: readonly { readonly provider: string; readonly active: boolean; readonly url?: string }[];
+  readonly error?: { readonly code: string; readonly message: string; readonly file: string; readonly line: number; readonly column: number };
+}
+
+/** The interactive example row, or `undefined` when the page declares none. */
+function interactiveOf(page: Page): PageJson["example"] | undefined {
+  const example = page.example;
+  if (example === undefined) return undefined;
+  return {
+    name: example.name,
+    state: example.state,
+    states: example.states,
+    runtime: example.runtime,
+    dependencies: example.dependencies,
+    files: example.assets.map((asset) => ({ path: asset.path, url: asset.url, sha256: asset.sha256 })),
+    embeds: example.embeds.map((embed) => ({ provider: embed.provider, active: embed.active, ...(embed.url === undefined ? {} : { url: embed.url }) })),
+    ...(example.error === undefined
+      ? {}
+      : { error: { code: example.error.code, message: example.error.message, file: example.error.pos.file, line: example.error.pos.line, column: example.error.pos.column } }),
+  };
 }
 
 /** One recorded example, as page JSON publishes it: its state, provenance, and a summary of what it checked. */
@@ -251,6 +283,7 @@ export const pageJson: Output = {
       const record = recordOf(site, page);
       const list = listOf(page);
       const toc = customToc(page.toc);
+      const interactive = interactiveOf(page);
       const body: PageJson = {
         url: page.url,
         title: page.title,
@@ -265,6 +298,7 @@ export const pageJson: Output = {
         ...(page.stale === undefined ? {} : { stale: page.stale }),
         ...(pageSurface === undefined ? {} : { surface: pageSurface }),
         ...(examplesOf(page) === undefined ? {} : { examples: examplesOf(page) }),
+        ...(interactive === undefined ? {} : { example: interactive }),
       };
       files.push({
         path,
