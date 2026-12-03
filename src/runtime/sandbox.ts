@@ -12,9 +12,9 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import type {
   AccessPolicyProblem,
   SandboxArtifact,
@@ -23,7 +23,8 @@ import type {
   SandboxResourceUse,
   SandboxRunStatus,
 } from "../contracts/permissions.ts";
-import { parseSandboxProfile } from "./sandbox-profile.ts";
+import { pathMatches } from "../permissions/match.ts";
+import { parseSandboxProfile, sandboxProfileDigest } from "./sandbox-profile.ts";
 
 /** The folders one run owns while it exists. */
 export interface SandboxWorkspace {
@@ -79,6 +80,17 @@ export interface SandboxRunResult {
 const TRUNCATION_MARKER = "\n[output truncated]\n";
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
+
+/** A boundary refused the run before it could cross it. */
+class SandboxBoundaryError extends Error {
+  readonly problems: readonly AccessPolicyProblem[];
+
+  constructor(problems: readonly AccessPolicyProblem[]) {
+    super(problems[0]?.message ?? "The sandbox boundary refused the run.");
+    this.name = "SandboxBoundaryError";
+    this.problems = problems;
+  }
+}
 
 /** Removes terminal control sequences and control characters while keeping tabs and newlines. */
 export function cleanSandboxOutput(text: string): string {
@@ -187,6 +199,7 @@ function runProcess(
     let timer: ReturnType<typeof setTimeout> | undefined;
     let child: ChildProcess;
 
+    const onAbort = (): void => stop("cancelled");
     const finish = (exitCode: number | null): void => {
       if (settled) return;
       settled = true;
@@ -200,15 +213,9 @@ function runProcess(
       clearTimeout(timer);
       killGroup(child?.pid);
     };
-    const onAbort = (): void => stop("cancelled");
 
     try {
-      child = spawn(command, [...args], {
-        cwd,
-        env,
-        detached: true,
-        stdio: ["ignore", "pipe", "pipe"],
-      });
+      child = spawn(command, [...args], { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     } catch (error) {
       stderr.push(Buffer.from(`${messageOf(error)}\n`));
       status = "failed";
@@ -241,8 +248,140 @@ function runProcess(
   });
 }
 
+function digestOfBuffer(data: Buffer): string {
+  return createHash("sha256").update(data).digest("hex");
+}
+
 function digestOf(text: string): { sha256: string; bytes: number } {
-  return { sha256: createHash("sha256").update(text).digest("hex"), bytes: Buffer.byteLength(text) };
+  return { sha256: digestOfBuffer(Buffer.from(text)), bytes: Buffer.byteLength(text) };
+}
+
+/** The name of one entry, compared by code point so a listing never depends on the host locale. */
+function byCodePoint(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** One file under a workspace folder, named by its workspace-relative POSIX path. */
+interface WorkspaceFile {
+  readonly path: string;
+  readonly absolute: string;
+  readonly bytes: number;
+  readonly sha256: string;
+}
+
+/**
+ * Lists the regular files under `root`. A symlink is refused instead of followed, so a link cannot carry the walk
+ * outside the workspace; the same rule applies to the snapshot and the overlay after the run.
+ */
+async function listFiles(root: string, prefix = ""): Promise<WorkspaceFile[]> {
+  const directory = join(root, prefix);
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files: WorkspaceFile[] = [];
+  for (const entry of [...entries].sort((a, b) => byCodePoint(a.name, b.name))) {
+    const path = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+    const absolute = join(root, path);
+    if (entry.isSymbolicLink()) {
+      throw new SandboxBoundaryError([
+        { path: `/${path}`, code: "sandbox.symlink", message: `\`${path}\` is a symbolic link; the sandbox never follows one.` },
+      ]);
+    }
+    if (entry.isDirectory()) {
+      files.push(...(await listFiles(root, path)));
+    } else if (entry.isFile()) {
+      const data = await readFile(absolute);
+      files.push({ path, absolute, bytes: data.length, sha256: digestOfBuffer(data) });
+    }
+  }
+  return files;
+}
+
+/** True when the profile allows reading `path`. */
+function readable(profile: SandboxProfile, path: string): boolean {
+  return profile.filesystem.read.some((pattern) => pattern === "**" || pattern === "*" || pathMatches(pattern, path));
+}
+
+/**
+ * Copies the readable files of `source` into `destination`, keeping only workspace-relative paths. A symbolic link or
+ * a path outside `source` is refused before anything is copied.
+ */
+async function copyTree(source: string, destination: string, profile: SandboxProfile): Promise<void> {
+  const root = resolve(source);
+  const info = await stat(root);
+  if (!info.isDirectory()) {
+    throw new SandboxBoundaryError([{ path: "/source", code: "sandbox.source-invalid", message: "`source` must be a directory." }]);
+  }
+  for (const file of await listFiles(root)) {
+    if (!readable(profile, file.path)) continue;
+    const target = resolve(destination, file.path);
+    if (target !== destination && !target.startsWith(destination + sep)) {
+      throw new SandboxBoundaryError([{ path: `/${file.path}`, code: "sandbox.escape", message: `\`${file.path}\` escapes the workspace.` }]);
+    }
+    await mkdir(dirname(target), { recursive: true });
+    await copyFile(file.absolute, target);
+  }
+}
+
+/** Makes the snapshot read-only for the child: directories are unlistable-to-write and files are read-only. */
+async function sealTree(root: string): Promise<void> {
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) {
+      await sealTree(path);
+      await chmod(path, 0o555);
+    } else if (entry.isFile()) {
+      await chmod(path, 0o444);
+    }
+  }
+  await chmod(root, 0o555);
+}
+
+/** Restores write permission so cleanup can remove a sealed snapshot. Only run-owned folders are passed here. */
+async function unsealTree(root: string): Promise<void> {
+  for (const entry of await readdir(root, { withFileTypes: true }).catch(() => [])) {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) await unsealTree(path);
+    await chmod(path, 0o755).catch(() => {});
+  }
+  await chmod(root, 0o755).catch(() => {});
+}
+
+/** Removes a workspace kept with `keepWorkspace`, including the read-only snapshot. Only run-owned folders belong here. */
+export async function removeSandboxWorkspace(workspace: SandboxWorkspace): Promise<void> {
+  await unsealTree(workspace.root);
+  await rm(workspace.root, { recursive: true, force: true }).catch(() => {});
+}
+
+/** A digest of the snapshot tree: sorted path, byte length, and content hash, one line per file. */
+function treeDigest(files: readonly WorkspaceFile[]): string {
+  const lines = files.map((file) => `${file.path}\0${file.bytes}\0${file.sha256}\n`).join("");
+  return digestOfBuffer(Buffer.from(lines));
+}
+
+interface OverlayDiff {
+  readonly changed: readonly string[];
+  readonly artifacts: readonly SandboxArtifact[];
+  readonly diskBytes: number;
+}
+
+/** Compares the overlay with the snapshot: additions, changes, and deletions, all workspace-relative. */
+async function diffTrees(snapshot: string, overlay: string): Promise<OverlayDiff> {
+  const before = new Map((await listFiles(snapshot)).map((file) => [file.path, file]));
+  const after = await listFiles(overlay);
+  const changed: string[] = [];
+  const artifacts: SandboxArtifact[] = [];
+  let diskBytes = 0;
+  for (const file of after) {
+    diskBytes += file.bytes;
+    const previous = before.get(file.path);
+    if (previous === undefined || previous.sha256 !== file.sha256 || previous.bytes !== file.bytes) {
+      changed.push(file.path);
+      artifacts.push({ path: file.path, sha256: file.sha256, bytes: file.bytes });
+    }
+  }
+  for (const path of before.keys()) {
+    if (!after.some((file) => file.path === path)) changed.push(path);
+  }
+  return { changed: changed.sort(byCodePoint), artifacts, diskBytes };
 }
 
 /**
@@ -270,13 +409,23 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
   const profile = parsed.profile;
 
   let root: string | undefined;
+  let sealed = false;
   try {
     root = await mkdtemp(join(tmpdir(), "mizzen-sandbox-"));
-    await mkdir(join(root, "snapshot"), { recursive: true });
-    await mkdir(join(root, "overlay"), { recursive: true });
+    const snapshot = join(root, "snapshot");
+    const overlay = join(root, "overlay");
+    await mkdir(snapshot, { recursive: true });
+    await mkdir(overlay, { recursive: true });
     await mkdir(join(root, "home"), { recursive: true });
     await mkdir(join(root, "tmp"), { recursive: true });
-    const overlay = join(root, "overlay");
+
+    if (request.source !== undefined) {
+      await copyTree(request.source, snapshot, profile);
+      await copyTree(snapshot, overlay, profile);
+      await sealTree(snapshot);
+      sealed = true;
+    }
+    const snapshotDigest = treeDigest(await listFiles(snapshot));
 
     const runStarted = performance.now();
     const outcome = await runProcess(
@@ -288,19 +437,20 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
       request.signal,
     );
     const durationMs = performance.now() - runStarted;
+    const diff = await diffTrees(snapshot, overlay);
     const outputBytes = Buffer.byteLength(outcome.stdout) + Buffer.byteLength(outcome.stderr);
-    const resources: SandboxResourceUse = { durationMs, diskBytes: 0, outputBytes };
+    const resources: SandboxResourceUse = { durationMs, diskBytes: diff.diskBytes, outputBytes };
     const receipt: SandboxReceipt = {
       version: 1,
-      profile: "",
-      snapshot: "",
+      profile: sandboxProfileDigest(profile),
+      snapshot: snapshotDigest,
       command: [request.command, ...(request.args ?? [])],
       env: [...profile.env],
       status: outcome.status,
       exitCode: outcome.exitCode,
       stdout: digestOf(outcome.stdout),
       stderr: digestOf(outcome.stderr),
-      artifacts: [],
+      artifacts: diff.artifacts,
       resources,
     };
     return {
@@ -310,13 +460,29 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
       stderr: outcome.stderr,
       problems: [],
       durationMs: performance.now() - started,
-      changed: [],
-      artifacts: [],
+      changed: diff.changed,
+      artifacts: diff.artifacts,
       resources,
-      ...(request.keepWorkspace === true ? { workspace: { root, snapshot: join(root, "snapshot"), overlay } } : {}),
+      ...(request.keepWorkspace === true ? { workspace: { root, snapshot, overlay } } : {}),
       receipt,
     };
   } catch (error) {
+    if (error instanceof SandboxBoundaryError) {
+      return {
+        status: "denied",
+        exitCode: null,
+        stdout: "",
+        stderr: "",
+        problems: error.problems,
+        durationMs: performance.now() - started,
+        changed: [],
+        artifacts: [],
+        resources: { durationMs: 0, diskBytes: 0, outputBytes: 0 },
+        ...(request.keepWorkspace === true && root !== undefined
+          ? { workspace: { root, snapshot: join(root, "snapshot"), overlay: join(root, "overlay") } }
+          : {}),
+      };
+    }
     return {
       status: "failed",
       exitCode: null,
@@ -330,6 +496,7 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
     };
   } finally {
     if (root !== undefined && request.keepWorkspace !== true) {
+      if (sealed) await unsealTree(join(root, "snapshot"));
       await rm(root, { recursive: true, force: true }).catch(() => {});
     }
   }
