@@ -9,6 +9,7 @@ import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Diagnostic } from "../../contracts/index.ts";
 import type { ContextRequest } from "../../contracts/context-request.ts";
+import type { GatewayPolicyLock } from "../../contracts/clients.ts";
 import type { AgentIdentity } from "../../contracts/permissions.ts";
 import type { TaskEvent } from "../../contracts/task.ts";
 import { verifyProof } from "../../cli/edit-verify.ts";
@@ -87,6 +88,7 @@ interface SessionFile {
   snapshot: string;
   asOf?: string;
   identity?: AgentIdentity;
+  policy?: GatewayPolicyLock;
   nextOperation: number;
   operations: StoredOperation[];
 }
@@ -129,6 +131,18 @@ function receiptIdOf(key: string): string {
 /** True when two identities name the same agent, client, and credential reference. */
 function sameIdentity(a: AgentIdentity, b: AgentIdentity): boolean {
   return a.agent === b.agent && a.client === b.client && a.credential === b.credential;
+}
+
+/** True when two policy locks name the same version and digest. */
+function samePolicyLock(a: GatewayPolicyLock, b: GatewayPolicyLock): boolean {
+  return a.version === b.version && a.hash === b.hash;
+}
+
+/** True when a stored value still has a policy version and digest. */
+function isPolicyLock(value: unknown): value is GatewayPolicyLock {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const raw = value as Record<string, unknown>;
+  return typeof raw.version === "number" && typeof raw.hash === "string" && raw.hash !== "";
 }
 
 /** True when a stored value still has the three non-empty identity fields. */
@@ -186,6 +200,11 @@ export class Session {
     return this.#internal.file.asOf;
   }
 
+  /** The policy version and digest this session is locked to, if the server serves a policy. */
+  get policy(): GatewayPolicyLock | undefined {
+    return this.#internal.file.policy;
+  }
+
   /** The verified identity this session is bound to, if the server checks credentials. */
   get identity(): AgentIdentity | undefined {
     return this.#internal.file.identity;
@@ -228,6 +247,11 @@ export class Runtime {
     LIVE.add(this.#owner);
   }
 
+  /** How many sessions are open in this process. */
+  get sessionCount(): number {
+    return this.#sessions.size;
+  }
+
   /** Sends progress notifications when the transport can carry them. */
   notify: ((message: Record<string, unknown>) => void) | undefined;
 
@@ -244,6 +268,7 @@ export class Runtime {
     pin: boolean,
     asOf?: string,
     identity?: AgentIdentity,
+    policy?: GatewayPolicyLock,
   ): Promise<Session> {
     await this.#load();
     const id = idOf(token);
@@ -260,6 +285,17 @@ export class Runtime {
       internal = { file, resumed: false };
       this.#sessions.set(id, internal);
       this.#resume(internal);
+    }
+    if (internal.file.policy !== undefined && (policy === undefined || !samePolicyLock(internal.file.policy, policy))) {
+      throw new McpError(
+        "policy-lock",
+        "The access policy changed since this session opened; reload the pinned policy or start a new session.",
+        { retryable: false, stage: "protocol" },
+      );
+    }
+    if (policy !== undefined && internal.file.policy === undefined) {
+      internal.file.policy = policy;
+      await this.save(internal);
     }
     if (identity !== undefined) {
       if (internal.file.identity !== undefined && !sameIdentity(internal.file.identity, identity)) {
@@ -468,6 +504,7 @@ export class Runtime {
         snapshot: typeof parsed.snapshot === "string" ? parsed.snapshot : snapshot,
         ...(typeof parsed.asOf === "string" ? { asOf: parsed.asOf } : {}),
         ...(isAgentIdentity(parsed.identity) ? { identity: parsed.identity } : {}),
+        ...(isPolicyLock(parsed.policy) ? { policy: parsed.policy } : {}),
         nextOperation: typeof parsed.nextOperation === "number" ? parsed.nextOperation : 1,
         operations: parsed.operations.filter(isOperation),
       };

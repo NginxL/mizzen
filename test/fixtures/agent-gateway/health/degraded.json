@@ -1,0 +1,28 @@
+{
+  "transport": "stdio",
+  "project": "atlas",
+  "snapshot": "snap:2f5a8c1de4b7a9306c1f8d2e5b4a7c90",
+  "asOf": "2026-01-15",
+  "contract": {
+    "version": 1,
+    "sessionVersion": 1,
+    "agreed": [
+      "tools"
+    ],
+    "missing": [
+      "editing"
+    ]
+  },
+  "queue": {
+    "running": 1,
+    "waiting": 2,
+    "maxInFlight": 4,
+    "maxQueue": 32
+  },
+  "sessions": {
+    "open": 2,
+    "max": 16
+  },
+  "authenticated": true,
+  "authorization": "Bearer key-secret"
+}

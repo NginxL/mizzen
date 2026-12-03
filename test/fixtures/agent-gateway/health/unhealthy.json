@@ -1,0 +1,28 @@
+{
+  "transport": "remote",
+  "project": "atlas",
+  "snapshot": "",
+  "asOf": "2026-01-15",
+  "contract": {
+    "version": 1,
+    "sessionVersion": 1,
+    "agreed": [
+      "tools",
+      "resources",
+      "notifications"
+    ],
+    "missing": []
+  },
+  "queue": {
+    "running": 1,
+    "waiting": 0,
+    "maxInFlight": 4,
+    "maxQueue": 32
+  },
+  "sessions": {
+    "open": 1,
+    "max": 16
+  },
+  "authenticated": false,
+  "credential": "key-secret"
+}

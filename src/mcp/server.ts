@@ -12,8 +12,10 @@ import type { Readable, Writable } from "node:stream";
 import type { ClientHello, ClientProfile } from "../contracts/clients.ts";
 import { GATEWAY_SESSION_VERSION } from "../contracts/version.ts";
 import { detectClient } from "../clients/detect.ts";
+import { policyLockOf } from "../permissions/lock.ts";
 import { CLIENT_CONTRACT_VERSION } from "../clients/version.ts";
 import { credentialOf, type CredentialVerifier } from "./gateway/identity.ts";
+import { healthReport, type HealthReport, type HealthTransport } from "./health.ts";
 import { DEFAULT_LIMITS, MAX_PACK_TOKENS, McpError, capAnswer, scrub, timeoutFor, type Limits } from "./limits.ts";
 import { contractDescriptor } from "./descriptor.ts";
 import type { Registry } from "./registry.ts";
@@ -27,6 +29,9 @@ export const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as 
 
 /** The version of the extra contract this server announces beside the MCP protocol version. */
 export const CONTRACT_VERSION = 1;
+
+/** Every client capability this contract negotiates, in report order. */
+const CAPABILITY_NAMES = ["tools", "resources", "notifications", "progress", "longRunningTasks", "approvals", "editing", "cursors"] as const;
 
 export interface ServerInfo {
   readonly name: string;
@@ -68,6 +73,8 @@ export interface Server {
   serve(input: Readable, output: Writable): Promise<void>;
   /** Stops background work and releases this server's session files; safe to call twice. */
   close(): Promise<void>;
+  /** The redacted health report of this server on one transport. */
+  health(transport?: HealthTransport): HealthReport;
 }
 
 export function createServer(options: ServerOptions): Server {
@@ -88,6 +95,7 @@ export function createServer(options: ServerOptions): Server {
   const controllers = new Map<string, AbortController>();
   const descriptor = contractDescriptor(options.registry.tools, SUPPORTED_VERSIONS);
   const servedProject = options.project ?? "default";
+  const policyLock = options.site.access === undefined ? undefined : policyLockOf(options.site.access);
 
   /** The project a caller names under `_meta.mizzen.project`, as a string or an object's `id`. */
   function declaredProject(params: Record<string, unknown>): string | undefined {
@@ -173,12 +181,31 @@ export function createServer(options: ServerOptions): Server {
         stage: "protocol",
       });
     }
-    const session = await runtime.openSession(token, options.site.snapshot, version, false, options.site.asOf, identity);
+    const session = await runtime.openSession(token, options.site.snapshot, version, false, options.site.asOf, identity, policyLock);
     const previous = session.snapshot;
     if (pin && (session.snapshot !== options.site.snapshot || (options.site.asOf !== undefined && session.asOf !== options.site.asOf))) {
       await session.pin(options.site.snapshot, options.site.asOf);
     }
     return { session, previous };
+  }
+
+  function health(transport: HealthTransport = "stdio"): HealthReport {
+    const agreed = profile === undefined ? [] : CAPABILITY_NAMES.filter((name) => profile!.capabilities[name]);
+    return healthReport({
+      transport,
+      project: servedProject,
+      snapshot: options.site.snapshot,
+      ...(options.site.asOf === undefined ? {} : { asOf: options.site.asOf }),
+      contract: {
+        version: CONTRACT_VERSION,
+        sessionVersion: GATEWAY_SESSION_VERSION,
+        agreed,
+        missing: profile?.fallbacks.map((fallback) => fallback.capability) ?? [],
+      },
+      queue: { running: inFlight, waiting: queue.length, maxInFlight: limits.maxInFlight, maxQueue: limits.maxQueue },
+      sessions: { open: runtime.sessionCount, max: limits.maxSessions },
+      authenticated: transport !== "remote" || options.verifyCredential !== undefined,
+    });
   }
 
   function capabilities(session: Session, resources: boolean) {
@@ -597,5 +624,6 @@ export function createServer(options: ServerOptions): Server {
     handle,
     serve,
     close: () => runtime.close(),
+    health,
   };
 }
