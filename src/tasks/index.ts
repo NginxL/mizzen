@@ -54,4 +54,16 @@ export {
   sealDurableState,
   startDurableTask,
 } from "./durable.ts";
+export {
+  commitDurableStep,
+  DURABLE_STATE_DIR,
+  durableCheckpointPath,
+  durableStatePath,
+  readDurableStateFile,
+  recordDurableStep,
+  saveDurableState,
+  type DurableCommitResult,
+  type DurableStepInput,
+  type DurableWriteOptions,
+} from "./durable-store.ts";
 export { relatedTasks } from "./related.ts";

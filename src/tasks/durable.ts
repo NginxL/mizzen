@@ -44,8 +44,11 @@ export function durableChecksum(state: Omit<DurableTaskState, "checksum">): stri
 }
 
 /** Returns the state with the checksum its content requires. */
-export function sealDurableState(state: Omit<DurableTaskState, "checksum">): DurableTaskState {
-  return { ...state, checksum: durableChecksum(state) };
+export function sealDurableState(
+  state: Omit<DurableTaskState, "checksum"> | DurableTaskState,
+): DurableTaskState {
+  const { checksum: _checksum, ...rest } = state as DurableTaskState;
+  return { ...rest, checksum: durableChecksum(rest) };
 }
 
 /** The stable idempotency key of one step: task, position, and step id, never a clock. */

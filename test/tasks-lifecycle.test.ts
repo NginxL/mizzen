@@ -9,6 +9,7 @@ import {
   transitionTask,
 } from "../src/tasks/lifecycle.ts";
 import { parseDurableTaskState, startDurableTask } from "../src/tasks/durable.ts";
+import { recordDurableStep } from "../src/tasks/durable-store.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -163,4 +164,15 @@ test("a registered task starts one sealed durable state pinned to its snapshot",
   assert.equal(started.state.step, 0);
   assert.equal(started.state.status, "ready");
   assert.deepEqual(parseDurableTaskState(started.state).problems, []);
+});
+
+test("a successful durable step records its checkpoint and output digest", () => {
+  const task = registered();
+  const started = startDurableTask(task, "policy-v1");
+  assert.ok(started.state);
+  const step = recordDurableStep(started.state, { id: "compile", output: "a".repeat(64) });
+  assert.deepEqual(step.problems, []);
+  assert.equal(step.state?.step, 1);
+  assert.equal(step.state?.checkpoint?.id, "compile");
+  assert.equal(step.state?.checkpoint?.output, "a".repeat(64));
 });
