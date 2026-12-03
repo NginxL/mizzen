@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { main } from "../src/cli/index.ts";
 import type { TraceDocument } from "../src/contracts/trace.ts";
 import { parseTrace } from "../src/trace/parse.ts";
+import { AUDIT_SECRET, auditCopy, auditFixture } from "./audit-fixture.ts";
 import { traceFixture } from "./trace-fixture.ts";
 
 /** Captures what a command prints. */
@@ -147,6 +148,52 @@ test("a malformed trace and a missing subcommand are usage errors", async () => 
     const unknown = capture();
     assert.equal(await main(["trace", "deploy", file], unknown.io), 2);
     assert.match(unknown.err.join(""), /unknown trace subcommand/);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("trace audit queries as JSON and Markdown and verifies the hash chain", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "mizzen-audit-cli-"));
+  try {
+    const file = join(folder, "audit.json");
+    writeFileSync(file, `${JSON.stringify(auditFixture(), null, 2)}\n`, "utf8");
+
+    const denied = capture();
+    assert.equal(await main(["trace", "audit", file, "--outcome", "denied"], denied.io), 0, denied.err.join("\n"));
+    const events = JSON.parse(denied.out.join("")) as readonly { readonly sequence: number }[];
+    assert.deepEqual(events.map((event) => event.sequence), [2]);
+
+    const markdown = capture();
+    assert.equal(
+      await main(["trace", "audit", file, "--actor", "person-armin", "--format", "markdown"], markdown.io),
+      0,
+    );
+    assert.match(markdown.out.join(""), /^\| 0 \| 2026-03-01T10:00:00Z \| agent-writer \(cli\/1\.0\) \| person\/person-armin \|/m);
+    assert.equal(markdown.out.join("").includes(AUDIT_SECRET), false);
+
+    const none = capture();
+    assert.equal(await main(["trace", "audit", file, "--outcome", "skipped"], none.io), 0);
+    assert.deepEqual(JSON.parse(none.out.join("")), []);
+
+    const invalid = capture();
+    assert.equal(await main(["trace", "audit", file, "--outcome", "lost"], invalid.io), 2);
+    assert.match(invalid.err.join(""), /--outcome must be one of/);
+
+    const ok = capture();
+    assert.equal(await main(["trace", "audit", "verify", file], ok.io), 0, ok.err.join("\n"));
+    assert.equal((JSON.parse(ok.out.join("")) as { readonly ok: boolean }).ok, true);
+
+    const tampered = auditCopy();
+    tampered.events[0].outcome = "denied";
+    writeFileSync(file, `${JSON.stringify(tampered, null, 2)}\n`, "utf8");
+    const bad = capture();
+    assert.equal(await main(["trace", "audit", "verify", file], bad.io), 1);
+    assert.match(bad.err.join(""), /audit\.hash/);
+
+    const usage = capture();
+    assert.equal(await main(["trace", "audit"], usage.io), 0);
+    assert.match(usage.out.join(""), /Usage: mizzen trace audit/);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
