@@ -1,6 +1,6 @@
 /**
- * Shared reading of a collection's search settings, used by the Pagefind index and the facets file. This file exports
- * no output, so the pipeline skips it.
+ * Shared reading of a collection's search settings, used by the Pagefind index, the facets file, and the provider-neutral
+ * search index. This file exports no output, so the pipeline skips it.
  */
 import type {
   CollectionConfig,
@@ -41,6 +41,33 @@ export const SEARCH_SCOPE = { parameter: "scope", project: "project", all: "all"
 /** Compares by code point, never by locale. */
 export function byCodePoint(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Strips the site `base` from a page URL, along whole path segments only. Every URL the model carries includes
+ * `base`, while the output folder is what deploys under `base` (GitHub Pages project sites), so the section must
+ * not repeat it. A URL that does not start with the base (which the model never makes) passes through untouched.
+ */
+export function underBase(url: string, base: string): string {
+  if (base === "") return url;
+  if (url === base || url.startsWith(`${base}/`)) return url.slice(base.length) || "/";
+  return url;
+}
+
+/** The section a page that sits at the site root belongs to, like `llms.ts` does for links outside a group. */
+const ROOT_SECTION = "Pages";
+
+/**
+ * The page's section, as the first folder of its URL below `base`: `/rules/cache-017/` is `rules`, a page directly
+ * under `base` is `Pages`, and a URL that names a file (`/404.html`) belongs to the folder above it. The value is
+ * a URL segment, so it matches the navigation's paths and needs no theme or navigation lookup.
+ */
+export function sectionOf(url: string, base: string): string {
+  const segments = underBase(url, base)
+    .split("/")
+    .filter((segment) => segment !== "");
+  if (segments.length > 0 && segments.at(-1)!.includes(".")) segments.pop();
+  return segments[0] ?? ROOT_SECTION;
 }
 
 /** One record page and the fields search reads from it. */
@@ -93,6 +120,17 @@ export function searchableRecords(site: Site): readonly SearchableRecord[] {
     records.push(record);
   }
   return records;
+}
+
+/**
+ * Every page the search index keeps, in the model's URL order: a document page that does not turn search off, and a
+ * record page whose record the collection search settings keep.
+ */
+export function indexablePages(site: Site, records: readonly SearchableRecord[]): readonly Page[] {
+  const kept = new Set(records.map((record) => record.page.url));
+  return site.pages.filter(
+    (page) => page.kind === "doc" && page.frontMatter.search !== false && (page.record === undefined || kept.has(page.url)),
+  );
 }
 
 /** A value as one string, or `undefined` when it is not a scalar. */
