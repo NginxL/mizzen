@@ -87,7 +87,8 @@ meaning, and one sentence that says what to write instead.
 | `change-envelope.invalid-snapshot` | A snapshot file path is absolute, uses backslashes, or escapes with `..`. |
 | `change-envelope.snapshot-id` | A supplied `base.id` or `target.id` differs from the derived id. |
 | `change-envelope.invalid-scope` | A scope entry is empty, repeated, or a file path that escapes the root, or the whole scope is empty. |
-| `change-envelope.invalid-evidence` | An evidence id is empty. |
+| `change-envelope.invalid-evidence` | An evidence id or ref is empty. |
+| `change-envelope.invalid-acceptance` | An acceptance id, statement, or check is empty. |
 | `change-envelope.duplicate-id` | Two evidence or acceptance entries share an id. |
 | `change-envelope.evidence-unknown` | An acceptance check cites an evidence id the envelope does not carry. |
 | `change-envelope.id` | A supplied `id` differs from the derived id. |
