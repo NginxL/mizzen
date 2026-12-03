@@ -226,7 +226,7 @@ test("every command usage names is dispatched", async () => {
         .map((line) => line.trim().split(/\s+/)[0]!),
     ),
   ];
-  assert.deepEqual(commands, ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "federation", "propagate", "graph", "import", "init", "knowledge", "decisions", "mcp", "network", "pack", "published-site", "readiness", "references", "reproduce", "stale", "trace", "urls", "verify", "versions", "surface", "watch", "inputs", "tool"]);
+  assert.deepEqual(commands, ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "federation", "propagate", "graph", "import", "init", "knowledge", "decisions", "mcp", "network", "pack", "published-site", "readiness", "references", "reproduce", "stale", "trace", "urls", "verify", "versions", "surface", "watch", "workflow", "inputs", "tool"]);
   for (const command of commands) {
     const { errors, io } = capture();
     const status = await main([command, "--help"], io);

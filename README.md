@@ -150,6 +150,7 @@ Commands:
                             Copy the current pages and navigation into a new version folder
   surface [dir]             Report public-surface documentation coverage and gaps (--json, --baseline, --min)
   watch [dir]               Rebuild the site whenever a source or theme file changes
+  workflow <subcommand>     List, verify, or run a versioned workflow pack (--dir, --lock, --json)
   inputs export [dir]       Write selected collection sources to one transferable package (--collections, --out)
   inputs inspect <file>     Print a package's format, inputs, sizes, and hashes (--json); changes nothing
   inputs verify <file>      Check every content hash and that no undeclared bytes follow; changes nothing
@@ -335,6 +336,7 @@ From this repository, run it as `node bin/mizzen.ts`; from a site that installed
 | `mizzen versions snapshot <vN> [dir]` | Copies every current page and the navigation into a new `vN/` folder and prints the files it wrote. `--dry-run` prints the same list and writes nothing. A name that exists, an invalid name, or a version that is not newer is refused and nothing is written; exits `1` on a refusal and `2` on a usage problem. |
 | `mizzen surface [dir] --json --baseline <file> --min <percent> --version <v>` | Inventories the public surface — TypeScript symbols, CLI commands and flags, config keys, OpenAPI operations, data fields, and versions — matches it to documentation evidence, and prints the versioned report: counts and percentages by area, the items with complete, partial, or no documentation, and every gap with its kind, id, source, and introduction version. A documented exclusion is counted apart from a gap. `--baseline` compares two reports and reports added, removed, and newly documented items without a file rename counting as a regression; `--min` exits `1` below the documented percentage. Writes nothing but the report. See [Public surface coverage](docs/public-surface.md). |
 | `mizzen watch [dir] --out <dir> --theme <dir>` | Builds `dir` once, then rebuilds whenever a source or theme file changes. Changes are debounced and builds run one at a time, in order; an unchanged build is restored from `.mizzen/cache`. Ctrl-C stops the watcher. |
+| `mizzen workflow` | Lists the shipped packs and the manifests in `.mizzen/workflow-packs` or `--dir` folders in stable order, verifies one manifest against its reviewed `--lock`, or runs one pack with a caller-supplied `--steps` file, parameters, snapshot, and key. `run` writes the durable checkpoint and result record under `.mizzen/agent/workflow`; nothing contacts a registry. See [Workflow packs](docs/workflow-packs/custom-pack.md). |
 
 `--out` is resolved from the current working directory, not from the site root, for `build`, `dev`, `pack`, and `watch`; `dev`'s default is `<site>/.mizzen/dev` and `watch`'s is `<site>/.mizzen/watch`. `check` is the command to use in CI: it never touches `dist`. `pack` reads the site model and never the theme, so it needs no theme root.
 

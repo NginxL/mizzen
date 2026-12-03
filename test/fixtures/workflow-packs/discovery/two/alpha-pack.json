@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "acme/alpha",
+  "title": "Alpha local pack",
+  "packVersion": "0.1.0",
+  "inputs": [{ "name": "note", "type": "string", "required": true }],
+  "capabilities": ["read:content"],
+  "policy": { "approval": "none" },
+  "steps": [
+    {
+      "id": "read",
+      "uses": "acme.read",
+      "inputs": ["note"],
+      "outputs": ["note-summary"],
+      "budget": { "contextTokens": 500, "toolCalls": 1, "timeMs": 30000 },
+      "checkpoint": true
+    }
+  ],
+  "outputs": [{ "id": "note-summary", "evidence": ["source-span"], "checks": ["note"] }],
+  "acceptance": [{ "id": "note", "statement": "The note was read.", "check": "note" }]
+}
