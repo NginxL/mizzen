@@ -12,6 +12,7 @@ import type { Readable, Writable } from "node:stream";
 import type { ClientHello, ClientProfile } from "../contracts/clients.ts";
 import { GATEWAY_SESSION_VERSION } from "../contracts/version.ts";
 import { detectClient } from "../clients/detect.ts";
+import { CLIENT_CONTRACT_VERSION } from "../clients/version.ts";
 import { credentialOf, type CredentialVerifier } from "./gateway/identity.ts";
 import { DEFAULT_LIMITS, MAX_PACK_TOKENS, McpError, capAnswer, scrub, timeoutFor, type Limits } from "./limits.ts";
 import { contractDescriptor } from "./descriptor.ts";
@@ -413,6 +414,36 @@ export function createServer(options: ServerOptions): Server {
     return tool?.stage ?? "read";
   }
 
+  /**
+   * Refuses a hello this build cannot serve before any session or tool state changes: an unreadable or newer client
+   * contract, or a gateway session contract this build does not speak. Every other mismatch is a reported fallback.
+   */
+  function negotiate(params: Record<string, unknown>, detected: ClientProfile): void {
+    const problems = detected.problems.filter(
+      (problem) => problem.code === "client.version-newer" || problem.code === "client.version-invalid",
+    );
+    if (problems.length > 0) {
+      throw new McpError("contract-unsupported", problems.map((problem) => problem.message).join(" "), {
+        retryable: false,
+        stage: "protocol",
+        data: { supported: CLIENT_CONTRACT_VERSION, problems },
+      });
+    }
+    const meta = params._meta;
+    const mizzen = typeof meta === "object" && meta !== null && !Array.isArray(meta) ? (meta as Record<string, unknown>).mizzen : undefined;
+    const asked =
+      typeof mizzen === "object" && mizzen !== null && !Array.isArray(mizzen)
+        ? (mizzen as Record<string, unknown>).sessionContractVersion
+        : undefined;
+    if (asked !== undefined && asked !== GATEWAY_SESSION_VERSION) {
+      throw new McpError(
+        "contract-unsupported",
+        `Session contract version ${JSON.stringify(asked)} is not the ${GATEWAY_SESSION_VERSION} this server writes; send ${GATEWAY_SESSION_VERSION} or update the server.`,
+        { retryable: false, stage: "protocol", data: { supported: GATEWAY_SESSION_VERSION, received: asked } },
+      );
+    }
+  }
+
   async function dispatch(method: string, params: Record<string, unknown>, signal: AbortSignal, controller: AbortController): Promise<unknown> {
     switch (method) {
       case "initialize": {
@@ -420,6 +451,7 @@ export function createServer(options: ServerOptions): Server {
         const version = (SUPPORTED_VERSIONS as readonly unknown[]).includes(asked) ? (asked as string) : SUPPORTED_VERSIONS[0];
         profile = detectClient(params as unknown as ClientHello, { protocolVersions: SUPPORTED_VERSIONS });
         options.onClient?.(profile);
+        negotiate(params, profile);
         protocolVersion = version;
         if (typeof params.clientInfo === "object" && params.clientInfo !== null) {
           const info = params.clientInfo as Record<string, unknown>;
