@@ -84,6 +84,7 @@ interface SessionFile {
   version: 1;
   id: string;
   snapshot: string;
+  asOf?: string;
   nextOperation: number;
   operations: StoredOperation[];
 }
@@ -166,9 +167,15 @@ export class Session {
     return this.#internal.file.snapshot;
   }
 
-  /** Moves the session onto a snapshot the client has declared. */
-  async pin(snapshot: string): Promise<void> {
+  /** The explicit as-of date this session was opened with, if any. */
+  get asOf(): string | undefined {
+    return this.#internal.file.asOf;
+  }
+
+  /** Moves the session onto a snapshot and as-of value the client has declared. */
+  async pin(snapshot: string, asOf?: string): Promise<void> {
     this.#internal.file.snapshot = snapshot;
+    if (asOf !== undefined) this.#internal.file.asOf = asOf;
     await this.#runtime.save(this.#internal);
   }
 
@@ -205,7 +212,7 @@ export class Runtime {
   /** Sends progress notifications when the transport can carry them. */
   notify: ((message: Record<string, unknown>) => void) | undefined;
 
-  async openSession(token: string, snapshot: string, protocolVersion: string, pin: boolean): Promise<Session> {
+  async openSession(token: string, snapshot: string, protocolVersion: string, pin: boolean, asOf?: string): Promise<Session> {
     await this.#load();
     const id = idOf(token);
     let internal = this.#sessions.get(id);
@@ -215,8 +222,9 @@ export class Runtime {
       this.#sessions.set(id, internal);
       this.#resume(internal);
     }
-    if (pin && internal.file.snapshot !== snapshot) {
+    if (pin && (internal.file.snapshot !== snapshot || (asOf !== undefined && internal.file.asOf !== asOf))) {
       internal.file.snapshot = snapshot;
+      if (asOf !== undefined) internal.file.asOf = asOf;
       await this.save(internal);
     }
     return new Session(this, internal, token, protocolVersion);
@@ -407,6 +415,7 @@ export class Runtime {
         version: 1,
         id,
         snapshot: typeof parsed.snapshot === "string" ? parsed.snapshot : snapshot,
+        ...(typeof parsed.asOf === "string" ? { asOf: parsed.asOf } : {}),
         nextOperation: typeof parsed.nextOperation === "number" ? parsed.nextOperation : 1,
         operations: parsed.operations.filter(isOperation),
       };

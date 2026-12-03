@@ -100,9 +100,11 @@ export function createServer(options: ServerOptions): Server {
       (typeof meta?.session === "string" && meta.session !== "" ? meta.session : undefined) ??
       (typeof params.session === "string" && params.session !== "" ? params.session : undefined) ??
       `stdio:${client?.name ?? ""}@${client?.version ?? ""}:${options.site.root}`;
-    const session = await runtime.openSession(token, options.site.snapshot, version, false);
+    const session = await runtime.openSession(token, options.site.snapshot, version, false, options.site.asOf);
     const previous = session.snapshot;
-    if (pin && session.snapshot !== options.site.snapshot) await session.pin(options.site.snapshot);
+    if (pin && (session.snapshot !== options.site.snapshot || (options.site.asOf !== undefined && session.asOf !== options.site.asOf))) {
+      await session.pin(options.site.snapshot, options.site.asOf);
+    }
     return { session, previous };
   }
 
@@ -117,6 +119,7 @@ export function createServer(options: ServerOptions): Server {
           descriptor,
           session: session.id,
           snapshot: session.snapshot,
+          ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
           tasks: {
             operations: ["pack", "verify", "replay"],
             async: true,
@@ -153,6 +156,7 @@ export function createServer(options: ServerOptions): Server {
       readonly task?: string;
       readonly source?: string;
       readonly snapshot?: string;
+      readonly asOf?: string;
       readonly extra?: Record<string, unknown>;
     } = {},
   ): unknown {
@@ -169,7 +173,9 @@ export function createServer(options: ServerOptions): Server {
       content: [{ type: "text", text }],
       isError: true,
       structuredContent: failure,
-      ...(options.snapshot === undefined ? {} : { _meta: { snapshot: options.snapshot } }),
+      ...(options.snapshot === undefined
+        ? {}
+        : { _meta: { snapshot: options.snapshot, ...(options.asOf === undefined ? {} : { asOf: options.asOf }) } }),
     };
   }
 
@@ -224,6 +230,7 @@ export function createServer(options: ServerOptions): Server {
             stage,
             retryable: true,
             snapshot: options.site.snapshot,
+            ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
             extra: { snapshot: options.site.snapshot, previousSnapshot: session.snapshot },
           },
         );
@@ -264,6 +271,7 @@ export function createServer(options: ServerOptions): Server {
           stage,
           retryable: true,
           snapshot: session.snapshot,
+          ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
         });
       }
       if (signal.aborted || (error instanceof McpError && error.code === "cancelled")) {
@@ -271,15 +279,17 @@ export function createServer(options: ServerOptions): Server {
           stage,
           retryable: true,
           snapshot: session.snapshot,
+          ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
         });
       }
       if (error instanceof McpError) {
-        return failureResult(error, stage, session.snapshot);
+        return failureResult(error, stage, session.snapshot, session.asOf);
       }
       log(`tool ${name} failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
       return errorResult(`${name} failed: ${error instanceof Error ? error.message : String(error)}`, "internal", {
         stage,
         snapshot: session.snapshot,
+        ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
       });
     } finally {
       clearTimeout(timer);
@@ -303,12 +313,13 @@ export function createServer(options: ServerOptions): Server {
       ...(result.isError === true ? { isError: true } : {}),
       _meta: {
         snapshot: session.snapshot,
+        ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
         ...(capped.truncated ? { truncated: true, limit: limits.maxAnswerBytes } : {}),
       },
     };
   }
 
-  function failureResult(error: McpError, stage: Stage, snapshot: string): unknown {
+  function failureResult(error: McpError, stage: Stage, snapshot: string, sessionAsOf?: string): unknown {
     const failure = failureOf(error.code, error.message, {
       stage: error.details.stage ?? stage,
       ...(error.details.retryable === undefined ? {} : { retryable: error.details.retryable }),
@@ -321,7 +332,7 @@ export function createServer(options: ServerOptions): Server {
       content: [{ type: "text", text: failure.message }],
       isError: true,
       structuredContent: failure,
-      _meta: { snapshot },
+      _meta: { snapshot, ...(sessionAsOf === undefined ? {} : { asOf: sessionAsOf }) },
     };
   }
 
