@@ -6,7 +6,9 @@ import type { OutputFile } from "../src/contracts/index.ts";
 import type { ModelResult } from "../src/model/build.ts";
 import { buildModel } from "../src/model/build.ts";
 import { search } from "../src/outputs/search.ts";
-import { site } from "./data-record-site.ts";
+import { searchIndex, type SearchIndex } from "../src/outputs/search-index.ts";
+import { site, withSite } from "./data-record-site.ts";
+import { SEARCH_FILES } from "./search-fixture.ts";
 
 interface ResultData {
   readonly url: string;
@@ -96,4 +98,14 @@ export async function withIndexedSite(
 /** The URLs of a search's results, in order. */
 export async function urlsOf(found: SearchResult): Promise<string[]> {
   return Promise.all(found.results.map(async (result) => (await result.data()).url));
+}
+
+/**
+ * Builds the shared search fixture and hands the callback its provider-neutral index, so every provider test consumes
+ * the same documents. The temporary site is removed afterwards.
+ */
+export async function withSearchIndex(run: (index: SearchIndex) => Promise<void> | void): Promise<void> {
+  await withSite(SEARCH_FILES, async (_root, result) => {
+    await run(searchIndex(result.site));
+  });
 }

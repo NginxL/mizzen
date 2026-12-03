@@ -5,7 +5,9 @@ import {
   byCodePoint,
   escapeAttribute,
   filterPlan,
+  indexablePages,
   searchableRecords,
+  sectionOf,
   sortPlan,
   sortValue,
   textOf,
@@ -15,33 +17,6 @@ import {
 
 /** The folder the index lands in, relative to the output folder; the search client loads `/pagefind/pagefind.js`. */
 const FOLDER = "pagefind";
-
-/** The section a page that sits at the site root belongs to, like `llms.ts` does for links outside a group. */
-const ROOT_SECTION = "Pages";
-
-/**
- * Strips the site `base` from a page URL, along whole path segments only. Every URL the model carries includes
- * `base`, while the output folder is what deploys under `base` (GitHub Pages project sites), so the section must
- * not repeat it. A URL that does not start with the base (which the model never makes) passes through untouched.
- */
-function underBase(url: string, base: string): string {
-  if (base === "") return url;
-  if (url === base || url.startsWith(`${base}/`)) return url.slice(base.length) || "/";
-  return url;
-}
-
-/**
- * The page's section, as the first folder of its URL below `base`: `/rules/cache-017/` is `rules`, a page directly
- * under `base` is `Pages`, and a URL that names a file (`/404.html`) belongs to the folder above it. The value is
- * a URL segment, so it matches the navigation's paths and needs no theme or navigation lookup.
- */
-function sectionOf(url: string, base: string): string {
-  const segments = underBase(url, base)
-    .split("/")
-    .filter((segment) => segment !== "");
-  if (segments.length > 0 && segments.at(-1)!.includes(".")) segments.pop();
-  return segments[0] ?? ROOT_SECTION;
-}
 
 /** One `<meta>` tag with the given attributes and a `content` value, escaped for a double-quoted attribute. */
 function contentMeta(attributes: string, value: string): string {
@@ -136,12 +111,7 @@ export const search: Output = {
 
     const records = searchableRecords(site);
     const byUrl = new Map(records.map((record) => [record.page.url, record]));
-    const pages = site.pages.filter(
-      (page) =>
-        page.kind === "doc" &&
-        page.frontMatter.search !== false &&
-        (page.record === undefined || byUrl.has(page.url)),
-    );
+    const pages = indexablePages(site, records);
     if (pages.length === 0) return [];
 
     const filters = filterPlan(site, records, (diagnostic) => ctx.report(diagnostic));
