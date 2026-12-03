@@ -9,6 +9,8 @@ import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Diagnostic } from "../../contracts/index.ts";
 import type { ContextRequest } from "../../contracts/context-request.ts";
+import type { GatewayPolicyLock } from "../../contracts/clients.ts";
+import type { AgentIdentity } from "../../contracts/permissions.ts";
 import type { TaskEvent } from "../../contracts/task.ts";
 import { verifyProof } from "../../cli/edit-verify.ts";
 import { compilePack } from "../../packs/compile.ts";
@@ -84,6 +86,9 @@ interface SessionFile {
   version: 1;
   id: string;
   snapshot: string;
+  asOf?: string;
+  identity?: AgentIdentity;
+  policy?: GatewayPolicyLock;
   nextOperation: number;
   operations: StoredOperation[];
 }
@@ -121,6 +126,30 @@ function idOf(token: string): string {
 
 function receiptIdOf(key: string): string {
   return `rcpt-${sha(`mizzen-mcp-receipt\0${key}`).slice(0, 12)}`;
+}
+
+/** True when two identities name the same agent, client, and credential reference. */
+function sameIdentity(a: AgentIdentity, b: AgentIdentity): boolean {
+  return a.agent === b.agent && a.client === b.client && a.credential === b.credential;
+}
+
+/** True when two policy locks name the same version and digest. */
+function samePolicyLock(a: GatewayPolicyLock, b: GatewayPolicyLock): boolean {
+  return a.version === b.version && a.hash === b.hash;
+}
+
+/** True when a stored value still has a policy version and digest. */
+function isPolicyLock(value: unknown): value is GatewayPolicyLock {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const raw = value as Record<string, unknown>;
+  return typeof raw.version === "number" && typeof raw.hash === "string" && raw.hash !== "";
+}
+
+/** True when a stored value still has the three non-empty identity fields. */
+function isAgentIdentity(value: unknown): value is AgentIdentity {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const raw = value as Record<string, unknown>;
+  return ["agent", "client", "credential"].every((key) => typeof raw[key] === "string" && (raw[key] as string) !== "");
 }
 
 /** True when the process that wrote an operation is still running a runtime. */
@@ -166,9 +195,25 @@ export class Session {
     return this.#internal.file.snapshot;
   }
 
-  /** Moves the session onto a snapshot the client has declared. */
-  async pin(snapshot: string): Promise<void> {
+  /** The explicit as-of date this session was opened with, if any. */
+  get asOf(): string | undefined {
+    return this.#internal.file.asOf;
+  }
+
+  /** The policy version and digest this session is locked to, if the server serves a policy. */
+  get policy(): GatewayPolicyLock | undefined {
+    return this.#internal.file.policy;
+  }
+
+  /** The verified identity this session is bound to, if the server checks credentials. */
+  get identity(): AgentIdentity | undefined {
+    return this.#internal.file.identity;
+  }
+
+  /** Moves the session onto a snapshot and as-of value the client has declared. */
+  async pin(snapshot: string, asOf?: string): Promise<void> {
     this.#internal.file.snapshot = snapshot;
+    if (asOf !== undefined) this.#internal.file.asOf = asOf;
     await this.#runtime.save(this.#internal);
   }
 
@@ -202,21 +247,71 @@ export class Runtime {
     LIVE.add(this.#owner);
   }
 
+  /** How many sessions are open in this process. */
+  get sessionCount(): number {
+    return this.#sessions.size;
+  }
+
   /** Sends progress notifications when the transport can carry them. */
   notify: ((message: Record<string, unknown>) => void) | undefined;
 
-  async openSession(token: string, snapshot: string, protocolVersion: string, pin: boolean): Promise<Session> {
+  /** True when this token already names an open session; an unauthenticated call cannot open a new one. */
+  async hasSession(token: string): Promise<boolean> {
+    await this.#load();
+    return this.#sessions.has(idOf(token));
+  }
+
+  async openSession(
+    token: string,
+    snapshot: string,
+    protocolVersion: string,
+    pin: boolean,
+    asOf?: string,
+    identity?: AgentIdentity,
+    policy?: GatewayPolicyLock,
+  ): Promise<Session> {
     await this.#load();
     const id = idOf(token);
     let internal = this.#sessions.get(id);
     if (internal === undefined) {
+      if (this.#sessions.size >= this.#limits.maxSessions) {
+        throw new McpError(
+          "overload",
+          `This server already has ${this.#sessions.size} sessions (limit ${this.#limits.maxSessions}); retry when one is released.`,
+          { retryable: true, stage: "protocol", data: { limit: this.#limits.maxSessions } },
+        );
+      }
       const file = await this.#readSession(id, snapshot);
       internal = { file, resumed: false };
       this.#sessions.set(id, internal);
       this.#resume(internal);
     }
-    if (pin && internal.file.snapshot !== snapshot) {
+    if (internal.file.policy !== undefined && (policy === undefined || !samePolicyLock(internal.file.policy, policy))) {
+      throw new McpError(
+        "policy-lock",
+        "The access policy changed since this session opened; reload the pinned policy or start a new session.",
+        { retryable: false, stage: "protocol" },
+      );
+    }
+    if (policy !== undefined && internal.file.policy === undefined) {
+      internal.file.policy = policy;
+      await this.save(internal);
+    }
+    if (identity !== undefined) {
+      if (internal.file.identity !== undefined && !sameIdentity(internal.file.identity, identity)) {
+        throw new McpError("identity-mismatch", "This session is bound to another agent; open a new session with the credential you hold.", {
+          retryable: false,
+          stage: "protocol",
+        });
+      }
+      if (internal.file.identity === undefined) {
+        internal.file.identity = identity;
+        await this.save(internal);
+      }
+    }
+    if (pin && (internal.file.snapshot !== snapshot || (asOf !== undefined && internal.file.asOf !== asOf))) {
       internal.file.snapshot = snapshot;
+      if (asOf !== undefined) internal.file.asOf = asOf;
       await this.save(internal);
     }
     return new Session(this, internal, token, protocolVersion);
@@ -407,6 +502,9 @@ export class Runtime {
         version: 1,
         id,
         snapshot: typeof parsed.snapshot === "string" ? parsed.snapshot : snapshot,
+        ...(typeof parsed.asOf === "string" ? { asOf: parsed.asOf } : {}),
+        ...(isAgentIdentity(parsed.identity) ? { identity: parsed.identity } : {}),
+        ...(isPolicyLock(parsed.policy) ? { policy: parsed.policy } : {}),
         nextOperation: typeof parsed.nextOperation === "number" ? parsed.nextOperation : 1,
         operations: parsed.operations.filter(isOperation),
       };

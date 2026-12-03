@@ -94,7 +94,7 @@ test("more calls than the in-flight limit are refused, and finished ones free th
     site: h.site,
     registry: registryOf([tool("hold", async () => (await gate, { text: "done" }))]),
     info: { name: "t", version: "0" },
-    limits: { maxInFlight: 2 },
+    limits: { maxInFlight: 2, maxQueue: 0 },
   });
   const running = [call(busy, "hold"), call(busy, "hold")];
   const refused = await call(busy, "hold");

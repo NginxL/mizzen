@@ -9,7 +9,7 @@ import { isAbsolute, join } from "node:path";
 import { editApply, EditApplyError } from "../cli/edit-apply.ts";
 import { McpError } from "./limits.ts";
 import type { Runtime, Session } from "./runtime/operations.ts";
-import type { SiteState } from "./site.ts";
+import type { SiteView } from "./site.ts";
 import { json, refusal, type InputSchema, type ToolResult } from "./tool.ts";
 import { traceMcpEdit } from "../trace/instrument.ts";
 
@@ -64,7 +64,7 @@ function pathOf(path: string | undefined): Record<string, unknown> {
 }
 
 /** Runs the edit as a dry run (nothing is written to the site) or for real (source, proof, and audit in one transaction). */
-export async function runEdit(site: SiteState, input: EditInput, apply: boolean, signal?: AbortSignal): Promise<ToolResult> {
+export async function runEdit(site: SiteView, input: EditInput, apply: boolean, signal?: AbortSignal): Promise<ToolResult> {
   if (signal?.aborted) throw new McpError("cancelled", "The edit was cancelled before its transaction; nothing was written.", { retryable: true, stage: "edit" });
   const sha = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 12);
   const scratch = apply ? undefined : await mkdtemp(join(tmpdir(), "mizzen-mcp-edit-"));
@@ -94,7 +94,7 @@ export async function runEdit(site: SiteState, input: EditInput, apply: boolean,
         diff: result.diff ?? "",
       });
     }
-    await site.refresh();
+    await site.refresh?.();
     const diagnostics = site.diagnostics.filter((d) => d.pos?.file.replace(/\\/g, "/") === result.file);
     await traceMcpEdit(
       { file: input.file, span: input.span },
@@ -131,7 +131,7 @@ export async function runEdit(site: SiteState, input: EditInput, apply: boolean,
 
 /** Applies an edit at most once per idempotency key, returning the first receipt for every repeat. */
 export async function runApply(
-  site: SiteState,
+  site: SiteView,
   input: EditInput,
   runtime: Runtime,
   session: Session,

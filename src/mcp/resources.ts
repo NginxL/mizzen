@@ -4,7 +4,7 @@
  */
 import { twinUrl } from "../outputs/twins.ts";
 import { confine, McpError } from "./limits.ts";
-import type { SiteState } from "./site.ts";
+import type { SiteView } from "./site.ts";
 
 /** Resources per page of the list. */
 export const RESOURCE_PAGE_SIZE = 100;
@@ -23,7 +23,7 @@ function underBase(url: string, base: string): string {
 }
 
 /** Every listed resource, in a fixed order: `llms.txt`, `AGENTS.md`, then the twins by URL. */
-async function listed(site: SiteState): Promise<readonly Resource[]> {
+async function listed(site: SiteView): Promise<readonly Resource[]> {
   const out: Resource[] = [];
   for (const name of ["llms.txt", "AGENTS.md"]) {
     const exists = await confine(site.out, name).then(() => true, () => false);
@@ -42,7 +42,7 @@ async function listed(site: SiteState): Promise<readonly Resource[]> {
 
 /** One page of the resource list; `nextCursor` is absent on the last page. */
 export async function listResources(
-  site: SiteState,
+  site: SiteView,
   cursor: string | undefined,
 ): Promise<{ readonly resources: readonly Resource[]; readonly nextCursor?: string }> {
   const all = await listed(site);
@@ -53,7 +53,7 @@ export async function listResources(
 }
 
 /** Reads one listed resource; a URI that is not listed, or that escapes the built site, is refused. */
-export async function readResource(site: SiteState, uri: string): Promise<{ readonly uri: string; readonly mimeType: string; readonly text: string }> {
+export async function readResource(site: SiteView, uri: string): Promise<{ readonly uri: string; readonly mimeType: string; readonly text: string }> {
   if (!uri.startsWith(PREFIX)) throw new McpError("unknown-resource", `Unknown resource: ${uri}`);
   let path: string;
   try {

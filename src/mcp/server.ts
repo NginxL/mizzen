@@ -12,19 +12,26 @@ import type { Readable, Writable } from "node:stream";
 import type { ClientHello, ClientProfile } from "../contracts/clients.ts";
 import { GATEWAY_SESSION_VERSION } from "../contracts/version.ts";
 import { detectClient } from "../clients/detect.ts";
+import { policyLockOf } from "../permissions/lock.ts";
+import { CLIENT_CONTRACT_VERSION } from "../clients/version.ts";
+import { credentialOf, type CredentialVerifier } from "./gateway/identity.ts";
+import { healthReport, type HealthReport, type HealthTransport } from "./health.ts";
 import { DEFAULT_LIMITS, MAX_PACK_TOKENS, McpError, capAnswer, scrub, timeoutFor, type Limits } from "./limits.ts";
 import { contractDescriptor } from "./descriptor.ts";
 import type { Registry } from "./registry.ts";
 import { listResources, readResource } from "./resources.ts";
 import { failureOf, normalizeFailure, publicMessage, publicValue, type McpFailure, type Stage } from "./runtime/errors.ts";
 import { Runtime, type Session } from "./runtime/operations.ts";
-import type { SiteState } from "./site.ts";
+import type { SiteState, SiteView } from "./site.ts";
 import type { Tool } from "./tool.ts";
 
 export const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 
 /** The version of the extra contract this server announces beside the MCP protocol version. */
 export const CONTRACT_VERSION = 1;
+
+/** Every client capability this contract negotiates, in report order. */
+const CAPABILITY_NAMES = ["tools", "resources", "notifications", "progress", "longRunningTasks", "approvals", "editing", "cursors"] as const;
 
 export interface ServerInfo {
   readonly name: string;
@@ -37,6 +44,10 @@ export interface ServerOptions {
   readonly info: ServerInfo;
   readonly limits?: Partial<Limits>;
   readonly log?: (message: string) => void;
+  /** Resolves the credential reference a caller sends; absent trusts local callers without one. */
+  readonly verifyCredential?: CredentialVerifier;
+  /** The project id this server serves; a caller may name it, never another one. */
+  readonly project?: string;
   /** Called once the `initialize` hello is read, before any tool runs. */
   readonly onClient?: (profile: ClientProfile) => void;
 }
@@ -62,6 +73,8 @@ export interface Server {
   serve(input: Readable, output: Writable): Promise<void>;
   /** Stops background work and releases this server's session files; safe to call twice. */
   close(): Promise<void>;
+  /** The redacted health report of this server on one transport. */
+  health(transport?: HealthTransport): HealthReport;
 }
 
 export function createServer(options: ServerOptions): Server {
@@ -77,9 +90,61 @@ export function createServer(options: ServerOptions): Server {
   let client: { name: string; version: string } | undefined;
   let protocolVersion: string = SUPPORTED_VERSIONS[0];
   let inFlight = 0;
+  const queue: Array<() => void> = [];
   let profile: ClientProfile | undefined;
   const controllers = new Map<string, AbortController>();
   const descriptor = contractDescriptor(options.registry.tools, SUPPORTED_VERSIONS);
+  const servedProject = options.project ?? "default";
+  const policyLock = options.site.access === undefined ? undefined : policyLockOf(options.site.access);
+
+  /** The project a caller names under `_meta.mizzen.project`, as a string or an object's `id`. */
+  function declaredProject(params: Record<string, unknown>): string | undefined {
+    const meta = params._meta;
+    const mizzen = typeof meta === "object" && meta !== null && !Array.isArray(meta) ? (meta as Record<string, unknown>).mizzen : undefined;
+    if (typeof mizzen !== "object" || mizzen === null || Array.isArray(mizzen)) return undefined;
+    const project = (mizzen as Record<string, unknown>).project;
+    if (typeof project === "string") return project.trim() === "" ? undefined : project.trim();
+    if (typeof project === "object" && project !== null && !Array.isArray(project)) {
+      const id = (project as Record<string, unknown>).id;
+      return typeof id === "string" && id.trim() !== "" ? id.trim() : undefined;
+    }
+    return undefined;
+  }
+
+  /** Waits for an in-flight slot, or `false` when the queue is full or the call is cancelled. */
+  function admit(signal: AbortSignal): Promise<boolean> {
+    if (inFlight < limits.maxInFlight) {
+      inFlight += 1;
+      return Promise.resolve(true);
+    }
+    if (queue.length >= limits.maxQueue) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      const grant = (): void => {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener("abort", cancel);
+        inFlight += 1;
+        resolve(true);
+      };
+      const cancel = (): void => {
+        if (settled) return;
+        settled = true;
+        const index = queue.indexOf(grant);
+        if (index >= 0) queue.splice(index, 1);
+        resolve(false);
+      };
+      queue.push(grant);
+      if (signal.aborted) cancel();
+      else signal.addEventListener("abort", cancel, { once: true });
+    });
+  }
+
+  /** Frees one slot and hands it to the first waiting call, if any. */
+  function release(): void {
+    inFlight -= 1;
+    queue.shift()?.();
+  }
 
   const fail = (id: Id, code: number, message: string, stage: Stage = "protocol"): Response => {
     const failure = failureOf(codeName(code), message, { stage, folders: options.site.privateFolders });
@@ -100,10 +165,47 @@ export function createServer(options: ServerOptions): Server {
       (typeof meta?.session === "string" && meta.session !== "" ? meta.session : undefined) ??
       (typeof params.session === "string" && params.session !== "" ? params.session : undefined) ??
       `stdio:${client?.name ?? ""}@${client?.version ?? ""}:${options.site.root}`;
-    const session = await runtime.openSession(token, options.site.snapshot, version, false);
+    const project = declaredProject(params);
+    if (project !== undefined && project !== servedProject) {
+      // The refusal names only the project this server serves, so it cannot become a directory of other projects.
+      throw new McpError("project-forbidden", `This gateway serves project \`${servedProject}\`; the requested project is not served here.`, {
+        retryable: false,
+        stage: "protocol",
+      });
+    }
+    const credential = credentialOf(params);
+    const identity = credential === undefined || options.verifyCredential === undefined ? undefined : options.verifyCredential(credential);
+    if (options.verifyCredential !== undefined && identity === undefined && !(await runtime.hasSession(token))) {
+      throw new McpError("unauthenticated", "This session is not open; send an accepted credential reference at `_meta.mizzen.credential`.", {
+        retryable: false,
+        stage: "protocol",
+      });
+    }
+    const session = await runtime.openSession(token, options.site.snapshot, version, false, options.site.asOf, identity, policyLock);
     const previous = session.snapshot;
-    if (pin && session.snapshot !== options.site.snapshot) await session.pin(options.site.snapshot);
+    if (pin && (session.snapshot !== options.site.snapshot || (options.site.asOf !== undefined && session.asOf !== options.site.asOf))) {
+      await session.pin(options.site.snapshot, options.site.asOf);
+    }
     return { session, previous };
+  }
+
+  function health(transport: HealthTransport = "stdio"): HealthReport {
+    const agreed = profile === undefined ? [] : CAPABILITY_NAMES.filter((name) => profile!.capabilities[name]);
+    return healthReport({
+      transport,
+      project: servedProject,
+      snapshot: options.site.snapshot,
+      ...(options.site.asOf === undefined ? {} : { asOf: options.site.asOf }),
+      contract: {
+        version: CONTRACT_VERSION,
+        sessionVersion: GATEWAY_SESSION_VERSION,
+        agreed,
+        missing: profile?.fallbacks.map((fallback) => fallback.capability) ?? [],
+      },
+      queue: { running: inFlight, waiting: queue.length, maxInFlight: limits.maxInFlight, maxQueue: limits.maxQueue },
+      sessions: { open: runtime.sessionCount, max: limits.maxSessions },
+      authenticated: transport !== "remote" || options.verifyCredential !== undefined,
+    });
   }
 
   function capabilities(session: Session, resources: boolean) {
@@ -116,7 +218,10 @@ export function createServer(options: ServerOptions): Server {
           sessionContractVersion: GATEWAY_SESSION_VERSION,
           descriptor,
           session: session.id,
+          project: servedProject,
           snapshot: session.snapshot,
+          ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
+          ...(session.identity === undefined ? {} : { identity: { agent: session.identity.agent, client: session.identity.client } }),
           tasks: {
             operations: ["pack", "verify", "replay"],
             async: true,
@@ -131,6 +236,8 @@ export function createServer(options: ServerOptions): Server {
             maxAnswerBytes: limits.maxAnswerBytes,
             maxPackTokens: MAX_PACK_TOKENS,
             maxInFlight: limits.maxInFlight,
+            maxQueue: limits.maxQueue,
+            maxSessions: limits.maxSessions,
             maxOperations: limits.maxOperations,
             maxEventsPerOperation: limits.maxEventsPerOperation,
             callTimeoutMs: limits.callTimeoutMs,
@@ -153,6 +260,7 @@ export function createServer(options: ServerOptions): Server {
       readonly task?: string;
       readonly source?: string;
       readonly snapshot?: string;
+      readonly asOf?: string;
       readonly extra?: Record<string, unknown>;
     } = {},
   ): unknown {
@@ -169,7 +277,9 @@ export function createServer(options: ServerOptions): Server {
       content: [{ type: "text", text }],
       isError: true,
       structuredContent: failure,
-      ...(options.snapshot === undefined ? {} : { _meta: { snapshot: options.snapshot } }),
+      ...(options.snapshot === undefined
+        ? {}
+        : { _meta: { snapshot: options.snapshot, ...(options.asOf === undefined ? {} : { asOf: options.asOf }) } }),
     };
   }
 
@@ -192,16 +302,33 @@ export function createServer(options: ServerOptions): Server {
     const input = params.arguments ?? {};
     const problems = options.registry.validate(name, input);
     if (problems.length > 0) return errorResult(`Invalid input for ${name}: ${problems.join("; ")}`, "invalid-input", { stage: toolStage(tool) });
-    if (inFlight >= limits.maxInFlight) {
-      return errorResult(`Too many calls are running (limit ${limits.maxInFlight}); try again.`, "busy", { retryable: true, stage: toolStage(tool) });
+    const admitted = await admit(signal);
+    if (!admitted) {
+      if (signal.aborted) {
+        return errorResult("The call was cancelled while waiting for a free slot; no result was kept.", "cancelled", {
+          stage: toolStage(tool),
+          retryable: true,
+        });
+      }
+      return errorResult(
+        `Too many calls are running (limit ${limits.maxInFlight}) and the queue is full (limit ${limits.maxQueue}); retry.`,
+        "overload",
+        { retryable: true, stage: toolStage(tool) },
+      );
     }
-    inFlight += 1;
 
     try {
       return await runTool(tool, name, input, params, signal, controller);
     } finally {
-      inFlight -= 1;
+      release();
     }
+  }
+
+  /** The build the calling session reads: its pinned one while it is kept, otherwise the live one. */
+  async function viewFor(params: Record<string, unknown>): Promise<SiteView> {
+    await options.site.refresh();
+    const { session } = await sessionOf(params, false, protocolVersion);
+    return options.site.viewOf(session.snapshot) ?? options.site;
   }
 
   async function runTool(
@@ -214,9 +341,13 @@ export function createServer(options: ServerOptions): Server {
   ): Promise<unknown> {
     const { session } = await sessionOf(params, false, protocolVersion);
     const stage = toolStage(tool);
+    let site: SiteView = options.site;
     if (tool.snapshotFree !== true) {
       await options.site.refresh();
-      if (session.snapshot !== options.site.snapshot) {
+      const kept = options.site.viewOf(session.snapshot);
+      // An edit is refused rather than applied to source the session never saw, and nothing is written through a
+      // retained copy; when the pinned build was evicted, the client must resume on the live one.
+      if (kept === undefined || (kept !== options.site && tool.stage === "edit")) {
         return errorResult(
           `The site changed since this session pinned snapshot ${session.snapshot}; resume on snapshot ${options.site.snapshot} and repeat the call.`,
           "snapshot-changed",
@@ -224,10 +355,12 @@ export function createServer(options: ServerOptions): Server {
             stage,
             retryable: true,
             snapshot: options.site.snapshot,
+            ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
             extra: { snapshot: options.site.snapshot, previousSnapshot: session.snapshot },
           },
         );
       }
+      site = kept;
     }
 
     const timeoutMs = timeoutFor(limits, tool.stage, tool.timeoutMs);
@@ -240,7 +373,7 @@ export function createServer(options: ServerOptions): Server {
     const meta = typeof params._meta === "object" && params._meta !== null ? (params._meta as Record<string, unknown>) : undefined;
     const progressToken = typeof meta?.progressToken === "string" || typeof meta?.progressToken === "number" ? meta.progressToken : undefined;
     const run = tool.handler(input as Record<string, unknown>, {
-      site: options.site,
+      site,
       signal,
       runtime,
       session,
@@ -264,6 +397,7 @@ export function createServer(options: ServerOptions): Server {
           stage,
           retryable: true,
           snapshot: session.snapshot,
+          ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
         });
       }
       if (signal.aborted || (error instanceof McpError && error.code === "cancelled")) {
@@ -271,15 +405,17 @@ export function createServer(options: ServerOptions): Server {
           stage,
           retryable: true,
           snapshot: session.snapshot,
+          ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
         });
       }
       if (error instanceof McpError) {
-        return failureResult(error, stage, session.snapshot);
+        return failureResult(error, stage, session.snapshot, session.asOf);
       }
       log(`tool ${name} failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
       return errorResult(`${name} failed: ${error instanceof Error ? error.message : String(error)}`, "internal", {
         stage,
         snapshot: session.snapshot,
+        ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
       });
     } finally {
       clearTimeout(timer);
@@ -303,12 +439,14 @@ export function createServer(options: ServerOptions): Server {
       ...(result.isError === true ? { isError: true } : {}),
       _meta: {
         snapshot: session.snapshot,
+        ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
+        ...(session.identity === undefined ? {} : { actor: session.identity.agent, client: session.identity.client }),
         ...(capped.truncated ? { truncated: true, limit: limits.maxAnswerBytes } : {}),
       },
     };
   }
 
-  function failureResult(error: McpError, stage: Stage, snapshot: string): unknown {
+  function failureResult(error: McpError, stage: Stage, snapshot: string, sessionAsOf?: string): unknown {
     const failure = failureOf(error.code, error.message, {
       stage: error.details.stage ?? stage,
       ...(error.details.retryable === undefined ? {} : { retryable: error.details.retryable }),
@@ -321,12 +459,42 @@ export function createServer(options: ServerOptions): Server {
       content: [{ type: "text", text: failure.message }],
       isError: true,
       structuredContent: failure,
-      _meta: { snapshot },
+      _meta: { snapshot, ...(sessionAsOf === undefined ? {} : { asOf: sessionAsOf }) },
     };
   }
 
   function toolStage(tool: Tool | undefined): Stage {
     return tool?.stage ?? "read";
+  }
+
+  /**
+   * Refuses a hello this build cannot serve before any session or tool state changes: an unreadable or newer client
+   * contract, or a gateway session contract this build does not speak. Every other mismatch is a reported fallback.
+   */
+  function negotiate(params: Record<string, unknown>, detected: ClientProfile): void {
+    const problems = detected.problems.filter(
+      (problem) => problem.code === "client.version-newer" || problem.code === "client.version-invalid",
+    );
+    if (problems.length > 0) {
+      throw new McpError("contract-unsupported", problems.map((problem) => problem.message).join(" "), {
+        retryable: false,
+        stage: "protocol",
+        data: { supported: CLIENT_CONTRACT_VERSION, problems },
+      });
+    }
+    const meta = params._meta;
+    const mizzen = typeof meta === "object" && meta !== null && !Array.isArray(meta) ? (meta as Record<string, unknown>).mizzen : undefined;
+    const asked =
+      typeof mizzen === "object" && mizzen !== null && !Array.isArray(mizzen)
+        ? (mizzen as Record<string, unknown>).sessionContractVersion
+        : undefined;
+    if (asked !== undefined && asked !== GATEWAY_SESSION_VERSION) {
+      throw new McpError(
+        "contract-unsupported",
+        `Session contract version ${JSON.stringify(asked)} is not the ${GATEWAY_SESSION_VERSION} this server writes; send ${GATEWAY_SESSION_VERSION} or update the server.`,
+        { retryable: false, stage: "protocol", data: { supported: GATEWAY_SESSION_VERSION, received: asked } },
+      );
+    }
   }
 
   async function dispatch(method: string, params: Record<string, unknown>, signal: AbortSignal, controller: AbortController): Promise<unknown> {
@@ -336,6 +504,7 @@ export function createServer(options: ServerOptions): Server {
         const version = (SUPPORTED_VERSIONS as readonly unknown[]).includes(asked) ? (asked as string) : SUPPORTED_VERSIONS[0];
         profile = detectClient(params as unknown as ClientHello, { protocolVersions: SUPPORTED_VERSIONS });
         options.onClient?.(profile);
+        negotiate(params, profile);
         protocolVersion = version;
         if (typeof params.clientInfo === "object" && params.clientInfo !== null) {
           const info = params.clientInfo as Record<string, unknown>;
@@ -364,15 +533,15 @@ export function createServer(options: ServerOptions): Server {
       case "tools/call":
         return callTool(params, signal, controller);
       case "resources/list": {
-        await options.site.refresh();
-        return listResources(options.site, typeof params.cursor === "string" ? params.cursor : undefined);
+        const view = await viewFor(params);
+        return listResources(view, typeof params.cursor === "string" ? params.cursor : undefined);
       }
       case "resources/templates/list":
         return { resourceTemplates: [] };
       case "resources/read": {
         if (typeof params.uri !== "string") throw new McpError("invalid-params", "resources/read needs a uri.", { stage: "read" });
-        await options.site.refresh();
-        return { contents: [await readResource(options.site, params.uri)] };
+        const view = await viewFor(params);
+        return { contents: [await readResource(view, params.uri)] };
       }
       default:
         throw new McpError("method-not-found", `Method not found: ${method}`, { stage: "protocol" });
@@ -455,5 +624,6 @@ export function createServer(options: ServerOptions): Server {
     handle,
     serve,
     close: () => runtime.close(),
+    health,
   };
 }

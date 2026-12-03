@@ -11,6 +11,10 @@ export const MAX_ANSWER_BYTES = 64 * 1024;
 export const CALL_TIMEOUT_MS = 30_000;
 /** Most calls that may run at the same time. */
 export const MAX_IN_FLIGHT = 4;
+/** Most calls that may wait for an in-flight slot. */
+export const MAX_QUEUE = 32;
+/** Most sessions one server keeps open at once. */
+export const MAX_SESSIONS = 16;
 /** Largest `maxTokens` `get_pack` accepts: about what one answer can carry. */
 export const MAX_PACK_TOKENS = 12_000;
 /** Most long-running operations one session may run at the same time. */
@@ -30,6 +34,8 @@ export interface Limits {
   readonly maxAnswerBytes: number;
   readonly callTimeoutMs: number;
   readonly maxInFlight: number;
+  readonly maxQueue: number;
+  readonly maxSessions: number;
   readonly readTimeoutMs: number;
   readonly contextTimeoutMs: number;
   readonly editTimeoutMs: number;
@@ -43,6 +49,8 @@ export const DEFAULT_LIMITS: Limits = {
   maxAnswerBytes: MAX_ANSWER_BYTES,
   callTimeoutMs: CALL_TIMEOUT_MS,
   maxInFlight: MAX_IN_FLIGHT,
+  maxQueue: MAX_QUEUE,
+  maxSessions: MAX_SESSIONS,
   readTimeoutMs: READ_TIMEOUT_MS,
   contextTimeoutMs: CONTEXT_TIMEOUT_MS,
   editTimeoutMs: EDIT_TIMEOUT_MS,

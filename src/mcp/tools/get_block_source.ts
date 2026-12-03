@@ -7,7 +7,7 @@
 import { hashSource, sliceBySpan, type PatchSpan } from "../../edits/patch.ts";
 import { bodyBlocks } from "../pages.ts";
 import { json, refusal, type Tool, type ToolResult } from "../tool.ts";
-import type { PageInfo, SiteState } from "../site.ts";
+import type { PageInfo, SiteView } from "../site.ts";
 
 interface Input {
   readonly page: string;
@@ -29,7 +29,7 @@ function idAt(info: PageInfo, span: PatchSpan): string | undefined {
   return info.page.blocks?.find((block) => block.pos.line === span.line && block.pos.column === span.column)?.id;
 }
 
-async function located(site: SiteState, found: Found): Promise<Record<string, unknown> | undefined> {
+async function located(site: SiteView, found: Found): Promise<Record<string, unknown> | undefined> {
   const source = await site.readSource(found.file).catch(() => undefined);
   if (source === undefined) return undefined;
   let text: string;
@@ -41,7 +41,7 @@ async function located(site: SiteState, found: Found): Promise<Record<string, un
   return { kind: found.kind, file: found.file, span: { line: found.span.line, column: found.span.column, endLine: found.span.endLine, endColumn: found.span.endColumn }, text, beforeHash: hashSource(source) };
 }
 
-async function byText(site: SiteState, info: PageInfo, quote: string): Promise<Found[]> {
+async function byText(site: SiteView, info: PageInfo, quote: string): Promise<Found[]> {
   const out: Found[] = [];
   const record = info.page.record;
   if (record !== undefined) {

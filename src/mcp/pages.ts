@@ -1,7 +1,7 @@
 /** Helpers the page tools share: closest matches for an unknown page, sections of a page, and blocks of its source. */
 import type { Heading as MdHeading, Nodes, Root } from "mdast";
 import { parseMarkdown } from "../markdown/parse.ts";
-import type { PageInfo, SiteState } from "./site.ts";
+import type { PageInfo, SiteView } from "./site.ts";
 
 /** Splits text into lower-case words, by letters and digits of any script. */
 export function words(text: string): string[] {
@@ -23,7 +23,7 @@ function distance(a: string, b: string): number {
 }
 
 /** The pages whose URL, source, or title is closest to `ref`, nearest first (at most `count`). */
-export function closestPages(site: SiteState, ref: string, count = 5): readonly { readonly url: string; readonly title: string; readonly source: string }[] {
+export function closestPages(site: SiteView, ref: string, count = 5): readonly { readonly url: string; readonly title: string; readonly source: string }[] {
   const needle = ref.toLowerCase().replace(/\/+$/, "");
   const scored = site.pages.map((info) => {
     const url = info.page.url.toLowerCase().replace(/\/+$/, "");
