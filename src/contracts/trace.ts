@@ -12,6 +12,7 @@
  * only. Receipts and the trace id are derived from content, so two runs over the same events give
  * the same bytes.
  */
+import type { AccessCapability, DelegatorKind } from "./permissions.ts";
 import type { TaskSnapshot } from "./task.ts";
 
 /** The only trace version. */
@@ -296,4 +297,214 @@ export interface TraceExport {
   readonly filename: string;
   /** The exported document. */
   readonly document: TraceDocument;
+}
+
+/** The only audit ledger version. */
+export type AuditVersion = 1;
+
+/** What an audited operation asked to do. Each maps to one access capability. */
+export type AuditAction = "read" | "propose-edit" | "execute" | "propose-publish";
+
+/** How an audited operation ended. `denied` is a policy refusal; `failed` ran and did not succeed. */
+export type AuditOutcome = "allowed" | "denied" | "failed" | "skipped";
+
+/** Who acted, for which task and session, and through which action; the evidence link a reader follows. */
+export interface AuditAttribution {
+  readonly task: TraceTask;
+  readonly session: string | null;
+  readonly actor: AuditActor | null;
+  readonly delegator: AuditDelegator | null;
+  readonly action: AuditAction;
+}
+
+/** The agent that performed an operation. The credential is never here; `client` names the program. */
+export interface AuditActor {
+  readonly agent: string;
+  readonly client: string;
+}
+
+/** The person or service the agent acted for, and the grant its authority came from. */
+export interface AuditDelegator {
+  readonly kind: DelegatorKind;
+  readonly id: string;
+  readonly grant: string;
+}
+
+/** Measurements one operation reported. An absent field is unknown, never zero. */
+export interface AuditUsage {
+  readonly durationMs?: number;
+  /** Provider-reported input tokens. */
+  readonly inputTokens?: number;
+  /** Provider-reported output tokens. */
+  readonly outputTokens?: number;
+  readonly toolCalls?: number;
+  readonly cpuMs?: number;
+  readonly memoryBytes?: number;
+}
+
+/** One audit event, chained to the event before it. Bodies, prompts, and secrets are never here. */
+export interface AuditEvent {
+  readonly version: AuditVersion;
+  /** Position in the ledger; contiguous unless a retention receipt names the gap. */
+  readonly sequence: number;
+  /** The previous event's hash, `null` for the first, or a removed event named by a receipt. */
+  readonly previous: string | null;
+  /** SHA-256 over this event without `hash`. */
+  readonly hash: string;
+  /** The task the operation belongs to. */
+  readonly task: TraceTask;
+  /** The session that performed it; absent only for an unattributed build. */
+  readonly session?: string;
+  /** The agent that performed it; `null` when the operation was not attributed to one. */
+  readonly actor: AuditActor | null;
+  /** The identity the agent acted for; `null` when it acted for itself. */
+  readonly delegator: AuditDelegator | null;
+  readonly action: AuditAction;
+  readonly capability: AccessCapability;
+  /** A stable, non-sensitive resource id; `null` when naming it would leak. */
+  readonly resource: string | null;
+  /** The repository the operation touched; `null` when it touched no repository. */
+  readonly repository: string | null;
+  /** The policy fingerprint that allowed or denied it. */
+  readonly policy: string;
+  /** The input snapshot the operation was pinned to. */
+  readonly snapshot: string;
+  readonly outcome: AuditOutcome;
+  /** A safe reference to the receipt that proves it; `null` when it left no receipt. */
+  readonly receipt: string | null;
+  /** Why a denial or failure happened, with secrets and local paths redacted. */
+  readonly reason?: string;
+  readonly usage?: AuditUsage;
+  /** Wall-clock time, ISO 8601 UTC. Nondeterministic. */
+  readonly at?: string;
+}
+
+/** One event a retention pass removed, named by its sequence and hash. */
+export interface AuditRemoval {
+  readonly sequence: number;
+  readonly hash: string;
+}
+
+/** The explicit evidence a retention pass left: what it removed, when, and under which policy. */
+export interface AuditRetention {
+  readonly at: string;
+  readonly policy: string;
+  readonly removed: readonly AuditRemoval[];
+}
+
+/** One audit ledger, as written to disk. */
+export interface AuditDocument {
+  readonly version: AuditVersion;
+  /** SHA-256 over the events and retention receipts. */
+  readonly id: string;
+  readonly events: readonly AuditEvent[];
+  /** Present exactly when a retention pass removed at least one event. */
+  readonly retention?: readonly AuditRetention[];
+}
+
+/** The result of parsing an audit ledger. */
+export interface AuditParseResult {
+  /** The validated ledger; present exactly when `problems` is empty. */
+  readonly audit?: AuditDocument;
+  readonly problems: readonly TraceProblem[];
+}
+
+/** What to filter an audit ledger by. An absent field does not filter. */
+export interface AuditFilter {
+  /** An agent id, or the id of the person or service a delegated event acted for. */
+  readonly actor?: string;
+  /** A task id, or a case-insensitive part of the goal. */
+  readonly task?: string;
+  /** An exact repository reference. */
+  readonly repository?: string;
+  readonly outcome?: AuditOutcome;
+  readonly action?: AuditAction;
+  /** Events at or after this instant; an event without `at` does not match. */
+  readonly since?: string;
+  /** Events at or before this instant; an event without `at` does not match. */
+  readonly until?: string;
+}
+
+/** One task's recorded measurements; `null` means at least one operation left it unknown. */
+export interface AuditTaskUsage {
+  readonly task: string;
+  readonly durationMs: number | null;
+  readonly inputTokens: number | null;
+  readonly outputTokens: number | null;
+  readonly toolCalls: number | null;
+  readonly cpuMs: number | null;
+  readonly memoryBytes: number | null;
+  readonly operations: number;
+  readonly receipts: number;
+}
+
+/** Every task's measurements, in first-appearance order, plus the ledger total. */
+export interface AuditUsageReport {
+  readonly tasks: readonly AuditTaskUsage[];
+  readonly total: Omit<AuditTaskUsage, "task">;
+}
+
+/** The budgets an alert pass evaluates against each task's totals. Absent means no limit. */
+export interface AuditAlertRules {
+  readonly maxDurationMs?: number;
+  readonly maxInputTokens?: number;
+  readonly maxOutputTokens?: number;
+  readonly maxToolCalls?: number;
+}
+
+/** One machine-readable alert. `sequence` is `null` for a task-level budget breach. */
+export interface AuditAlert {
+  readonly code: "policy.denied" | "operation.failed" | "budget.duration" | "budget.tokens" | "budget.toolCalls";
+  readonly sequence: number | null;
+  readonly task: string;
+  readonly message: string;
+}
+
+/** What an alert pass found. `unknown` says the data cannot prove health; it is not a recovery. */
+export interface AuditAlertReport {
+  readonly status: "ok" | "alert" | "unknown";
+  readonly alerts: readonly AuditAlert[];
+  /** What was missing, such as `usage.duration` or `retention.removed`. */
+  readonly unknown: readonly string[];
+  /** How many events were evaluated. */
+  readonly events: number;
+}
+
+/** The only settings that enable OpenTelemetry export. Both an enablement and an endpoint are required. */
+export interface AuditOtelConfig {
+  readonly enabled: boolean;
+  readonly endpoint?: string;
+  /** The `service.name` resource attribute; defaults to `mizzen`. */
+  readonly service?: string;
+}
+
+/** One span derived from one audit event. Ids come from the ledger and event hashes. */
+export interface AuditOtelSpan {
+  readonly traceId: string;
+  readonly spanId: string;
+  readonly name: string;
+  readonly startTimeUnixNano?: string;
+  readonly durationNano?: string;
+  readonly attributes: Readonly<Record<string, string>>;
+}
+
+/** What an export attempt did. A disabled or unavailable collector is a reason, never an error. */
+export interface AuditOtelResult {
+  readonly exported: boolean;
+  readonly reason: "disabled" | "no-endpoint" | "insecure-endpoint" | "exported" | "unavailable";
+  readonly spans: number;
+}
+
+/** The public projection of a ledger: only fields an export may carry. */
+export interface AuditExport {
+  /** The file name; derived from the ledger id, never from a local path. */
+  readonly filename: string;
+  readonly document: AuditDocument;
+}
+
+/** A retained ledger and the receipt that says what was removed. */
+export interface AuditRetentionResult {
+  readonly audit: AuditDocument;
+  /** Present exactly when at least one event was removed. */
+  readonly receipt?: AuditRetention;
 }

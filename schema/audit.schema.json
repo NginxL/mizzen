@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/velella-sh/mizzen/schema/audit.schema.json",
+  "title": "Mizzen audit ledger",
+  "description": "One versioned, hash-chained audit ledger: the actor and delegator, the action, its task, repository, resource, policy, snapshot, outcome, and receipt. A ledger stores no prompt, query body, token, credential, or machine-local path; `parseAudit` in `src/trace/` validates it, derives the event hashes and ledger id, and checks the chain.",
+  "type": "object",
+  "required": ["version", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "The audit format version. Only 1 exists."
+    },
+    "id": {
+      "$ref": "#/$defs/hash",
+      "description": "SHA-256 over the events and retention receipts. The parser derives it and refuses a supplied value that differs."
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The hash-chained events, in sequence order.",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "retention": {
+      "type": "array",
+      "description": "The explicit evidence each retention pass left. A removed event is never silently dropped.",
+      "items": {
+        "$ref": "#/$defs/retention"
+      }
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "instant": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
+    },
+    "task": {
+      "type": "object",
+      "required": ["id", "goal"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/hash"
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "required": ["agent", "client"],
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "delegator": {
+      "type": "object",
+      "required": ["kind", "id", "grant"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["person", "service"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "grant": {
+          "$ref": "#/$defs/reference"
+        }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "toolCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpuMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "memoryBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "version",
+        "sequence",
+        "previous",
+        "hash",
+        "task",
+        "actor",
+        "delegator",
+        "action",
+        "capability",
+        "resource",
+        "repository",
+        "policy",
+        "snapshot",
+        "outcome",
+        "receipt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "previous": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "task": {
+          "$ref": "#/$defs/task"
+        },
+        "session": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        },
+        "actor": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/actor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delegator": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/delegator"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "enum": ["read", "propose-edit", "execute", "propose-publish"]
+        },
+        "capability": {
+          "enum": ["read", "write", "execute", "network", "publish"]
+        },
+        "resource": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/reference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repository": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/reference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "policy": {
+          "$ref": "#/$defs/reference"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/hash"
+        },
+        "outcome": {
+          "enum": ["allowed", "denied", "failed", "skipped"]
+        },
+        "receipt": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/reference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        },
+        "usage": {
+          "$ref": "#/$defs/usage"
+        },
+        "at": {
+          "$ref": "#/$defs/instant"
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "required": ["at", "policy", "removed"],
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/instant"
+        },
+        "policy": {
+          "$ref": "#/$defs/reference"
+        },
+        "removed": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["sequence", "hash"],
+            "additionalProperties": false,
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hash": {
+                "$ref": "#/$defs/hash"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

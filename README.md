@@ -143,6 +143,7 @@ Commands:
   trace replay <trace.json>  Check the recorded order, input hashes, and results; writes nothing
   trace export <trace.json>  Write or print only the authorized fields (--out <dir>)
   trace handoff <trace.json>  Print the state, changes, decisions, and remaining work
+  trace audit <audit.json>  Query, verify, export, retain, or alert on an audit ledger
   urls check [dir]          Compare record page URLs with urls.lock.json
   verify [dir]              Check a built folder against the hash in its manifest
   versions snapshot <vN> [dir]
@@ -304,6 +305,7 @@ From this repository, run it as `node bin/mizzen.ts`; from a site that installed
 | `mizzen trace replay <trace.json>` | Checks the recorded order, input hashes, and results against an optional `--snapshot` and `--expect` trace. Writes and calls nothing. |
 | `mizzen trace export <trace.json>` | Writes or prints only the authorized fields, with a file name derived from the trace hashes; `--out <dir>`. |
 | `mizzen trace handoff <trace.json>` | Prints the state, changes, decisions, and remaining work for the next agent. |
+| `mizzen trace audit <audit.json>` | Queries the audit ledger by `--actor`, `--task`, `--repo`, `--outcome`, `--since`, and `--until`; `--format markdown` prints a table. `audit verify`, `audit export`, `audit retain --before`, and `audit alerts` read the same ledger. |
 | `mizzen urls check [dir]` | Compares every record page's URL with `urls.lock.json` and prints the new, changed, and removed records. Writes nothing; exits `1` on an error. `--format text\|json`. See `site/data/urls.md`. |
 | `mizzen pack [dir] --topic <name> --budget <tokens> --out <file>` | Prints the context pack for one topic in `_data/context-packs.yml` to stdout, or writes it to `--out`. `--budget` overrides the topic's budget; without `--topic` the site's only topic is used, and a site with several lists them and exits `2`. Diagnostics go to stderr, so stdout stays clean Markdown. |
 | `mizzen published-site attest <bundle> <provenance.json> [--key <private.pem>]` | Prints a detached attestation with build provenance and an allowlisted evidence manifest. See [Verifiable publishing](docs/verifiable-publishing.md). |
