@@ -17,6 +17,8 @@ import type {
   TaskBudget,
   TaskCriterionEvidence,
   TaskProblem,
+  WorkflowClaim,
+  WorkflowClaimResult,
   WorkflowPackLock,
   WorkflowPackManifest,
   WorkflowPackStep,
@@ -96,6 +98,8 @@ export interface WorkflowRunOptions {
   readonly approval?: "approved" | "rejected";
   /** The caller's result for each executable check the pack declares. */
   readonly checks?: Readonly<Record<string, "passed" | "failed" | "skipped">>;
+  /** Release claims, each of which must link to an executable acceptance case. */
+  readonly claims?: readonly WorkflowClaim[];
 }
 
 /** One declared output, with the producing steps' references and evidence. */
@@ -123,6 +127,8 @@ export interface WorkflowRunResult {
   readonly outputs: readonly WorkflowOutputResult[];
   /** Each acceptance criterion's outcome, in manifest order. */
   readonly acceptance: readonly TaskCriterionResult[];
+  /** Each supplied claim and whether it links to an acceptance case, in caller order. */
+  readonly claims: readonly WorkflowClaimResult[];
   /** SHA-256 over the pack, parameters, snapshot, policy, and step digests. */
   readonly resultsDigest?: string;
   /** The durable receipt digest, present exactly when the task finished. */
@@ -265,7 +271,12 @@ export async function runWorkflowPack(options: WorkflowRunOptions): Promise<Work
 
   const outputs = outputsOf(options.manifest, state, steps);
   const acceptance = acceptanceOf(options.manifest, options);
-  const proof = [...evidenceProblems(options.manifest, outputs), ...acceptanceProblems(options.manifest, acceptance)];
+  const claims = claimsOf(options.manifest, options.claims ?? []);
+  const proof = [
+    ...evidenceProblems(options.manifest, outputs),
+    ...acceptanceProblems(options.manifest, acceptance),
+    ...claimProblems(claims),
+  ];
 
   return {
     taskId,
@@ -275,6 +286,7 @@ export async function runWorkflowPack(options: WorkflowRunOptions): Promise<Work
     skipped: ran.skipped,
     outputs,
     acceptance,
+    claims,
     resultsDigest: resultsDigestOf(header, state, steps),
     receipt: state.receipt.digest,
     problems: proof,
@@ -497,7 +509,30 @@ function stepContext(
 
 /** A failed result with every other field empty. */
 function failed(taskId: string, problems: readonly TaskProblem[]): WorkflowRunResult {
-  return { taskId, success: false, applied: [], skipped: [], outputs: [], acceptance: [], problems };
+  return { taskId, success: false, applied: [], skipped: [], outputs: [], acceptance: [], claims: [], problems };
+}
+
+/** Each claim, linked when its check is named by an acceptance criterion. */
+function claimsOf(manifest: WorkflowPackManifest, claims: readonly WorkflowClaim[]): readonly WorkflowClaimResult[] {
+  const acceptanceChecks = new Set(
+    manifest.acceptance.flatMap((criterion) => (criterion.check === undefined ? [] : [criterion.check])),
+  );
+  return claims.map((claim) => ({ id: claim.id, check: claim.check, linked: acceptanceChecks.has(claim.check) }));
+}
+
+/** A problem for every claim that links to no executable acceptance case. */
+function claimProblems(claims: readonly WorkflowClaimResult[]): readonly TaskProblem[] {
+  return claims.flatMap((claim, index) =>
+    claim.linked
+      ? []
+      : [
+          {
+            path: `/claims/${index}/check`,
+            code: "workflow.claim-unlinked",
+            message: `Claim \`${claim.id}\` names check \`${claim.check}\`, which no acceptance criterion uses; link it to an executable acceptance case.`,
+          },
+        ],
+  );
 }
 
 /** Every declared output's evidence kinds, checked against what its producing steps returned. */

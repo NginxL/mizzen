@@ -301,5 +301,116 @@ export const INCIDENT_PACK: WorkflowPackManifest = {
   ],
 };
 
+/** Organizes version, changelog, migration, and documentation proposals with their acceptance checks. */
+export const RELEASE_PREP_PACK: WorkflowPackManifest = {
+  version: 1,
+  id: "release-prep",
+  title: "Prepare a release",
+  packVersion: "1.0.0",
+  description:
+    "Plan the version, changelog, migration, and documentation changes, then prove every supplied release claim against an executable acceptance check.",
+  inputs: [
+    {
+      name: "version",
+      type: "string",
+      required: true,
+      description: "The version being released, such as 0.2.9.",
+    },
+    {
+      name: "package",
+      type: "string",
+      required: true,
+      description: "The package whose release is prepared.",
+    },
+  ],
+  capabilities: ["read:release", "write:proposal", "check:release"],
+  policy: { approval: "none" },
+  steps: [
+    {
+      id: "plan-version",
+      uses: "release.version",
+      inputs: ["version", "package"],
+      outputs: ["version-plan"],
+      budget: { contextTokens: 1000, toolCalls: 2, timeMs: 60000 },
+      checkpoint: true,
+    },
+    {
+      id: "plan-changelog",
+      uses: "release.changelog",
+      inputs: ["version"],
+      outputs: ["changelog-plan"],
+      budget: { contextTokens: 2000, toolCalls: 3, timeMs: 60000 },
+      checkpoint: true,
+    },
+    {
+      id: "plan-migration",
+      uses: "release.migration",
+      inputs: ["version"],
+      outputs: ["migration-plan"],
+      budget: { contextTokens: 3000, toolCalls: 3, timeMs: 120000 },
+      checkpoint: true,
+    },
+    {
+      id: "plan-docs",
+      uses: "release.docs",
+      inputs: ["version"],
+      outputs: ["docs-plan"],
+      budget: { contextTokens: 3000, toolCalls: 3, timeMs: 120000 },
+      checkpoint: true,
+    },
+    {
+      id: "verify",
+      uses: "release.verify",
+      inputs: ["package"],
+      outputs: ["release-evidence"],
+      budget: { contextTokens: 1000, toolCalls: 2, timeMs: 60000 },
+      checkpoint: true,
+    },
+  ],
+  outputs: [
+    {
+      id: "version-plan",
+      description: "The package version change.",
+      evidence: ["version-diff"],
+      checks: ["version"],
+    },
+    {
+      id: "changelog-plan",
+      description: "The changelog entries that support the release.",
+      evidence: ["changelog-link"],
+      checks: ["changelog"],
+    },
+    {
+      id: "migration-plan",
+      description: "The migration steps a consumer needs.",
+      evidence: ["migration-plan"],
+      checks: ["migration"],
+    },
+    {
+      id: "docs-plan",
+      description: "The documentation changes that follow the release.",
+      evidence: ["docs-link"],
+      checks: ["docs"],
+    },
+    {
+      id: "release-evidence",
+      description: "The check report that proves every release claim.",
+      evidence: ["check-report"],
+      checks: ["version", "changelog", "migration", "docs"],
+    },
+  ],
+  acceptance: [
+    { id: "version", statement: "The version change is recorded.", check: "version" },
+    { id: "changelog", statement: "Every shipped change is in the changelog.", check: "changelog" },
+    { id: "migration", statement: "The migration guide covers the change.", check: "migration" },
+    { id: "docs", statement: "The documentation changes pass their check.", check: "docs" },
+  ],
+};
+
 /** Every shipped workflow pack, in a stable order. */
-export const WORKFLOW_PACKS: readonly WorkflowPackManifest[] = [API_CHANGE_PACK, DOCS_MIGRATION_PACK, INCIDENT_PACK];
+export const WORKFLOW_PACKS: readonly WorkflowPackManifest[] = [
+  API_CHANGE_PACK,
+  DOCS_MIGRATION_PACK,
+  INCIDENT_PACK,
+  RELEASE_PREP_PACK,
+];

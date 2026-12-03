@@ -333,6 +333,26 @@ export interface WorkflowPackLock {
   readonly origins: readonly WorkflowPackLockEntry[];
 }
 
+/** One release claim a caller supplies, linked to the acceptance case that proves it. */
+export interface WorkflowClaim {
+  /** The claim id, unique in the run. */
+  readonly id: string;
+  /** The claim in one sentence. */
+  readonly statement: string;
+  /** The check named by the pack's acceptance that proves the claim. */
+  readonly check: string;
+}
+
+/** One claim's outcome: whether it links to an executable acceptance case. */
+export interface WorkflowClaimResult {
+  /** The claim id. */
+  readonly id: string;
+  /** The check the claim names. */
+  readonly check: string;
+  /** True when the check is a declared acceptance check. */
+  readonly linked: boolean;
+}
+
 /** The result of parsing a workflow pack lock. */
 export interface WorkflowPackLockParseResult {
   /** The validated lock; present exactly when `problems` is empty. */

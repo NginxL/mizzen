@@ -1,0 +1,26 @@
+{
+  "version": "0.2.9",
+  "package": "@velella/mizzen",
+  "claims": [
+    {
+      "id": "version-bump",
+      "statement": "Package and engine report version 0.2.9.",
+      "check": "version"
+    },
+    {
+      "id": "changelog-complete",
+      "statement": "Every shipped issue has its changelog fragment.",
+      "check": "changelog"
+    },
+    {
+      "id": "migration-covered",
+      "statement": "The upgrade guide covers the workflow pack surface.",
+      "check": "migration"
+    },
+    {
+      "id": "docs-verified",
+      "statement": "The docs site builds with the new pack commands.",
+      "check": "docs"
+    }
+  ]
+}
