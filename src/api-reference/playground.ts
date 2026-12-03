@@ -8,6 +8,7 @@
  */
 import type {
   PlaygroundBody,
+  PlaygroundCredential,
   PlaygroundInput,
   PlaygroundManifest,
   PlaygroundMediaType,
@@ -363,6 +364,24 @@ export function buildPlaygroundRequest(manifest: PlaygroundManifest, input: Play
     if (!declared.has(key)) problems.push(problem("playground.unknown-field", key, `"${key}" is not a declared field.`));
   }
 
+  const credentials: PlaygroundCredential[] = [];
+  const schemes = new Map(manifest.security.map((security) => [security.scheme, security]));
+  for (const [scheme, value] of Object.entries(input.credentials ?? {})) {
+    const security = schemes.get(scheme);
+    if (security === undefined) {
+      problems.push(problem("playground.unknown-credential", `security:${scheme}`, `"${scheme}" is not a declared security scheme.`));
+      continue;
+    }
+    if (value === "") continue;
+    credentials.push({
+      scheme,
+      kind: security.kind,
+      ...(security.in === undefined ? {} : { in: security.in }),
+      ...(security.field === undefined ? {} : { field: security.field }),
+      value,
+    });
+  }
+
   let body = input.body;
   let contentType = input.contentType;
   if (manifest.body !== undefined) {
@@ -414,8 +433,42 @@ export function buildPlaygroundRequest(manifest: PlaygroundManifest, input: Play
     headers: sortedHeaders,
     ...(body === undefined ? {} : { body }),
     ...(contentType === undefined ? {} : { contentType }),
+    ...(credentials.length === 0 ? {} : { credentials }),
   };
   return { request, problems: [] };
+}
+
+/**
+ * Attaches the submitted credentials to one request for the authorized send step, then drops the separate values. This
+ * is the only function that puts a secret into a URL or header: a manifest, a code sample, and a message never see it.
+ */
+export function applyPlaygroundCredentials(request: PlaygroundRequest): PlaygroundRequest {
+  const headers: Record<string, string> = { ...request.headers };
+  const cookies: string[] = [];
+  let url = request.url;
+  for (const credential of request.credentials ?? []) {
+    const field = credential.field ?? "X-API-Key";
+    if (credential.kind === "apiKey") {
+      if (credential.in === "query") {
+        const parsed = new URL(url);
+        parsed.searchParams.set(field, credential.value);
+        url = parsed.toString();
+      } else if (credential.in === "cookie") {
+        cookies.push(`${field}=${credential.value}`);
+      } else {
+        headers[field] = credential.value;
+      }
+    } else if (credential.kind === "basic") {
+      headers.Authorization = `Basic ${Buffer.from(credential.value, "utf8").toString("base64")}`;
+    } else {
+      headers.Authorization = `Bearer ${credential.value}`;
+    }
+  }
+  if (cookies.length > 0) headers.Cookie = cookies.join("; ");
+  const sorted: Record<string, string> = {};
+  for (const name of Object.keys(headers).sort(byCodePoint)) sorted[name] = headers[name]!;
+  const { credentials: _credentials, ...rest } = request;
+  return { ...rest, url, headers: sorted };
 }
 
 /** The variable's value: an explicit one, a `${NAME}` read from the environment, else the document's default. */

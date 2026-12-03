@@ -341,6 +341,17 @@ export interface PlaygroundInput {
   readonly fields?: Readonly<Record<string, string>>;
   readonly body?: string;
   readonly contentType?: string;
+  /** Credentials by security scheme name. They stay in runtime memory and never enter a manifest or a sample. */
+  readonly credentials?: Readonly<Record<string, string>>;
+}
+
+/** One submitted credential, kept aside from the URL and headers until the authorized send step. */
+export interface PlaygroundCredential {
+  readonly scheme: string;
+  readonly kind: PlaygroundSecurity["kind"];
+  readonly in?: PlaygroundSecurity["in"];
+  readonly field?: string;
+  readonly value: string;
 }
 
 /** One request, ready for a host adapter. It holds no credential unless the caller supplied one. */
@@ -349,8 +360,11 @@ export interface PlaygroundRequest {
   readonly url: string;
   /** Header names to values, in code-point order. */
   readonly headers: Readonly<Record<string, string>>;
+  /** The request body. */
   readonly body?: string;
   readonly contentType?: string;
+  /** Credentials the authorized send step attaches. A request that was never submitted carries none. */
+  readonly credentials?: readonly PlaygroundCredential[];
 }
 
 /** What building a request found: a request when every declared field is valid, problems otherwise. */
