@@ -14,6 +14,8 @@ import { deflateSync } from "node:zlib";
 import type { Diagnostic, ExampleAsset, ExampleEmbed, ExampleProvider, ExampleSourceFile, ExampleState, InteractiveExample } from "../contracts/index.ts";
 import type { SourcePos } from "../contracts/source.ts";
 import { sitePathProblem } from "../permissions/match.ts";
+import type { SandboxProfile } from "../contracts/permissions.ts";
+import { parseSandboxProfile } from "../runtime/sandbox-profile.ts";
 
 /** The fallback state of an example whose declaration is valid but has no provider or run yet. */
 const UNSUPPORTED_STATE: ExampleState = "unsupported";
@@ -50,7 +52,7 @@ export interface ExampleDeclaration {
   readonly runner: {
     readonly command: string;
     readonly args: readonly string[];
-    readonly profile: unknown;
+    readonly profile: SandboxProfile;
     readonly env?: Readonly<Record<string, string>>;
   };
   readonly fallback: string;
@@ -293,15 +295,20 @@ function runnerOf(raw: unknown, pos: SourcePos): { readonly runner?: ExampleDecl
       env = sortedRecord(raw.env as Record<string, string>) as Record<string, string>;
     }
   }
-  if (!isRecord(raw.profile)) {
+  const profile = raw.profile === undefined ? undefined : parseSandboxProfile(raw.profile);
+  if (profile === undefined) {
     diagnostics.push(problem(pos, "`example.runner.profile` must be a version 1 sandbox profile.", "Copy the profile from a site that already runs examples, or write one from the sandbox schema."));
+  } else if (profile.problems.length > 0 || profile.profile === undefined) {
+    for (const finding of profile.problems) {
+      diagnostics.push(problem(pos, `The example's sandbox profile is invalid at ${finding.path || "/"}: ${finding.message}`));
+    }
   }
   if (diagnostics.length > 0) return { diagnostics };
   return {
     runner: {
       command: (raw.command as string).trim(),
       args,
-      profile: raw.profile,
+      profile: profile!.profile!,
       ...(env === undefined ? {} : { env }),
     },
     diagnostics,
