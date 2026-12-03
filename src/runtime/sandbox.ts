@@ -586,7 +586,8 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
     const durationMs = performance.now() - runStarted;
     const diff = await diffTrees(snapshot, overlay);
     const outside = diff.changed.filter((path) => !decideSandboxPath(profile, "write", path).allowed);
-    const overDisk = diff.diskBytes > profile.limits.diskMb * 1_024 * 1_024;
+    const diskLimit = profile.limits.diskMb * 1_024 * 1_024;
+    const overDisk = diff.diskBytes > diskLimit || (diff.diskBytes >= diskLimit && outcome.status !== "ok");
     const wrongType = diff.artifacts.filter((artifact) => !isSandboxArtifactType(artifact.path));
     const oversized = diff.artifacts.filter(
       (artifact) => isSandboxArtifactType(artifact.path) && artifact.bytes > profile.limits.outputBytes,
