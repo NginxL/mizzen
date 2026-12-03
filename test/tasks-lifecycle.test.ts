@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -12,13 +12,14 @@ import {
   transitionTask,
 } from "../src/tasks/lifecycle.ts";
 import { parseDurableTaskState, startDurableTask } from "../src/tasks/durable.ts";
-import { recordDurableStep } from "../src/tasks/durable-store.ts";
+import { commitDurableStep, durableStatePath, recordDurableStep } from "../src/tasks/durable-store.ts";
 import { acquireDurableLease } from "../src/tasks/durable-lease.ts";
 import { finishDurableTask } from "../src/tasks/durable-effects.ts";
 import { runDurableTask } from "../src/tasks/durable-run.ts";
 import { cancelDurableTask } from "../src/tasks/durable-cancel.ts";
 import { retryDecision } from "../src/tasks/durable-retry.ts";
 import { migrateDurableState } from "../src/tasks/durable-migrate.ts";
+import { readDurableTask } from "../src/tasks/durable-recovery.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -285,4 +286,23 @@ test("an earlier durable state migrates to the current version without losing it
   assert.equal(migrated.migrated, true);
   assert.equal(migrated.state?.version, 1);
   assert.equal(migrated.state?.taskId, task.id);
+});
+
+test("a corrupt durable state is reported with its last healthy checkpoint", async () => {
+  const root = mkdtempSync(join(tmpdir(), "mizzen-lifecycle-corrupt-"));
+  try {
+    const started = startDurableTask(registered(), "policy-v1");
+    assert.ok(started.state);
+    const leased = acquireDurableLease(started.state, { owner: "agent", nowMs: 0, ttlMs: 60_000 });
+    assert.ok(leased.state);
+    const step = await commitDurableStep(root, leased.state, { id: "compile", output: "a".repeat(64) }, { owner: "agent", nowMs: 1 });
+    assert.ok(step.state);
+    writeFileSync(durableStatePath(root, step.state.taskId), "{broken");
+    const read = await readDurableTask(root, step.state.taskId);
+    assert.equal(read.state, undefined);
+    assert.equal(read.checkpoint?.checkpoint?.id, "compile");
+    assert.ok(read.problems.some((problem) => problem.code === "durable.state-corrupt"));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

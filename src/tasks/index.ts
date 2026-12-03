@@ -110,4 +110,8 @@ export {
   type DurableMigrateFileResult,
   type DurableMigrateResult,
 } from "./durable-migrate.ts";
+export {
+  readDurableTask,
+  type DurableRecoveryResult,
+} from "./durable-recovery.ts";
 export { relatedTasks } from "./related.ts";
