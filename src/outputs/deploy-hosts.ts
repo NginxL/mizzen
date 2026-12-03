@@ -132,3 +132,23 @@ export function githubPagesPlan(manifest: DeployManifest, target: DeployTarget =
 export function githubPages(transport: DeployHostTransport): DeployHostAdapter {
   return createHostAdapter({ name: "github-pages", credentialEnv: "GITHUB_TOKEN", plan: githubPagesPlan }, transport);
 }
+
+/**
+ * Netlify never publishes to a knowable address: the preview URL is the one the host returns for this deploy. The plan
+ * maps files and the optional site name, and deliberately leaves `url` out, so a guessed name cannot become a receipt.
+ */
+export function netlifyPlan(manifest: DeployManifest, target: DeployTarget = {}): DeployHostPlan {
+  return {
+    host: "netlify",
+    basePath: manifest.basePath,
+    files: planFiles(manifest),
+    redirects: manifest.redirects,
+    headers: manifest.headers,
+    settings: planSettings({ site: target.project, branch: target.branch }),
+  };
+}
+
+/** The Netlify adapter: `NETLIFY_AUTH_TOKEN`, recording only the preview URL the host returns. */
+export function netlify(transport: DeployHostTransport): DeployHostAdapter {
+  return createHostAdapter({ name: "netlify", credentialEnv: "NETLIFY_AUTH_TOKEN", plan: netlifyPlan }, transport);
+}
