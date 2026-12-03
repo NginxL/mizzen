@@ -63,11 +63,11 @@ test("a ready proposal is verified, a pending one is proposed, and verified-but-
     changeSet,
     state: stateOf(changeSet, [
       { proposal: "ready", verification: "pending" },
-      {},
+      { proposal: "ready", verification: "blocked" },
       { proposal: "ready", verification: "verified", applied: false },
     ]),
   });
-  assert.deepEqual(resumed.actions.map((row) => `${row.repository}:${row.action}`), ["product:verify", "sdk:propose", "docs:verify"]);
+  assert.deepEqual(resumed.actions.map((row) => `${row.repository}:${row.action}`), ["product:verify", "sdk:verify", "docs:verify"]);
   assert.match(resumed.actions[0]!.reason, /no patch is staged again/);
   assert.match(resumed.actions[2]!.reason, /without re-proposing/);
 });
