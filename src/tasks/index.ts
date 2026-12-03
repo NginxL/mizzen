@@ -66,4 +66,13 @@ export {
   type DurableStepInput,
   type DurableWriteOptions,
 } from "./durable-store.ts";
+export {
+  acquireDurableLease,
+  durableLeaseIsLive,
+  durableLeaseProblems,
+  renewDurableLease,
+  type DurableLeaseGuard,
+  type DurableLeaseInput,
+  type DurableStateResult,
+} from "./durable-lease.ts";
 export { relatedTasks } from "./related.ts";

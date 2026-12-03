@@ -20,6 +20,7 @@ import {
   parseDurableTaskState,
   sealDurableState,
 } from "./durable.ts";
+import { durableLeaseProblems, type DurableLeaseGuard } from "./durable-lease.ts";
 
 /** Folder under a site root that holds durable task states. */
 export const DURABLE_STATE_DIR = ".mizzen/agent/durable";
@@ -63,9 +64,10 @@ export async function commitDurableStep(
   root: string,
   state: DurableTaskState,
   step: DurableStepInput,
+  guard: DurableLeaseGuard,
   options: DurableWriteOptions = {},
 ): Promise<DurableCommitResult> {
-  const recorded = recordDurableStep(state, step);
+  const recorded = recordDurableStep(state, step, guard);
   if (recorded.state === undefined) return { problems: recorded.problems };
   const written = await saveDurableState(root, recorded.state, options);
   return { state: recorded.state, written, problems: [] };
@@ -75,8 +77,9 @@ export async function commitDurableStep(
 export function recordDurableStep(
   state: DurableTaskState,
   step: DurableStepInput,
+  guard: DurableLeaseGuard,
 ): DurableCommitResult {
-  const problems: TaskProblem[] = [];
+  const problems: TaskProblem[] = [...durableLeaseProblems(state, guard)];
   if (durableIsTerminal(state.status)) {
     problems.push({
       path: "/status",

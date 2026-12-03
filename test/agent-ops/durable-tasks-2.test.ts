@@ -14,6 +14,7 @@ import {
   recordDurableStep,
   saveDurableState,
 } from "../../src/tasks/durable-store.ts";
+import { acquireDurableLease } from "../../src/tasks/durable-lease.ts";
 import { durableReceiptDigest, sealDurableState, startDurableTask } from "../../src/tasks/durable.ts";
 import { registered } from "../tasks-fixture.ts";
 
@@ -30,10 +31,20 @@ function ready(): DurableTaskState {
   return started.state;
 }
 
+/** A state whose owner holds a live lease. */
+function leased(): DurableTaskState {
+  const acquired = acquireDurableLease(ready(), { owner: "agent-writer", nowMs: 0, ttlMs: 60_000 });
+  assert.deepEqual(acquired.problems, []);
+  assert.ok(acquired.state);
+  return acquired.state;
+}
+
+const guard = { owner: "agent-writer", nowMs: 1000 };
+
 test("a successful step saves its state, checkpoint, and output digest", async () => {
   const root = scratch();
   try {
-    const first = await commitDurableStep(root, ready(), { id: "compile", output: sha256("context") });
+    const first = await commitDurableStep(root, leased(), { id: "compile", output: sha256("context") }, guard);
     assert.deepEqual(first.problems, []);
     assert.ok(first.state);
     assert.equal(first.state.status, "running");
@@ -50,7 +61,7 @@ test("a successful step saves its state, checkpoint, and output digest", async (
     assert.deepEqual(stored.state, first.state);
     assert.deepEqual(checkpoint.state, first.state);
 
-    const second = await commitDurableStep(root, first.state, { id: "verify", output: sha256("proof") });
+    const second = await commitDurableStep(root, first.state, { id: "verify", output: sha256("proof") }, guard);
     assert.deepEqual(second.problems, []);
     assert.equal(second.state?.step, 2);
     assert.equal(second.state?.checkpoint?.id, "verify");
@@ -63,14 +74,14 @@ test("a successful step saves its state, checkpoint, and output digest", async (
 test("an interrupted write keeps the last valid checkpoint", async () => {
   const root = scratch();
   try {
-    const first = await commitDurableStep(root, ready(), { id: "compile", output: sha256("context") });
+    const first = await commitDurableStep(root, leased(), { id: "compile", output: sha256("context") }, guard);
     assert.ok(first.state);
     const statePath = durableStatePath(root, first.state.taskId);
     const checkpointPath = durableCheckpointPath(root, first.state.taskId);
     const stateBefore = readFileSync(statePath);
     const checkpointBefore = readFileSync(checkpointPath);
 
-    const recorded = recordDurableStep(first.state, { id: "verify", output: sha256("proof") });
+    const recorded = recordDurableStep(first.state, { id: "verify", output: sha256("proof") }, guard);
     assert.ok(recorded.state);
 
     await assert.rejects(
@@ -103,18 +114,18 @@ test("an interrupted write keeps the last valid checkpoint", async () => {
 });
 
 test("a repeated or malformed step is refused without a write", () => {
-  const state = ready();
-  const first = recordDurableStep(state, { id: "compile", output: sha256("context") });
+  const state = leased();
+  const first = recordDurableStep(state, { id: "compile", output: sha256("context") }, guard);
   assert.deepEqual(first.problems, []);
   assert.ok(first.state);
 
-  assert.equal(recordDurableStep(first.state, { id: "compile", output: sha256("again") }).problems[0]?.code, "durable.step-duplicate");
-  assert.equal(recordDurableStep(state, { id: " ", output: sha256("context") }).problems[0]?.code, "durable.step-id");
-  assert.equal(recordDurableStep(state, { id: "compile", output: "not-a-hash" }).problems[0]?.code, "durable.step-output");
+  assert.equal(recordDurableStep(first.state, { id: "compile", output: sha256("again") }, guard).problems[0]?.code, "durable.step-duplicate");
+  assert.equal(recordDurableStep(state, { id: " ", output: sha256("context") }, guard).problems[0]?.code, "durable.step-id");
+  assert.equal(recordDurableStep(state, { id: "compile", output: "not-a-hash" }, guard).problems[0]?.code, "durable.step-output");
 });
 
 test("a terminal task records no new step", () => {
-  const started = recordDurableStep(ready(), { id: "compile", output: sha256("context") });
+  const started = recordDurableStep(leased(), { id: "compile", output: sha256("context") }, guard);
   assert.ok(started.state);
   const steps = started.state.steps.map((step) => ({ id: step.id, output: step.output }));
   const done = sealDurableState({
@@ -127,7 +138,7 @@ test("a terminal task records no new step", () => {
       digest: durableReceiptDigest(started.state.taskId, started.state.snapshot, steps),
     },
   });
-  assert.equal(recordDurableStep(done, { id: "verify", output: sha256("proof") }).problems[0]?.code, "durable.terminal");
+  assert.equal(recordDurableStep(done, { id: "verify", output: sha256("proof") }, guard).problems[0]?.code, "durable.terminal");
 });
 
 test("an unreadable state is named instead of guessed", async () => {

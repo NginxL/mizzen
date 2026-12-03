@@ -10,6 +10,7 @@ import {
 } from "../src/tasks/lifecycle.ts";
 import { parseDurableTaskState, startDurableTask } from "../src/tasks/durable.ts";
 import { recordDurableStep } from "../src/tasks/durable-store.ts";
+import { acquireDurableLease } from "../src/tasks/durable-lease.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -170,7 +171,9 @@ test("a successful durable step records its checkpoint and output digest", () =>
   const task = registered();
   const started = startDurableTask(task, "policy-v1");
   assert.ok(started.state);
-  const step = recordDurableStep(started.state, { id: "compile", output: "a".repeat(64) });
+  const leased = acquireDurableLease(started.state, { owner: "agent-writer", nowMs: 0, ttlMs: 60_000 });
+  assert.ok(leased.state);
+  const step = recordDurableStep(leased.state, { id: "compile", output: "a".repeat(64) }, { owner: "agent-writer", nowMs: 1 });
   assert.deepEqual(step.problems, []);
   assert.equal(step.state?.step, 1);
   assert.equal(step.state?.checkpoint?.id, "compile");
