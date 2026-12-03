@@ -131,6 +131,13 @@ function sameIdentity(a: AgentIdentity, b: AgentIdentity): boolean {
   return a.agent === b.agent && a.client === b.client && a.credential === b.credential;
 }
 
+/** True when a stored value still has the three non-empty identity fields. */
+function isAgentIdentity(value: unknown): value is AgentIdentity {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const raw = value as Record<string, unknown>;
+  return ["agent", "client", "credential"].every((key) => typeof raw[key] === "string" && (raw[key] as string) !== "");
+}
+
 /** True when the process that wrote an operation is still running a runtime. */
 function ownerAlive(owner: string): boolean {
   if (LIVE.has(owner)) return true;
@@ -179,6 +186,11 @@ export class Session {
     return this.#internal.file.asOf;
   }
 
+  /** The verified identity this session is bound to, if the server checks credentials. */
+  get identity(): AgentIdentity | undefined {
+    return this.#internal.file.identity;
+  }
+
   /** Moves the session onto a snapshot and as-of value the client has declared. */
   async pin(snapshot: string, asOf?: string): Promise<void> {
     this.#internal.file.snapshot = snapshot;
@@ -219,7 +231,20 @@ export class Runtime {
   /** Sends progress notifications when the transport can carry them. */
   notify: ((message: Record<string, unknown>) => void) | undefined;
 
-  async openSession(token: string, snapshot: string, protocolVersion: string, pin: boolean, asOf?: string): Promise<Session> {
+  /** True when this token already names an open session; an unauthenticated call cannot open a new one. */
+  async hasSession(token: string): Promise<boolean> {
+    await this.#load();
+    return this.#sessions.has(idOf(token));
+  }
+
+  async openSession(
+    token: string,
+    snapshot: string,
+    protocolVersion: string,
+    pin: boolean,
+    asOf?: string,
+    identity?: AgentIdentity,
+  ): Promise<Session> {
     await this.#load();
     const id = idOf(token);
     let internal = this.#sessions.get(id);
@@ -235,6 +260,18 @@ export class Runtime {
       internal = { file, resumed: false };
       this.#sessions.set(id, internal);
       this.#resume(internal);
+    }
+    if (identity !== undefined) {
+      if (internal.file.identity !== undefined && !sameIdentity(internal.file.identity, identity)) {
+        throw new McpError("identity-mismatch", "This session is bound to another agent; open a new session with the credential you hold.", {
+          retryable: false,
+          stage: "protocol",
+        });
+      }
+      if (internal.file.identity === undefined) {
+        internal.file.identity = identity;
+        await this.save(internal);
+      }
     }
     if (pin && (internal.file.snapshot !== snapshot || (asOf !== undefined && internal.file.asOf !== asOf))) {
       internal.file.snapshot = snapshot;
@@ -430,6 +467,7 @@ export class Runtime {
         id,
         snapshot: typeof parsed.snapshot === "string" ? parsed.snapshot : snapshot,
         ...(typeof parsed.asOf === "string" ? { asOf: parsed.asOf } : {}),
+        ...(isAgentIdentity(parsed.identity) ? { identity: parsed.identity } : {}),
         nextOperation: typeof parsed.nextOperation === "number" ? parsed.nextOperation : 1,
         operations: parsed.operations.filter(isOperation),
       };

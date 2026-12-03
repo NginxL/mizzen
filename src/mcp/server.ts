@@ -12,6 +12,7 @@ import type { Readable, Writable } from "node:stream";
 import type { ClientHello, ClientProfile } from "../contracts/clients.ts";
 import { GATEWAY_SESSION_VERSION } from "../contracts/version.ts";
 import { detectClient } from "../clients/detect.ts";
+import { credentialOf, type CredentialVerifier } from "./gateway/identity.ts";
 import { DEFAULT_LIMITS, MAX_PACK_TOKENS, McpError, capAnswer, scrub, timeoutFor, type Limits } from "./limits.ts";
 import { contractDescriptor } from "./descriptor.ts";
 import type { Registry } from "./registry.ts";
@@ -37,6 +38,8 @@ export interface ServerOptions {
   readonly info: ServerInfo;
   readonly limits?: Partial<Limits>;
   readonly log?: (message: string) => void;
+  /** Resolves the credential reference a caller sends; absent trusts local callers without one. */
+  readonly verifyCredential?: CredentialVerifier;
   /** Called once the `initialize` hello is read, before any tool runs. */
   readonly onClient?: (profile: ClientProfile) => void;
 }
@@ -136,7 +139,15 @@ export function createServer(options: ServerOptions): Server {
       (typeof meta?.session === "string" && meta.session !== "" ? meta.session : undefined) ??
       (typeof params.session === "string" && params.session !== "" ? params.session : undefined) ??
       `stdio:${client?.name ?? ""}@${client?.version ?? ""}:${options.site.root}`;
-    const session = await runtime.openSession(token, options.site.snapshot, version, false, options.site.asOf);
+    const credential = credentialOf(params);
+    const identity = credential === undefined || options.verifyCredential === undefined ? undefined : options.verifyCredential(credential);
+    if (options.verifyCredential !== undefined && identity === undefined && !(await runtime.hasSession(token))) {
+      throw new McpError("unauthenticated", "This session is not open; send an accepted credential reference at `_meta.mizzen.credential`.", {
+        retryable: false,
+        stage: "protocol",
+      });
+    }
+    const session = await runtime.openSession(token, options.site.snapshot, version, false, options.site.asOf, identity);
     const previous = session.snapshot;
     if (pin && (session.snapshot !== options.site.snapshot || (options.site.asOf !== undefined && session.asOf !== options.site.asOf))) {
       await session.pin(options.site.snapshot, options.site.asOf);
@@ -156,6 +167,7 @@ export function createServer(options: ServerOptions): Server {
           session: session.id,
           snapshot: session.snapshot,
           ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
+          ...(session.identity === undefined ? {} : { identity: { agent: session.identity.agent, client: session.identity.client } }),
           tasks: {
             operations: ["pack", "verify", "replay"],
             async: true,
@@ -362,6 +374,7 @@ export function createServer(options: ServerOptions): Server {
       _meta: {
         snapshot: session.snapshot,
         ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
+        ...(session.identity === undefined ? {} : { actor: session.identity.agent, client: session.identity.client }),
         ...(capped.truncated ? { truncated: true, limit: limits.maxAnswerBytes } : {}),
       },
     };
