@@ -478,9 +478,12 @@ export function auditMarkdown(events: readonly AuditEvent[]): string {
   return `${[...header, ...rows].join("\n")}\n`;
 }
 
-/** One Markdown table cell: a pipe cannot split it and a line break cannot end it. */
+/** One Markdown table cell: a backslash or pipe cannot split it and a line break cannot end it. */
 function cell(value: string): string {
-  return value.replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/[\r\n]+/g, " ");
 }
 
 /** Exports a ledger's authorized projection, refusing anything that does not parse. */

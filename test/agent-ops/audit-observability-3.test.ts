@@ -1,7 +1,7 @@
 /** Issue #1856: audit query filters, and JSON and Markdown agreeing on order and privacy. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { auditJson, auditMarkdown, parseAudit, queryAudit } from "../../src/trace/audit.ts";
+import { AuditRecorder, auditJson, auditMarkdown, parseAudit, queryAudit } from "../../src/trace/audit.ts";
 import { AUDIT_SECRET, auditFixture } from "../audit-fixture.ts";
 
 const audit = auditFixture();
@@ -47,4 +47,20 @@ test("an exported ledger keeps the same query order after parsing", () => {
     queryAudit(parsed.audit!, { outcome: "allowed" }).map((event) => event.sequence),
     [0, 1],
   );
+});
+
+test("a Markdown cell escapes a backslash before a pipe", () => {
+  const recorder = new AuditRecorder();
+  recorder.append({
+    task: { id: "2".repeat(64), goal: "Check escaping" },
+    actor: { agent: "agent\\writer", client: "cli|1.0" },
+    action: "read",
+    capability: "read",
+    policy: "policy.read-public",
+    snapshot: "a".repeat(64),
+    outcome: "allowed",
+  });
+  const markdown = auditMarkdown(recorder.document().events);
+  assert.equal(markdown.includes("agent\\\\writer"), true);
+  assert.equal(markdown.includes("cli\\|1.0"), true);
 });
