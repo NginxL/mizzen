@@ -1,0 +1,8 @@
+{
+  "contractVersion": 1,
+  "name": "fixture-answerer",
+  "endpoint": "https://provider.example.test/answer",
+  "model": { "name": "fixture-model", "version": "2026-01-01" },
+  "credential": { "kind": "env", "name": "ASK_PROVIDER_KEY" },
+  "capabilities": ["answer"]
+}
