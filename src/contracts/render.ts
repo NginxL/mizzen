@@ -388,3 +388,12 @@ export interface PlaygroundServerResult {
   readonly url?: string;
   readonly problems: readonly PlaygroundProblem[];
 }
+
+/** A language a code sample can be written in. */
+export type PlaygroundLanguage = "curl" | "javascript" | "python";
+
+/** One deterministic request sample. Its credentials are placeholders, never a submitted value. */
+export interface PlaygroundCodeSample {
+  readonly language: PlaygroundLanguage;
+  readonly code: string;
+}

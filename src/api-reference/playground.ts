@@ -8,8 +8,10 @@
  */
 import type {
   PlaygroundBody,
+  PlaygroundCodeSample,
   PlaygroundCredential,
   PlaygroundInput,
+  PlaygroundLanguage,
   PlaygroundManifest,
   PlaygroundMediaType,
   PlaygroundOperation,
@@ -469,6 +471,108 @@ export function applyPlaygroundCredentials(request: PlaygroundRequest): Playgrou
   for (const name of Object.keys(headers).sort(byCodePoint)) sorted[name] = headers[name]!;
   const { credentials: _credentials, ...rest } = request;
   return { ...rest, url, headers: sorted };
+}
+
+/** The placeholder a scheme's sample shows in place of a credential. */
+function credentialPlaceholder(credential: PlaygroundCredential): string {
+  if (credential.kind === "apiKey") return "<API_KEY>";
+  if (credential.kind === "basic") return "<BASIC_CREDENTIALS>";
+  return "<BEARER_TOKEN>";
+}
+
+/** The request as a sample shows it: credentials become placeholders, all in memory and never the submitted value. */
+function sampleRequest(request: PlaygroundRequest): { url: string; headers: readonly [string, string][]; body?: string } {
+  const headers: Record<string, string> = { ...request.headers };
+  const cookies: string[] = [];
+  let url = request.url;
+  for (const credential of request.credentials ?? []) {
+    const field = credential.field ?? "X-API-Key";
+    const placeholder = credentialPlaceholder(credential);
+    if (credential.kind === "apiKey") {
+      if (credential.in === "query") {
+        url = `${url}${url.includes("?") ? "&" : "?"}${encodeURIComponent(field)}=${placeholder}`;
+      } else if (credential.in === "cookie") {
+        cookies.push(`${field}=${placeholder}`);
+      } else {
+        headers[field] = placeholder;
+      }
+    } else if (credential.kind === "basic") {
+      headers.Authorization = `Basic ${placeholder}`;
+    } else {
+      headers.Authorization = `Bearer ${placeholder}`;
+    }
+  }
+  if (cookies.length > 0) headers.Cookie = cookies.join("; ");
+  return {
+    url,
+    headers: Object.keys(headers)
+      .sort(byCodePoint)
+      .map((name): [string, string] => [name, headers[name]!]),
+    ...(request.body === undefined ? {} : { body: request.body }),
+  };
+}
+
+/** A POSIX shell word: single quotes, with an embedded quote closed and reopened. */
+function shellWord(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+function curlSample(url: string, method: string, headers: readonly [string, string][], body: string | undefined): string {
+  const args = [`--request ${method.toUpperCase()}`, `--url ${shellWord(url)}`];
+  for (const [name, value] of headers) args.push(`--header ${shellWord(`${name}: ${value}`)}`);
+  if (body !== undefined) args.push(`--data ${shellWord(body)}`);
+  return ["curl \\", ...args.map((argument, index) => `  ${argument}${index === args.length - 1 ? "" : " \\"}`)].join("\n");
+}
+
+function javascriptSample(url: string, method: string, headers: readonly [string, string][], body: string | undefined): string {
+  const lines = [
+    `const response = await fetch(${JSON.stringify(url)}, {`,
+    `  method: ${JSON.stringify(method.toUpperCase())},`,
+    "  headers: {",
+    ...headers.map(([name, value], index) => `    ${JSON.stringify(name)}: ${JSON.stringify(value)}${index === headers.length - 1 ? "" : ","}`),
+    "  }" + (body === undefined ? "" : ","),
+    ...(body === undefined ? [] : [`  body: ${JSON.stringify(body)}`]),
+    "});",
+    "const result = await response.text();",
+    "console.log(response.status, result);",
+  ];
+  return lines.join("\n");
+}
+
+function pythonSample(url: string, method: string, headers: readonly [string, string][], body: string | undefined): string {
+  const lines = [
+    "import urllib.request",
+    "",
+    "request = urllib.request.Request(",
+    `    ${JSON.stringify(url)},`,
+    `    method=${JSON.stringify(method.toUpperCase())},`,
+    "    headers={",
+    ...headers.map(([name, value], index) => `        ${JSON.stringify(name)}: ${JSON.stringify(value)}${index === headers.length - 1 ? "" : ","}`),
+    "    }" + (body === undefined ? "" : ","),
+    ...(body === undefined ? [] : [`    data=${JSON.stringify(body)}.encode("utf-8")`]),
+    ")",
+    "with urllib.request.urlopen(request) as response:",
+    "    print(response.status)",
+    "    print(response.read().decode(\"utf-8\"))",
+  ];
+  return lines.join("\n");
+}
+
+/**
+ * Renders one request in the configured languages, most specific first in the order asked. Placeholder credentials are
+ * written where a real one would travel, so a sample is runnable and still safe to copy into a page.
+ */
+export function renderPlaygroundCodeSamples(
+  request: PlaygroundRequest,
+  languages: readonly PlaygroundLanguage[] = ["curl"],
+): readonly PlaygroundCodeSample[] {
+  const sample = sampleRequest(request);
+  const method = request.method.toUpperCase();
+  return languages.map((language): PlaygroundCodeSample => {
+    if (language === "curl") return { language, code: curlSample(sample.url, method, sample.headers, sample.body) };
+    if (language === "javascript") return { language, code: javascriptSample(sample.url, method, sample.headers, sample.body) };
+    return { language, code: pythonSample(sample.url, method, sample.headers, sample.body) };
+  });
 }
 
 /** The variable's value: an explicit one, a `${NAME}` read from the environment, else the document's default. */

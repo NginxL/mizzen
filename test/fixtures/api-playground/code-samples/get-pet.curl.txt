@@ -1,0 +1,5 @@
+curl \
+  --request GET \
+  --url 'https://api.example.com/v1/pets/rex?fields=full' \
+  --header 'Authorization: Bearer <BEARER_TOKEN>' \
+  --header 'X-Trace: trace-1'
