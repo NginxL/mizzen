@@ -269,10 +269,6 @@ function runProcess(
       finish(null);
       return;
     }
-    if (signal?.aborted === true) {
-      stop("cancelled");
-      return;
-    }
     signal?.addEventListener("abort", onAbort, { once: true });
     timer = setTimeout(() => stop("timed-out"), profile.limits.deadlineMs);
     child.stdout?.on("data", (chunk: Buffer) => {
@@ -294,6 +290,7 @@ function runProcess(
       }
       finish(code);
     });
+    if (signal?.aborted === true) stop("cancelled");
   });
 }
 

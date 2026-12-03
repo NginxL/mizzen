@@ -43,8 +43,7 @@ test("#1802 a run's streams carry no control sequence and keep their text", asyn
   assert.equal(result.stdout.includes("\u001b"), false);
 });
 
-test("#1802 unsupported artifact types are excluded and reported", async () => {
-  const result = await runSandbox({
+test("#1802 unsupported artifact types are excluded and reported", async () => {  const result = await runSandbox({
     profile: profileOf(),
     command: "/bin/sh",
     args: ["-c", "echo ok > result.md; echo payload > payload.exe"],

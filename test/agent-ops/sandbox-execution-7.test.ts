@@ -72,6 +72,22 @@ test("#1801 a cancelled run removes its workspace", async () => {
   }
 });
 
+test("#1801 a signal that is already aborted never lets the run start", async () => {
+  const temp = withTempRoot();
+  try {
+    const result = await runSandbox({
+      profile,
+      command: "/bin/sh",
+      args: ["-c", "sleep 30"],
+      signal: AbortSignal.abort(),
+    });
+    assert.equal(result.status, "cancelled");
+    assert.deepEqual(readdirSync(temp.root), []);
+  } finally {
+    temp.restore();
+  }
+});
+
 test("#1801 caller-owned files survive and a later run starts clean", async () => {
   const source = mkdtempSync(join(tmpdir(), "mizzen-1801-source-"));
   const temp = withTempRoot();

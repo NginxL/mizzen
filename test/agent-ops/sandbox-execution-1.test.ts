@@ -72,6 +72,13 @@ test("#1772 a valid profile runs the command and reports success", async () => {
   assert.ok(result.receipt !== undefined);
 });
 
+test("#1772 a valid profile that names a missing command is a failed result, not a throw", async () => {
+  const result = await runSandbox({ profile: valid, command: "mizzen-command-that-cannot-exist" });
+  assert.equal(result.status, "failed");
+  assert.notEqual(result.exitCode, 0);
+  assert.ok(result.stderr.length > 0);
+});
+
 test("#1772 the profile digest ignores list order and changes with a real change", () => {
   const one = profileOf({ ...valid, filesystem: { read: ["docs/**", "**"], write: ["notes/**"] } });
   const two = profileOf({ ...valid, filesystem: { read: ["**", "docs/**"], write: ["notes/**"] } });

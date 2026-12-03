@@ -50,26 +50,6 @@ function dotted(path: string): string {
   return path.slice(1).replaceAll("/", ".");
 }
 
-function objectAt(
-  parent: Record<string, unknown>,
-  key: string,
-  path: string,
-  code: string,
-  help: string,
-  problems: AccessPolicyProblem[],
-): Record<string, unknown> | undefined {
-  const raw = parent[key];
-  if (raw === undefined) {
-    problems.push(problem(path, code, `Missing required field \`${key}\`. ${help}`));
-    return undefined;
-  }
-  if (!isRecord(raw)) {
-    problems.push(problem(path, code, `\`${key}\` must be an object. ${help}`));
-    return undefined;
-  }
-  return raw;
-}
-
 function unknownKeys(value: Record<string, unknown>, keys: readonly string[], path: string, problems: AccessPolicyProblem[]): void {
   for (const key of Object.keys(value).sort()) {
     if (!keys.includes(key)) {

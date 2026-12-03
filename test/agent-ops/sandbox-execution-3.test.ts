@@ -66,6 +66,19 @@ test("#1793 only readable files reach the workspace, and an unlisted write refus
   }
 });
 
+test("#1793 a source that is not a folder is refused", async () => {
+  const source = mkdtempSync(join(tmpdir(), "mizzen-1793-file-"));
+  try {
+    const file = join(source, "note.md");
+    writeFileSync(file, "not a folder\n");
+    const result = await runSandbox({ profile: profileOf(["**"], ["**"]), source: file, command: "mizzen-command-that-cannot-exist" });
+    assert.equal(result.status, "denied");
+    assert.equal(result.problems[0]?.code, "sandbox.source-invalid");
+  } finally {
+    rmSync(source, { recursive: true, force: true });
+  }
+});
+
 test("#1793 a symlink in the source is refused before the command runs", async () => {
   const source = mkdtempSync(join(tmpdir(), "mizzen-1793-link-"));
   try {

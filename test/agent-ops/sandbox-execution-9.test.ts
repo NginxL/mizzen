@@ -120,6 +120,24 @@ test("#1804 a changed stream, a changed artifact, a missing one, and an extra on
       wrongSnapshot.problems.map((problem) => problem.code),
       ["sandbox.snapshot-mismatch"],
     );
+
+    const wrongProfile = verifySandboxReceipt(receipt, { profile: "0".repeat(64) });
+    assert.deepEqual(
+      wrongProfile.problems.map((problem) => problem.code),
+      ["sandbox.profile-mismatch"],
+    );
+
+    const changedError = verifySandboxReceipt(receipt, { stderr: "different\n" });
+    assert.deepEqual(
+      changedError.problems.map((problem) => problem.code),
+      ["sandbox.output-mismatch"],
+    );
+
+    const wrongVersion = verifySandboxReceipt({ ...receipt, version: 2 as 1 });
+    assert.deepEqual(
+      wrongVersion.problems.map((problem) => problem.code),
+      ["sandbox.receipt-version"],
+    );
   } finally {
     rmSync(source, { recursive: true, force: true });
   }
