@@ -107,6 +107,34 @@ export function escapeSandboxHtml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
+/** Artifact types a report may carry; anything else stays in the discarded overlay. */
+const ARTIFACT_EXTENSIONS = new Set([
+  "csv",
+  "css",
+  "gif",
+  "htm",
+  "html",
+  "jpeg",
+  "jpg",
+  "js",
+  "json",
+  "md",
+  "pdf",
+  "png",
+  "svg",
+  "txt",
+  "xml",
+  "yaml",
+  "yml",
+]);
+
+/** True when an overlay file has an extension the report supports. A file without one is not an artifact. */
+export function isSandboxArtifactType(path: string): boolean {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && ARTIFACT_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
+}
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -495,13 +523,25 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
     const diff = await diffTrees(snapshot, overlay);
     const outside = diff.changed.filter((path) => !decideSandboxPath(profile, "write", path).allowed);
     const overDisk = diff.diskBytes > profile.limits.diskMb * 1_024 * 1_024;
+    const wrongType = diff.artifacts.filter((artifact) => !isSandboxArtifactType(artifact.path));
+    const oversized = diff.artifacts.filter(
+      (artifact) => isSandboxArtifactType(artifact.path) && artifact.bytes > profile.limits.outputBytes,
+    );
+    const oversizedPaths = new Set(oversized.map((artifact) => artifact.path));
     const status: SandboxRunStatus =
       outside.length > 0
         ? "denied"
         : overDisk && (outcome.status === "ok" || outcome.status === "failed")
           ? "limit-reached"
-          : outcome.status;
-    const allowedArtifacts = diff.artifacts.filter((artifact) => decideSandboxPath(profile, "write", artifact.path).allowed);
+          : oversized.length > 0 && (outcome.status === "ok" || outcome.status === "failed")
+            ? "output-limited"
+            : outcome.status;
+    const allowedArtifacts = diff.artifacts.filter(
+      (artifact) =>
+        decideSandboxPath(profile, "write", artifact.path).allowed &&
+        isSandboxArtifactType(artifact.path) &&
+        !oversizedPaths.has(artifact.path),
+    );
     const outputBytes = Buffer.byteLength(outcome.stdout) + Buffer.byteLength(outcome.stderr);
     const resources: SandboxResourceUse = { durationMs, diskBytes: diff.diskBytes, outputBytes };
     const problems: AccessPolicyProblem[] = outside.map((path) => ({
@@ -514,6 +554,20 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
         path: "/limits/diskMb",
         code: "sandbox.disk-exceeded",
         message: `The overlay holds ${diff.diskBytes} bytes, over the ${profile.limits.diskMb} MiB limit.`,
+      });
+    }
+    for (const artifact of wrongType) {
+      problems.push({
+        path: `/${artifact.path}`,
+        code: "sandbox.artifact-type",
+        message: `\`${artifact.path}\` is not a supported artifact type, so it is not reported.`,
+      });
+    }
+    for (const artifact of oversized) {
+      problems.push({
+        path: `/${artifact.path}`,
+        code: "sandbox.artifact-too-large",
+        message: `\`${artifact.path}\` is ${artifact.bytes} bytes, over the ${profile.limits.outputBytes} byte cap.`,
       });
     }
     const receipt: SandboxReceipt = {
