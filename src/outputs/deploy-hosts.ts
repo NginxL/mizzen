@@ -177,3 +177,27 @@ export function vercelPlan(manifest: DeployManifest, target: DeployTarget = {}):
 export function vercel(transport: DeployHostTransport): DeployHostAdapter {
   return createHostAdapter({ name: "vercel", credentialEnv: "VERCEL_TOKEN", plan: vercelPlan }, transport);
 }
+
+/**
+ * Cloudflare Pages serves one deployment URL and routes its files under the site's base path. The plan records the
+ * project and branch the consumer named and every file's public route; the deployment URL itself still comes from the
+ * host, and a route that cannot be verified is a failed receipt the consumer may retry.
+ */
+export function cloudflarePagesPlan(manifest: DeployManifest, target: DeployTarget = {}): DeployHostPlan {
+  return {
+    host: "cloudflare-pages",
+    basePath: manifest.basePath,
+    files: planFiles(manifest),
+    redirects: manifest.redirects,
+    headers: manifest.headers,
+    settings: planSettings({ branch: target.branch, project: target.project }),
+  };
+}
+
+/** The Cloudflare Pages adapter: `CLOUDFLARE_API_TOKEN`, with routes resolved from the manifest's base path. */
+export function cloudflarePages(transport: DeployHostTransport): DeployHostAdapter {
+  return createHostAdapter(
+    { name: "cloudflare-pages", credentialEnv: "CLOUDFLARE_API_TOKEN", plan: cloudflarePagesPlan },
+    transport,
+  );
+}
