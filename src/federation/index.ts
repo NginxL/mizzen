@@ -44,8 +44,7 @@ export {
   writeFederationLock,
 } from "./lock.ts";
 export type { FederationLoad } from "./lock.ts";
-export { fetchFederation } from "./fetch.ts";
-export type { FederationFetchLike, FederationFetchResult, FetchedBundle } from "./fetch.ts";
+export { fetchFederation } from "./fetch.ts";export type { FederationFetchLike, FederationFetchResult, FetchedBundle } from "./fetch.ts";
 export {
   FEDERATION_MANIFEST_FILE,
   FEDERATION_ROLES,
@@ -73,3 +72,4 @@ export {
   selectSnapshot,
 } from "./reference.ts";
 export type { VersionDecision } from "./reference.ts";
+export { buildChangeSetContexts, classificationAllowed } from "./repository-context.ts";
