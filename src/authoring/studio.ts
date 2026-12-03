@@ -6,7 +6,12 @@
  * span, saves through the existing span-preserving patch writer, and builds a local preview.
  */
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { parseDocument, stringify } from "yaml";
+import type { ErrorObject } from "ajv";
+import type { Ajv2020 as Ajv2020Class } from "ajv/dist/2020.js";
 import { join, posix, relative, resolve, sep } from "node:path";
 import { blocksOf } from "../blocks/parse.ts";
 import { parseFrontMatter } from "../content/frontmatter.ts";
@@ -14,10 +19,11 @@ import { parseMarkdown } from "../markdown/parse.ts";
 import { discover, type DiscoveredFile } from "../content/discover.ts";
 import { loadConfig } from "../config/load.ts";
 import { canonicalJson, sha256 } from "../data/lock.ts";
+import { lineIndex, spanOf } from "../data/positions.ts";
 import { applyPatch, EditFileError, hashSource, PatchError, writeFilePatches } from "../edits/patch.ts";
 import { buildModel } from "../model/build.ts";
 import { pathMatches } from "../permissions/match.ts";
-import type { Page } from "../contracts/index.ts";
+import type { Diagnostic, Page } from "../contracts/index.ts";
 import type {
   StudioAsset,
   StudioBlockRef,
@@ -26,6 +32,9 @@ import type {
   StudioBlockRead,
   StudioBlockRequest,
   StudioConflict,
+  StudioFrontMatterEdit,
+  StudioFrontMatterField,
+  StudioFrontMatterRead,
   StudioListing,
   StudioPage,
   StudioSaveResult,
@@ -363,5 +372,151 @@ export async function editStudioBlock(session: StudioSession, edit: StudioBlockE
     beforeHash,
     afterHash,
     ...(updated.context === undefined ? {} : { block: updated.context }),
+  };
+}
+
+// ajv is CommonJS: its default export is the class at run time, but its types name it.
+const Ajv2020 = createRequire(import.meta.url)("ajv/dist/2020.js") as typeof Ajv2020Class;
+const frontMatterSchema = JSON.parse(
+  readFileSync(new URL("../../schema/front-matter.schema.json", import.meta.url), "utf8"),
+) as {
+  readonly properties?: Readonly<Record<string, { readonly type?: string; readonly description?: string }>>;
+  readonly required?: readonly string[];
+};
+const validateFrontMatter = new Ajv2020({ strict: true, allErrors: true }).compile(frontMatterSchema);
+
+/** The YAML slice between the front matter fences, with the 1-based file line its first line sits on. */
+function yamlSliceOf(source: string): { readonly yaml: string; readonly startLine: number } {
+  const lines = source.replace(/^\uFEFF/, "").split(/(?<=\n)/);
+  if (lines.length === 0 || !/^---[ \t]*\r?\n?$/.test(lines[0] ?? "")) return { yaml: "", startLine: 0 };
+  for (let index = 1; index < lines.length; index += 1) {
+    if (/^(---|\.\.\.)[ \t]*\r?\n?$/.test(lines[index] ?? "")) {
+      return { yaml: lines.slice(1, index).join(""), startLine: 2 };
+    }
+  }
+  return { yaml: "", startLine: 0 };
+}
+
+/** The positioned diagnostics an Ajv finding produces inside the YAML front matter. */
+function frontMatterDiagnostics(file: string, source: string, data: Readonly<Record<string, unknown>>): readonly Diagnostic[] {
+  const found: Diagnostic[] = [];
+  const slice = yamlSliceOf(source);
+  const doc = parseDocument(slice.yaml);
+  const index = lineIndex(slice.yaml);
+  const fallbackLine = Math.max(1, slice.startLine);
+  if (validateFrontMatter(data)) return found;
+  for (const error of validateFrontMatter.errors ?? []) {
+    const node = error.instancePath === "" ? doc.contents : doc.getIn(error.instancePath.split("/").filter(Boolean), true);
+    const range = node !== null && typeof node === "object" && "range" in node
+      ? (node as { readonly range?: readonly [number, number] | null }).range
+      : undefined;
+    const pos = range === undefined || range === null
+      ? { file, line: fallbackLine, column: 1, endLine: fallbackLine, endColumn: 1 }
+      : (() => {
+          const shifted = spanOf(index, file, range[0], range[1]);
+          return {
+            file,
+            line: shifted.startLine + Math.max(0, slice.startLine - 1),
+            column: shifted.startColumn,
+            endLine: shifted.endLine + Math.max(0, slice.startLine - 1),
+            endColumn: shifted.endColumn,
+          };
+        })();
+    found.push({
+      id: "studio.front-matter",
+      severity: "error",
+      message: `${error.instancePath === "" ? "The front matter" : error.instancePath} ${error.message ?? "is invalid"}.`,
+      pos,
+      help: "Fix the value to match schema/front-matter.schema.json.",
+    });
+  }
+  return found;
+}
+
+/** The declared fields and positioned findings of one page's front matter. */
+export async function readStudioFrontMatter(session: StudioSession, page: string): Promise<StudioFrontMatterRead> {
+  const loaded = await pageSource(session, page);
+  if (loaded === undefined) throw new StudioError("studio.unknown-page", `The page ${page} is not in the permitted site.`);
+  const front = parseFrontMatter(loaded.text, loaded.source);
+  const diagnostics = [
+    ...front.diagnostics,
+    ...frontMatterDiagnostics(loaded.source, loaded.text, front.data),
+  ];
+  const fields = Object.entries(frontMatterSchema.properties ?? {})
+    .map(([name, schema]): StudioFrontMatterField => {
+      const value = front.data[name];
+      return {
+        name,
+        type: schema.type ?? "unknown",
+        required: (frontMatterSchema.required ?? []).includes(name),
+        ...(schema.description === undefined ? {} : { description: schema.description }),
+        ...(value === undefined ? {} : { value }),
+      };
+    })
+    .sort((a, b) => byCodePoint(a.name, b.name));
+  return {
+    version: 1,
+    snapshot: (await studioSnapshot(session)).snapshot.id,
+    page: loaded.url,
+    source: loaded.source,
+    sourceHash: sha256(loaded.text),
+    data: front.data as StudioFrontMatterRead["data"],
+    fields,
+    diagnostics,
+  };
+}
+
+/** The serialized front matter with deterministic ordering and no line wrapping. */
+function renderFrontMatter(values: Readonly<Record<string, unknown>>): string {
+  const yaml = stringify(values, { lineWidth: 0 });
+  return yaml.endsWith("\n") ? yaml : `${yaml}\n`;
+}
+
+/** Replaces only the YAML fence contents, or prepends a fence when the page has none. */
+function withFrontMatter(source: string, yaml: string): string {
+  const lines = source.split(/(?<=\n)/);
+  if (lines.length > 0 && /^---[ \t]*\r?\n?$/.test(lines[0] ?? "")) {
+    for (let index = 1; index < lines.length; index += 1) {
+      if (/^(---|\.\.\.)[ \t]*\r?\n?$/.test(lines[index] ?? "")) {
+        return [lines[0], ...linesAt(yaml), ...lines.slice(index)].join("");
+      }
+    }
+  }
+  return `---\n${yaml}---\n${source}`;
+}
+
+/** Splits a serialized YAML value into lines that keep their line terminators. */
+function linesAt(yaml: string): string[] {
+  return yaml.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+}
+
+/** Validates the front matter schema before writing; an invalid value never replaces the healthy source. */
+export async function editStudioFrontMatter(session: StudioSession, edit: StudioFrontMatterEdit): Promise<StudioSaveResult> {
+  const loaded = await pageSource(session, edit.page);
+  if (loaded === undefined) {
+    return { version: 1, status: "stale", reason: "The page is gone; read it again.", conflict: { kind: "removed", source: edit.page } };
+  }
+  const beforeHash = sha256(loaded.text);
+  if (beforeHash !== edit.sourceHash) {
+    return {
+      version: 1,
+      status: "stale",
+      reason: "The source changed after it was read; resolve the conflict first.",
+      conflict: { kind: "external-change", source: loaded.source, expected: edit.sourceHash, actual: beforeHash },
+    };
+  }
+  const problems = frontMatterDiagnostics(loaded.source, withFrontMatter(loaded.text, renderFrontMatter(edit.values)), edit.values);
+  if (problems.length > 0) {
+    return { version: 1, status: "invalid", reason: "The front matter does not satisfy schema/front-matter.schema.json.", diagnostics: problems };
+  }
+  const after = withFrontMatter(loaded.text, renderFrontMatter(edit.values));
+  await writeFile(join(session.root, loaded.source), after, "utf8");
+  return {
+    version: 1,
+    status: "saved",
+    reason: "The front matter was validated and saved; the body is unchanged.",
+    path: loaded.source,
+    beforeHash,
+    afterHash: sha256(after),
   };
 }
