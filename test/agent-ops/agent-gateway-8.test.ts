@@ -1,5 +1,7 @@
 /** Project isolation: one gateway serves one project, and a policy-hidden page never reaches a result or an error. */
 import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import type { AccessPolicy } from "../../src/contracts/permissions.ts";
 import { defaultAccessPolicy } from "../../src/permissions/policy.ts";
@@ -70,6 +72,33 @@ test("pages outside the policy are absent from reads, search, resources, and err
     assert.equal(missing.result.isError, true);
     assert.doesNotMatch(JSON.stringify(missing.result._meta), /quickstart\.md/);
     assert.doesNotMatch(JSON.stringify(missing.result.structuredContent), /quickstart\.md/);
+  } finally {
+    await h.close();
+  }
+});
+
+test("a pinned session keeps reading its retained build under the same policy", async () => {
+  const root = copyFixture("docs-site");
+  const h = await harness(root, { access: policy });
+  try {
+    const init = (await h.rpc("initialize", hello("default"))).result;
+    const pinned = init.capabilities.experimental.mizzen.snapshot as string;
+    const file = join(root, "install.md");
+    writeFileSync(file, `${readFileSync(file, "utf8")}\n\nA new paragraph.\n`, "utf8");
+
+    const page = (await h.rpc("tools/call", { name: "get_page", arguments: { page: "/install/" } })).result;
+    assert.equal(page._meta.snapshot, pinned);
+    assert.doesNotMatch(JSON.parse(page.content[0].text).markdown, /A new paragraph\./);
+
+    const block = (await h.rpc("tools/call", { name: "get_block_source", arguments: { page: "/install/", text: "Beacon ships as a single binary" } })).result;
+    assert.equal(block.isError, undefined);
+
+    const stale = (await h.rpc("tools/call", { name: "get_stale_pages", arguments: {} })).result;
+    assert.equal(stale.isError, undefined);
+
+    const resources = (await h.rpc("resources/list")).result.resources.map((resource: { uri: string }) => resource.uri);
+    assert.equal(resources.some((uri: string) => uri.includes("/install/")), true);
+    assert.equal(resources.some((uri: string) => uri.includes("/quickstart/")), false);
   } finally {
     await h.close();
   }

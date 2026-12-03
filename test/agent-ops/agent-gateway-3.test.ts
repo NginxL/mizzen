@@ -66,6 +66,7 @@ test("a loopback endpoint answers MCP over HTTP and nothing else", async () => {
     assert.equal(notification.status, 202);
     assert.equal((await fetch(handle.url)).status, 405);
     assert.equal((await post(handle.url, "{")).status, 400);
+    assert.equal((await post(handle.url, "x".repeat(5 * 1024 * 1024))).status, 400);
   } finally {
     await handle.close();
     await h.close();

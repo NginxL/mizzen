@@ -106,11 +106,14 @@ function body(request: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
+    let oversized = false;
     request.on("data", (chunk: Buffer) => {
+      if (oversized) return;
       size += chunk.length;
       if (size > MAX_BODY) {
+        // Keep draining so the refusal reaches the caller instead of closing the socket under it.
+        oversized = true;
         reject(new McpError("bad-request", "The request body is too large.", { retryable: false, stage: "protocol" }));
-        request.destroy();
         return;
       }
       chunks.push(chunk);
