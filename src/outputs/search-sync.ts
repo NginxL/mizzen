@@ -344,6 +344,132 @@ async function typesenseSync(
   }
 }
 
+/** One document in the Meilisearch shape; `visibility` is always a list so one filter works for every document. */
+function meilisearchDocument(document: SearchDocument): Readonly<Record<string, unknown>> {
+  return {
+    id: document.id,
+    url: document.url,
+    block: document.block,
+    lang: document.lang,
+    version: document.version,
+    visibility: document.visibility === "public" ? [] : document.visibility === "private" ? ["private"] : document.visibility,
+    title: document.title,
+    text: document.text,
+    facets: document.facets,
+  };
+}
+
+/** The attributes a query may filter on: the fixed fields and every facet the index writes. */
+function meilisearchFilterable(operations: SyncOperations): string[] {
+  return [
+    "visibility",
+    "lang",
+    "version",
+    ...facetNames(operations).map((name) => `facets.${name}`),
+  ];
+}
+
+/** How many task polls a sync waits before it reports the task as unfinished. */
+const TASK_POLLS = 100;
+
+/**
+ * Waits for one Meilisearch task. A failed or canceled task is a failed sync, never a success. The poll limit keeps a
+ * provider that never finishes from hanging the caller.
+ */
+async function meilisearchTask(
+  base: string,
+  uid: unknown,
+  secret: string,
+  transport: SearchTransport,
+): Promise<void> {
+  if (typeof uid !== "number") throw new SearchSyncError("response", "Meilisearch did not return a task id.");
+  for (let poll = 0; poll < TASK_POLLS; poll += 1) {
+    const response = await transport({
+      method: "GET",
+      url: `${base}/tasks/${uid}`,
+      headers: { authorization: `Bearer ${secret}` },
+    });
+    checkResponse("meilisearch", response);
+    let task: { status?: unknown };
+    try {
+      task = JSON.parse(response.body) as { status?: unknown };
+    } catch {
+      throw new SearchSyncError("response", "Meilisearch returned a task that is not JSON.");
+    }
+    if (task.status === "succeeded") return;
+    if (task.status === "failed" || task.status === "canceled") {
+      throw new SearchSyncError("task", `Meilisearch task ${uid} ${task.status}.`);
+    }
+  }
+  throw new SearchSyncError("task", `Meilisearch task ${uid} did not finish.`, true);
+}
+
+/** Sends one Meilisearch write and waits for the task it returns. */
+async function meilisearchWrite(
+  base: string,
+  secret: string,
+  request: SearchRequest,
+  transport: SearchTransport,
+): Promise<void> {
+  const response = await transport(request);
+  checkResponse("meilisearch", response);
+  let body: { taskUid?: unknown };
+  try {
+    body = JSON.parse(response.body) as { taskUid?: unknown };
+  } catch {
+    throw new SearchSyncError("response", "Meilisearch returned a write result that is not JSON.");
+  }
+  await meilisearchTask(base, body.taskUid, secret, transport);
+}
+
+/** Writes the operations to one Meilisearch index and waits for every task. */
+async function meilisearchSync(
+  target: SearchTarget,
+  secret: string,
+  operations: SyncOperations,
+  transport: SearchTransport,
+): Promise<void> {
+  const base = target.endpoint.replace(/\/+$/, "");
+  const uid = encodeURIComponent(target.index);
+  const headers = { "content-type": "application/json", authorization: `Bearer ${secret}` };
+  await meilisearchWrite(
+    base,
+    secret,
+    {
+      method: "PATCH",
+      url: `${base}/indexes/${uid}/settings/filterable-attributes`,
+      headers,
+      body: JSON.stringify(meilisearchFilterable(operations)),
+    },
+    transport,
+  );
+  if (operations.documents.length > 0) {
+    await meilisearchWrite(
+      base,
+      secret,
+      {
+        method: "POST",
+        url: `${base}/indexes/${uid}/documents?primaryKey=id`,
+        headers,
+        body: JSON.stringify(operations.documents.map(meilisearchDocument)),
+      },
+      transport,
+    );
+  }
+  for (const id of operations.delete) {
+    await meilisearchWrite(
+      base,
+      secret,
+      {
+        method: "DELETE",
+        url: `${base}/indexes/${uid}/documents/${encodeURIComponent(id)}`,
+        headers: { authorization: `Bearer ${secret}` },
+      },
+      transport,
+    );
+  }
+}
+
 /** Runs the operations on the target's provider. */
 async function execute(
   target: SearchTarget,
@@ -353,6 +479,7 @@ async function execute(
 ): Promise<void> {
   if (target.provider === "algolia") return algoliaSync(target, secret, operations, transport);
   if (target.provider === "typesense") return typesenseSync(target, secret, operations, transport);
+  if (target.provider === "meilisearch") return meilisearchSync(target, secret, operations, transport);
   throw new SearchSyncError("provider", `The ${target.provider} adapter is not implemented yet.`);
 }
 

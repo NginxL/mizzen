@@ -64,3 +64,7 @@ the index digest, and, on failure, a stable error code such as `credential`, `re
 Typesense receives the same documents with each facet mapped to a filterable string-list field (`facet_<name>`). The
 adapter reads the collection schema first and refuses a missing or differently typed field before writing anything; an
 absent collection is created from the index schema. A rejected import line stays a failed sync.
+
+Meilisearch receives the facets as nested objects and gets `filterable-attributes` set to `visibility`, `lang`,
+`version`, and every `facets.<name>`. The adapter waits for each write's task, polls a task that is still processing,
+and reports a failed, canceled, or unfinished task as a failed sync.
