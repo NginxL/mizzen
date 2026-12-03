@@ -617,6 +617,33 @@ export function embedsOf(declaration: ExampleDeclaration, files: readonly Exampl
   return [stackblitzEmbed(declaration, files), codesandboxEmbed(declaration, files)];
 }
 
+/** Escapes text for an HTML listing, so code is displayed instead of executed. */
+export function escapeExampleHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/**
+ * The static fallback: an explanation and every file's code in a semantic figure, with no script, iframe, provider,
+ * or style. It needs nothing but HTML, so a reader without JavaScript still gets the whole example.
+ */
+export function fallbackHtml(name: string, explanation: string, files: readonly ExampleFile[]): string {
+  const listings = files
+    .map((file) => `<pre><code class="language-${escapeExampleHtml(file.language)}" data-example-file="${escapeExampleHtml(file.path)}">${escapeExampleHtml(file.code)}</code></pre>`)
+    .join("\n");
+  return [
+    `<figure class="mizzen-example" data-example-name="${escapeExampleHtml(name)}">`,
+    `<figcaption>${escapeExampleHtml(name)}</figcaption>`,
+    `<p>${escapeExampleHtml(explanation)}</p>`,
+    listings,
+    "</figure>",
+  ].filter((line) => line !== "").join("\n");
+}
+
 /** The state a build can vouch for: no active provider and no run yet is `unsupported`. */
 export function builtState(activeProviders: number, receiptStatus?: "failed"): ExampleState {
   if (receiptStatus === "failed") return "failed";
@@ -688,7 +715,7 @@ export async function buildInteractiveExample(
     fallback: {
       explanation: declaration.fallback,
       files: files.map((file) => ({ path: file.path, language: file.language, code: file.code })),
-      html: "",
+      html: fallbackHtml(declaration.name, declaration.fallback, parsed.files),
     },
     frame: { title: `${declaration.name} example`, tabIndex: 0, allow: "fullscreen" },
     source: options.pos,
