@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: Pet Playground API
+  version: 1.0.0
+  description: A small API with servers, security, and a declared response.
+servers:
+  - url: https://{region}.api.example.com/v1
+    description: The live service.
+    variables:
+      region:
+        default: eu
+        enum: [eu, us]
+        description: The region to call.
+  - url: https://staging.api.example.com/v1
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+tags:
+  - name: Pets
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      summary: List pets
+      tags: [Pets]
+      responses:
+        "200":
+          description: Every pet.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pet"
+    post:
+      operationId: createPet
+      summary: Create a pet
+      tags: [Pets]
+      requestBody:
+        required: true
+        description: The pet to add.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PetInput"
+      responses:
+        "201":
+          description: The stored pet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "400":
+          description: The pet was not valid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /pets/{petId}:
+    parameters:
+      - name: petId
+        in: path
+        required: true
+        description: The pet's id.
+        schema:
+          type: string
+          pattern: "^[a-z]+$"
+    get:
+      operationId: getPet
+      summary: Get a pet
+      tags: [Pets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fields
+          in: query
+          description: The fields to include.
+          schema:
+            type: string
+            enum: [full, summary]
+            default: summary
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+        - name: X-Trace
+          in: header
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The pet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "404":
+          description: No pet has that id.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    oauth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.example.com/authorize
+          tokenUrl: https://auth.example.com/token
+          scopes:
+            "pets:read": Read pets.
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example.com/.well-known/openid-configuration
+  schemas:
+    Pet:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        tag:
+          type: string
+    PetInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        tag:
+          type: string
+    Problem:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string

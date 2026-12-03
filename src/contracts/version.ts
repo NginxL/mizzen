@@ -1,8 +1,8 @@
 /** The theme contract major version: bumped when a theme-facing contract type changes incompatibly. 1 describes the 0.2.7 through 0.2.9 theme surface. */
 export const THEME_CONTRACT_MAJOR = 1;
 
-/** The theme contract minor version: bumped when a theme-facing contract type gains something additive. 0 is the 0.2.7 surface; 1 is 0.2.8, which added the tool island, the table-of-contents range, and the social image template; 2 is 0.2.9, which added page visibility and the site access state. */
-export const THEME_CONTRACT_MINOR = 3;
+/** The theme contract minor version: bumped when a theme-facing contract type gains something additive. 0 is the 0.2.7 surface; 1 is 0.2.8, which added the tool island, the table-of-contents range, and the social image template; 2 added page visibility and the site access state; 3 added the ask render props; 4 adds the API playground and example data. */
+export const THEME_CONTRACT_MINOR = 4;
 
 /** The tool contract version: bumped when `ToolModule`, `ToolInput`, `ToolContext`, or `ToolResult` changes incompatibly. */
 export const TOOL_CONTRACT_VERSION = 1;
@@ -12,3 +12,6 @@ export const GATEWAY_SESSION_VERSION = 1;
 
 /** The sandbox execution profile version this build writes and reads. */
 export const SANDBOX_PROFILE_VERSION = 1;
+
+/** The API playground contract version this build writes: the manifest and the renderer data the theme reads. */
+export const PLAYGROUND_CONTRACT_VERSION = 1;

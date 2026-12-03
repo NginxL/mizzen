@@ -201,3 +201,125 @@ export type Chrome = (props: ChromeProps) => RenderNode;
 
 /** A component unit: the default export of `components/<name>/index.ts`. */
 export type Component<P extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>> = (props: ComponentProps<P>) => RenderNode;
+
+/** An HTTP method a playground operation may use. */
+export type PlaygroundMethod = "get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace";
+
+/** A JSON value a schema may allow. */
+export type PlaygroundValue = string | number | boolean | null | readonly PlaygroundValue[] | { readonly [key: string]: PlaygroundValue };
+
+/** The part of a schema the playground validates and shows. */
+export interface PlaygroundSchema {
+  readonly type?: string | readonly string[];
+  readonly format?: string;
+  readonly description?: string;
+  readonly enum?: readonly PlaygroundValue[];
+  readonly default?: PlaygroundValue;
+  readonly minimum?: number;
+  readonly maximum?: number;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+  readonly pattern?: string;
+  readonly required: readonly string[];
+  readonly properties: readonly PlaygroundProperty[];
+  readonly items?: PlaygroundSchema;
+  readonly additionalProperties?: boolean | PlaygroundSchema;
+}
+
+/** One named property of a schema. */
+export interface PlaygroundProperty {
+  readonly name: string;
+  readonly schema: PlaygroundSchema;
+}
+
+/** One parameter of a playground operation. */
+export interface PlaygroundParameter {
+  /** The name the document gives. */
+  readonly name: string;
+  readonly in: "path" | "query" | "header" | "cookie";
+  readonly required: boolean;
+  readonly deprecated: boolean;
+  /** A human label for the form control; never empty. */
+  readonly label: string;
+  readonly description?: string;
+  readonly schema: PlaygroundSchema;
+}
+
+/** One media type of a request body or a response. */
+export interface PlaygroundMediaType {
+  readonly type: string;
+  readonly schema?: PlaygroundSchema;
+}
+
+/** The body a request sends. */
+export interface PlaygroundBody {
+  readonly required: boolean;
+  readonly description?: string;
+  readonly content: readonly PlaygroundMediaType[];
+}
+
+/** One response of an operation. */
+export interface PlaygroundResponse {
+  readonly status: string;
+  readonly description: string;
+  readonly content: readonly PlaygroundMediaType[];
+}
+
+/** One variable in a server URL. */
+export interface PlaygroundServerVariable {
+  readonly name: string;
+  readonly default?: string;
+  /** The values the document allows; absent when it allows any value. */
+  readonly values?: readonly string[];
+  readonly description?: string;
+}
+
+/** One server an operation may run on. The URL keeps `{variable}` placeholders; resolving one is a runtime step. */
+export interface PlaygroundServer {
+  readonly url: string;
+  readonly description?: string;
+  readonly variables: readonly PlaygroundServerVariable[];
+}
+
+/** One security requirement, as a descriptor: it names the scheme and never holds a credential. */
+export interface PlaygroundSecurity {
+  /** The scheme's key under `components.securitySchemes`. */
+  readonly scheme: string;
+  readonly kind: "bearer" | "basic" | "apiKey" | "oauth2" | "openIdConnect";
+  /** Where an API key travels; set only for `apiKey`. */
+  readonly in?: "header" | "query" | "cookie";
+  /** The header, query, or cookie name of an API key; set only for `apiKey`. */
+  readonly field?: string;
+  /** The scopes this requirement asks for. */
+  readonly scopes: readonly string[];
+  readonly authorizationUrl?: string;
+  readonly tokenUrl?: string;
+  readonly openIdConnectUrl?: string;
+}
+
+/** The operation a playground manifest describes. */
+export interface PlaygroundOperation {
+  readonly id: string;
+  readonly method: PlaygroundMethod;
+  readonly path: string;
+  readonly url: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly deprecated: boolean;
+}
+
+/**
+ * One operation's interactive manifest: the versioned data a consumer renderer turns into a form, a request, and a
+ * result. It is built from the reference's operation model and adds only what a renderer needs, so the operation page
+ * stays the reference it already was.
+ */
+export interface PlaygroundManifest {
+  /** The manifest version; it is {@link PLAYGROUND_CONTRACT_VERSION}, and a renderer must refuse a newer one. */
+  readonly version: 1;
+  readonly operation: PlaygroundOperation;
+  readonly servers: readonly PlaygroundServer[];
+  readonly parameters: readonly PlaygroundParameter[];
+  readonly body?: PlaygroundBody;
+  readonly responses: readonly PlaygroundResponse[];
+  readonly security: readonly PlaygroundSecurity[];
+}

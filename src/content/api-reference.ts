@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Diagnostic, NavItem, Page, SiteConfig, SourcePos } from "../contracts/index.ts";
 import { buildApiReferencePages, type ApiReferencePage } from "../api-reference/pages.ts";
+import { buildPlaygroundManifest } from "../api-reference/playground.ts";
 import { readApiReference } from "../api-reference/read.ts";
 import { DEFAULT_TOC } from "../model/toc.ts";
 
@@ -45,7 +46,7 @@ function operationPage(page: ApiReferencePage, config: SiteConfig, file: string)
       title: page.title,
       description: summaryOf(page.description ?? "") || `${page.operation.method.toUpperCase()} ${page.operation.path}`,
       layout: "api-reference",
-      apiReference: { kind: "operation", operation: page.operation },
+      apiReference: { kind: "operation", operation: page.operation, playground: buildPlaygroundManifest(page.operation) },
     },
     title: page.title,
     lang: config.lang,
