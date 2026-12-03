@@ -8,6 +8,8 @@ import { test } from "node:test";
 import { activate, serve } from "../scripts/preview-host.ts";
 import { bundle } from "../scripts/bundle.ts";
 import { build } from "../src/pipeline/build.ts";
+import { createDeployManifest, preflightDeploy } from "../src/outputs/deploy-manifest.ts";
+import { clean, deployFixture, evidenceOf } from "./deploy-previews-fixture.ts";
 
 /** Writes `files` under `root`, creating their folders. */
 function tree(root: string, files: Record<string, string>): void {
@@ -111,5 +113,24 @@ test("activation refuses a bundle whose files changed after it was packaged", as
     await assert.rejects(activate(bundlesDir, "v1"), /does not match its bundle\.json/);
   } finally {
     rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test("#1919 a built preview passes deploy preflight only with its own fingerprint", async () => {
+  const fixture = await deployFixture();
+  try {
+    const manifest = createDeployManifest({
+      basePath: fixture.basePath,
+      evidence: evidenceOf(fixture),
+      environment: "preview",
+      visibility: "preview",
+    });
+    assert.deepEqual(preflightDeploy(manifest, evidenceOf(fixture)).problems, []);
+    assert.deepEqual(
+      preflightDeploy(manifest).problems.map((problem) => problem.code),
+      ["deploy.unverified"],
+    );
+  } finally {
+    clean(fixture);
   }
 });
