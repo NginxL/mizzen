@@ -397,3 +397,29 @@ export interface PlaygroundCodeSample {
   readonly language: PlaygroundLanguage;
   readonly code: string;
 }
+
+/** What a host transport returns for one authorized request. */
+export interface PlaygroundTransportResponse {
+  readonly status: number;
+  readonly headers?: Readonly<Record<string, string>>;
+  /** The body text, or its bytes when the response is binary. */
+  readonly body?: string | Uint8Array;
+  /** The time the host measured; when absent the engine measures the adapter call. */
+  readonly durationMs?: number;
+}
+
+/**
+ * The host's send function. It receives the request with credentials attached, so it runs only after the host approved
+ * the call. A build never invokes it and never imports a network client.
+ */
+export type PlaygroundTransport = (request: PlaygroundRequest) => PlaygroundTransportResponse | Promise<PlaygroundTransportResponse>;
+
+/** What one adapter call produced: the request, the raw response or the thrown error, and the elapsed time. */
+export interface PlaygroundExecution {
+  /** The request as built, with credentials still separate from the URL and headers. */
+  readonly request: PlaygroundRequest;
+  readonly response?: PlaygroundTransportResponse;
+  /** The value the transport threw, kept for classification. */
+  readonly error?: unknown;
+  readonly durationMs: number;
+}

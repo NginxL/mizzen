@@ -10,6 +10,7 @@ import type {
   PlaygroundBody,
   PlaygroundCodeSample,
   PlaygroundCredential,
+  PlaygroundExecution,
   PlaygroundInput,
   PlaygroundLanguage,
   PlaygroundManifest,
@@ -25,6 +26,7 @@ import type {
   PlaygroundServer,
   PlaygroundServerResult,
   PlaygroundServerSelection,
+  PlaygroundTransport,
   PlaygroundValue,
 } from "../contracts/render.ts";
 import { PLAYGROUND_CONTRACT_VERSION } from "../contracts/version.ts";
@@ -573,6 +575,24 @@ export function renderPlaygroundCodeSamples(
     if (language === "javascript") return { language, code: javascriptSample(sample.url, method, sample.headers, sample.body) };
     return { language, code: pythonSample(sample.url, method, sample.headers, sample.body) };
   });
+}
+
+/**
+ * Sends one explicit request through the host's adapter, attaching its credentials only for the call. The engine never
+ * creates a transport, so a documentation build stays offline; a failure is returned, not thrown, for classification.
+ */
+export async function executePlaygroundRequest(
+  request: PlaygroundRequest,
+  transport: PlaygroundTransport,
+): Promise<PlaygroundExecution> {
+  const applied = applyPlaygroundCredentials(request);
+  const started = performance.now();
+  try {
+    const response = await transport(applied);
+    return { request, response, durationMs: response.durationMs ?? Math.round(performance.now() - started) };
+  } catch (error) {
+    return { request, error, durationMs: Math.round(performance.now() - started) };
+  }
 }
 
 /** The variable's value: an explicit one, a `${NAME}` read from the environment, else the document's default. */
