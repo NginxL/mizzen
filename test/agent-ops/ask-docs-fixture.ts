@@ -88,10 +88,13 @@ export interface AskFixture {
   cleanup(): void;
 }
 
-export async function askFixture(): Promise<AskFixture> {
+export async function askFixture(audience?: readonly string[]): Promise<AskFixture> {
   const root = mkdtempSync(join(tmpdir(), "ask-docs-"));
   tree(root, files());
-  const { site, diagnostics } = await buildModel(root, { updateBlocks: true });
+  const { site, diagnostics } = await buildModel(root, {
+    updateBlocks: true,
+    ...(audience === undefined ? {} : { audience }),
+  });
   if (diagnostics.length > 0) throw new Error(`ask fixture has diagnostics: ${JSON.stringify(diagnostics)}`);
   return {
     root,
