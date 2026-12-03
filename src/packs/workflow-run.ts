@@ -241,7 +241,13 @@ export async function runWorkflowPack(options: WorkflowRunOptions): Promise<Work
   });
   if (ran.state !== undefined) state = ran.state;
   if (ran.problems.length > 0) {
-    return { ...failed(taskId, ran.problems), applied: ran.applied, skipped: ran.skipped, state };
+    return {
+      ...failed(taskId, ran.problems),
+      applied: ran.applied,
+      skipped: ran.skipped,
+      state,
+      outputs: outputsOf(options.manifest, state, steps),
+    };
   }
 
   const problems: TaskProblem[] = [];

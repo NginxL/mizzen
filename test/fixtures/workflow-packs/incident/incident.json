@@ -1,0 +1,11 @@
+{
+  "id": "inc-2026-014",
+  "service": "gateway",
+  "summary": "TLS handshake timeouts after the rollout",
+  "redacted": true,
+  "removed": ["customer-hostnames", "session-tokens", "internal-addresses"],
+  "evidence": [
+    "trace:inc-2026-014",
+    "log:gateway-7f9c:redacted"
+  ]
+}

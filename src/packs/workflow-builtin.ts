@@ -200,5 +200,106 @@ export const DOCS_MIGRATION_PACK: WorkflowPackManifest = {
   ],
 };
 
+/** Turns a redacted incident into troubleshooting and workaround proposals that need approval. */
+export const INCIDENT_PACK: WorkflowPackManifest = {
+  version: 1,
+  id: "incident-docs",
+  title: "Document a redacted incident",
+  packVersion: "1.0.0",
+  description:
+    "Redact the incident, propose troubleshooting and a workaround with evidence links, and require an approved review before proposing publication.",
+  inputs: [
+    {
+      name: "incident",
+      type: "path",
+      required: true,
+      description: "The synthetic incident record, already redacted.",
+    },
+    {
+      name: "service",
+      type: "string",
+      required: true,
+      description: "The service the incident affected.",
+    },
+    {
+      name: "reporter",
+      type: "string",
+      secret: true,
+      description: "The person who reported it; never echoed in a proposal.",
+    },
+  ],
+  capabilities: ["read:incident", "write:proposal", "publish:proposal"],
+  policy: { approval: "human" },
+  steps: [
+    {
+      id: "redact",
+      uses: "incident.redact",
+      inputs: ["incident"],
+      outputs: ["redacted-incident"],
+      budget: { contextTokens: 1000, toolCalls: 2, timeMs: 60000 },
+      checkpoint: true,
+    },
+    {
+      id: "troubleshoot",
+      uses: "incident.troubleshoot",
+      inputs: ["incident", "service"],
+      outputs: ["troubleshooting"],
+      budget: { contextTokens: 3000, toolCalls: 3, timeMs: 120000 },
+      checkpoint: true,
+    },
+    {
+      id: "workaround",
+      uses: "incident.workaround",
+      inputs: ["incident"],
+      outputs: ["workaround"],
+      budget: { contextTokens: 3000, toolCalls: 3, timeMs: 120000 },
+      checkpoint: true,
+    },
+    {
+      id: "publish",
+      uses: "publish.propose",
+      inputs: ["service"],
+      outputs: ["publish-proposal"],
+      budget: { contextTokens: 1000, toolCalls: 2, timeMs: 60000 },
+      checkpoint: true,
+    },
+  ],
+  outputs: [
+    {
+      id: "redacted-incident",
+      description: "The incident record with every sensitive value removed.",
+      evidence: ["redaction-report"],
+      checks: ["redaction"],
+    },
+    {
+      id: "troubleshooting",
+      description: "The steps that diagnose the incident.",
+      evidence: ["evidence-link"],
+      checks: ["evidence"],
+    },
+    {
+      id: "workaround",
+      description: "The workaround, with the evidence that supports it.",
+      evidence: ["evidence-link", "workaround-proposal"],
+      checks: ["evidence"],
+    },
+    {
+      id: "publish-proposal",
+      description: "The proposed publication, which needs an approved review.",
+      evidence: ["evidence-link", "approval"],
+      checks: ["approval"],
+    },
+  ],
+  acceptance: [
+    { id: "redaction", statement: "The incident record is redacted.", check: "redaction" },
+    { id: "evidence", statement: "Every proposal links its evidence.", check: "evidence" },
+    {
+      id: "publication",
+      statement: "A person approves the publication proposal.",
+      review: true,
+    },
+  ],
+};
+
 /** Every shipped workflow pack, in a stable order. */
-export const WORKFLOW_PACKS: readonly WorkflowPackManifest[] = [API_CHANGE_PACK, DOCS_MIGRATION_PACK];
+export const WORKFLOW_PACKS: readonly WorkflowPackManifest[] = [API_CHANGE_PACK, DOCS_MIGRATION_PACK, INCIDENT_PACK];
