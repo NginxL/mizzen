@@ -30,9 +30,11 @@ export {
 export { reconcileBudget, sharedBudgetReport } from "./budget.ts";
 export { runTwoAgentDemo, type TwoAgentDemo } from "./demo.ts";
 export {
+  changeSetIdOf,
   invalidateChangeSet,
   orderChangeSet,
   parseChangeSet,
   planChangeSetPullRequests,
+  resumeChangeSet,
   verifyChangeSet,
 } from "./change-set.ts";
