@@ -334,3 +334,33 @@ export interface PreviewSnapshot {
   /** The receipt's status. */
   readonly status: DeployStatus;
 }
+
+/** How much of the documentation the preview build covers. */
+export interface PreviewCoverage {
+  /** Doc pages in the build. */
+  readonly pages: number;
+  /** Doc pages the preview could render. */
+  readonly covered: number;
+}
+
+/** What a pull-request comment says about one preview build. */
+export interface PreviewCommentInput {
+  /** The receipt that published the build. */
+  readonly receipt: DeployReceipt;
+  /** Page URLs the build changed, in the consumer's order; duplicates are removed. */
+  readonly changedPages: readonly string[];
+  /** The same build's coverage. */
+  readonly coverage: PreviewCoverage;
+  /** Checks that failed in the same build. */
+  readonly failedChecks: readonly string[];
+}
+
+/** One stable comment payload an authorized consumer creates or updates in place. */
+export interface PreviewComment {
+  /** The hidden marker that finds the comment to update. */
+  readonly marker: string;
+  /** The Markdown body. Identical input gives an identical body. */
+  readonly body: string;
+  /** SHA-256 of the body, so a consumer updates only when it differs. */
+  readonly hash: string;
+}
