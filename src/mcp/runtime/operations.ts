@@ -210,6 +210,13 @@ export class Runtime {
     const id = idOf(token);
     let internal = this.#sessions.get(id);
     if (internal === undefined) {
+      if (this.#sessions.size >= this.#limits.maxSessions) {
+        throw new McpError(
+          "overload",
+          `This server already has ${this.#sessions.size} sessions (limit ${this.#limits.maxSessions}); retry when one is released.`,
+          { retryable: true, stage: "protocol", data: { limit: this.#limits.maxSessions } },
+        );
+      }
       const file = await this.#readSession(id, snapshot);
       internal = { file, resumed: false };
       this.#sessions.set(id, internal);
