@@ -300,9 +300,43 @@ function readable(profile: SandboxProfile, path: string): boolean {
   return profile.filesystem.read.some((pattern) => pattern === "**" || pattern === "*" || pathMatches(pattern, path));
 }
 
+/** Credential file names that never enter a workspace, even when the source holds one. */
+const CREDENTIAL_NAMES = new Set([
+  ".env",
+  ".git-credentials",
+  ".netrc",
+  ".npmrc",
+  "auth.json",
+  "credentials",
+  "credentials.json",
+  "id_dsa",
+  "id_ecdsa",
+  "id_ed25519",
+  "id_rsa",
+]);
+
+/** Credential folders that never enter a workspace. */
+const CREDENTIAL_SEGMENTS = new Set([".aws", ".docker", ".gnupg", ".ssh"]);
+
+/** True when a source path names a credential the sandbox must not copy. */
+export function isSandboxCredentialPath(path: string): boolean {
+  const segments = path.split("/");
+  const name = segments[segments.length - 1] ?? "";
+  return (
+    segments.some((segment) => CREDENTIAL_SEGMENTS.has(segment)) ||
+    CREDENTIAL_NAMES.has(name) ||
+    /^id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?$/.test(name) ||
+    name.endsWith(".pem") ||
+    name.endsWith(".key") ||
+    name.endsWith(".p12") ||
+    name.endsWith(".pfx")
+  );
+}
+
 /**
  * Copies the readable files of `source` into `destination`, keeping only workspace-relative paths. A symbolic link or
- * a path outside `source` is refused before anything is copied.
+ * a path outside `source` is refused before anything is copied. A credential file is skipped, so the host's secrets
+ * never reach the overlay or the child's view.
  */
 async function copyTree(source: string, destination: string, profile: SandboxProfile): Promise<void> {
   const root = resolve(source);
@@ -311,7 +345,7 @@ async function copyTree(source: string, destination: string, profile: SandboxPro
     throw new SandboxBoundaryError([{ path: "/source", code: "sandbox.source-invalid", message: "`source` must be a directory." }]);
   }
   for (const file of await listFiles(root)) {
-    if (!readable(profile, file.path)) continue;
+    if (!readable(profile, file.path) || isSandboxCredentialPath(file.path)) continue;
     const target = resolve(destination, file.path);
     if (target !== destination && !target.startsWith(destination + sep)) {
       throw new SandboxBoundaryError([{ path: `/${file.path}`, code: "sandbox.escape", message: `\`${file.path}\` escapes the workspace.` }]);
