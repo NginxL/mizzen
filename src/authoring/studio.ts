@@ -8,11 +8,21 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join, posix, relative, resolve, sep } from "node:path";
+import { blocksOf } from "../blocks/parse.ts";
+import { parseFrontMatter } from "../content/frontmatter.ts";
+import { parseMarkdown } from "../markdown/parse.ts";
 import { discover, type DiscoveredFile } from "../content/discover.ts";
 import { loadConfig } from "../config/load.ts";
 import { canonicalJson, sha256 } from "../data/lock.ts";
+import { buildModel } from "../model/build.ts";
 import { pathMatches } from "../permissions/match.ts";
+import type { Page } from "../contracts/index.ts";
 import type {
+  StudioAsset,
+  StudioBlockRef,
+  StudioCollection,
+  StudioListing,
+  StudioPage,
   StudioSession,
   StudioSnapshot,
   StudioStartOptions,
@@ -109,4 +119,68 @@ export async function startStudioSession(options: StudioStartOptions): Promise<S
     out: options.out === undefined ? join(root, ".mizzen", "studio", "preview") : resolve(options.out),
     defaultLayout: options.defaultLayout ?? "doc",
   };
+}
+
+/** The blocks of one Markdown source, read from the source itself so a listing never depends on a lock file. */
+export async function blocksInSource(source: string, file: string): Promise<readonly StudioBlockRef[]> {
+  const front = parseFrontMatter(source, file);
+  const tree = await parseMarkdown(front.body, front.bodyLine);
+  return blocksOf({ file, tree, markdown: front.body, bodyLine: front.bodyLine }).blocks.map((block) => ({
+    id: block.id,
+    source: block.pos.file,
+    span: block.pos,
+    fingerprint: block.fingerprint ?? "",
+  }));
+}
+
+/** The page a URL or source path names, or `undefined`. */
+export async function studioPage(session: StudioSession, page: string): Promise<{ page: Page; source: string } | undefined> {
+  const { site } = await buildModel(session.root);
+  const match = site.pages.find((candidate) => candidate.url === page || candidate.source.file === page);
+  if (match === undefined || !studioPathAllowed(session, match.source.file)) return undefined;
+  return { page: match, source: match.source.file };
+}
+
+/** Every page, collection, and asset the policy permits, with its current snapshot. */
+export async function listStudio(session: StudioSession): Promise<StudioListing> {
+  const { site } = await buildModel(session.root);
+  const current = await studioSnapshot(session);
+  const pages: StudioPage[] = [];
+  for (const page of site.pages) {
+    if (!studioPathAllowed(session, page.source.file)) continue;
+    pages.push({
+      url: page.url,
+      source: page.source.file,
+      title: page.title,
+      kind: page.kind,
+      collections: page.record === undefined ? [] : [page.record.collection],
+      state: page.frontMatter.published === false ? "draft" : "published",
+      blocks: page.kind === "doc" ? await blocksInSource(current.baseline[page.source.file] ?? "", page.source.file) : [],
+    });
+  }
+  pages.sort((a, b) => byCodePoint(a.url, b.url) || byCodePoint(a.source, b.source));
+
+  const collections: StudioCollection[] = [];
+  for (const collection of Object.values(site.collections)) {
+    if (!studioPathAllowed(session, collection.source)) continue;
+    collections.push({
+      name: collection.name,
+      source: collection.source,
+      records: collection.records.length,
+      pages: site.pages
+        .filter((page) => page.record?.collection === collection.name)
+        .map((page) => page.url)
+        .sort(byCodePoint),
+    });
+  }
+  collections.sort((a, b) => byCodePoint(a.name, b.name));
+
+  const assets: StudioAsset[] = [];
+  for (const file of current.files) {
+    if (file.kind !== "asset") continue;
+    const bytes = await readFile(join(session.root, file.path));
+    assets.push({ path: file.path, size: bytes.byteLength, sha256: sha256(bytes) });
+  }
+  assets.sort((a, b) => byCodePoint(a.path, b.path));
+  return { version: 1, snapshot: current.snapshot, pages, collections, assets };
 }
