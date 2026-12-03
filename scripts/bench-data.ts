@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { write } from "../fixtures/data-large/generate.ts";
 import type { BuildTimings } from "../src/pipeline/build.ts";
+import { checkCorpus, corpusTable, type CorpusMeasurement } from "../src/runtime/corpus.ts";
 
 export const CASES = ["cold", "warm", "one-record", "search"] as const;
 export type CaseName = (typeof CASES)[number];
@@ -117,6 +118,29 @@ export function checkBudget(report: BenchReport, file: BudgetFile): BudgetRow[] 
   return rows;
 }
 
+/** A budget row the report never measured: the release check must fail rather than pass on the missing number. */
+export interface MissingMeasurement {
+  readonly records: number;
+  readonly case: string;
+}
+
+/** Every `(records, case)` a budget declares with no measurement in the report, in fixed order. */
+export function missingMeasurements(report: BenchReport, file: BudgetFile): MissingMeasurement[] {
+  const measured = new Set(report.measurements.map((m) => `${m.records}\0${m.case}`));
+  const missing: MissingMeasurement[] = [];
+  for (const records of Object.keys(file.budgets).map(Number).sort((a, b) => a - b)) {
+    for (const name of Object.keys(file.budgets[String(records)] ?? {}).sort()) {
+      if (!measured.has(`${records}\0${name}`)) missing.push({ records, case: name });
+    }
+  }
+  return missing;
+}
+
+/** The missing measurements as a sentence for the job summary. */
+export function missingSummary(missing: readonly MissingMeasurement[]): string {
+  if (missing.length === 0) return "";
+  return `Missing measurements: ${missing.map((entry) => `${entry.records}/${entry.case}`).join(", ")}.\n`;
+}
 /** The rows as a Markdown table, for the CI job summary. */
 export function budgetTable(rows: readonly BudgetRow[]): string {
   const lines = ["| Records | Case | Metric | Measured | Budget | |", "| ---: | --- | --- | ---: | ---: | --- |"];
@@ -390,11 +414,23 @@ if (process.argv[1] && fileURLToPath(new URL(`file://${process.argv[1]}`)) === S
     console.log(JSON.stringify(report, null, 2));
     const budgetPath = named.get("check");
     if (budgetPath !== undefined) {
-      const rows = checkBudget(report, JSON.parse(readFileSync(budgetPath, "utf8")) as BudgetFile);
-      const table = budgetTable(rows);
+      const budgets = JSON.parse(readFileSync(budgetPath, "utf8")) as BudgetFile;
+      const rows = checkBudget(report, budgets);
+      const missing = missingMeasurements(report, budgets);
+      const table = `${missingSummary(missing)}${budgetTable(rows)}`;
       console.error(table);
       if (process.env.GITHUB_STEP_SUMMARY !== undefined) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Data benchmark\n\n${table}`);
-      if (rows.some((r) => !r.ok)) process.exitCode = 1;
+      if (rows.some((r) => !r.ok) || missing.length > 0) process.exitCode = 1;
+    }
+    const corpusPath = named.get("corpus");
+    if (corpusPath !== undefined) {
+      const measurements = JSON.parse(readFileSync(corpusPath, "utf8")) as readonly CorpusMeasurement[];
+      const check = checkCorpus(measurements);
+      const table = corpusTable(check);
+      console.error(table);
+      for (const problem of check.problems) console.error(problem.message);
+      if (process.env.GITHUB_STEP_SUMMARY !== undefined) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Scale corpora\n\n${table}`);
+      if (check.problems.length > 0) process.exitCode = 1;
     }
   }
 }

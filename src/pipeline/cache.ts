@@ -123,6 +123,12 @@ export interface CacheKeyOptions {
   readonly baseline?: string;
   /** The audiences this build may publish; two variants never share a cache entry. */
   readonly audience?: readonly string[];
+  /** The pinned session snapshot an answer was produced for; another snapshot is another entry. */
+  readonly snapshot?: string;
+  /** Capabilities the session was granted, so a narrower session never shares a wider one's entry. */
+  readonly capabilities?: readonly string[];
+  /** The policy lock digest in force, so a differently authorized session cannot reuse a restricted answer. */
+  readonly policy?: string;
 }
 
 /** The file list and diagnostics of a cache hit. */
@@ -598,6 +604,10 @@ export async function cacheKey(options: CacheKeyOptions): Promise<string> {
   // A covered file or the review lock can change without a source file changing.
   hash.update(`stale\0${options.stale ?? ""}\0`);
   hash.update(`audience\0${[...new Set(options.audience ?? [])].sort(byCodePoint).join(",")}\0`);
+  // A session answers under one pinned snapshot, capability set, and policy lock; any difference is another entry.
+  hash.update(`snapshot\0${options.snapshot ?? ""}\0`);
+  hash.update(`capabilities\0${[...new Set(options.capabilities ?? [])].sort(byCodePoint).join(",")}\0`);
+  hash.update(`policy\0${options.policy ?? ""}\0`);
   if (options.evidence !== undefined) hash.update(`evidence\0${options.evidence}\0`);
   if (options.federation !== undefined) hash.update(`federation\0${options.federation}\0`);
   // The config values matter as well as the file: a missing config takes its title from the folder name.
