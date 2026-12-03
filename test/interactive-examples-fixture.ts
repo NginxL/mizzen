@@ -10,6 +10,8 @@ import { test } from "node:test";
 import type { BuildResult } from "../src/pipeline/build.ts";
 import { build } from "../src/pipeline/build.ts";
 import type { InteractiveExample } from "../src/contracts/index.ts";
+import { interactiveLockEntry, parseExampleDeclaration, writeInteractiveLock } from "../src/examples/interactive.ts";
+import { parseFrontMatter } from "../src/content/frontmatter.ts";
 
 /** The fixture folder, copied into every test site. */
 export const FIXTURE = new URL("./fixtures/interactive-examples/triangle/", import.meta.url).pathname;
@@ -65,7 +67,13 @@ export interface ExampleSite {
 /** Writes a site with one example page and returns its paths and a build function. */
 export async function exampleSite(
   t: { after: (fn: () => Promise<void>) => void },
-  options: { readonly declaration?: string; readonly body?: string; readonly files?: Readonly<Record<string, string>> } = {},
+  options: {
+    readonly declaration?: string;
+    readonly body?: string;
+    readonly files?: Readonly<Record<string, string>>;
+    /** Write the lock the explicit step would write; default `true`. */
+    readonly lock?: boolean;
+  } = {},
 ): Promise<ExampleSite> {
   const parent = await mkdtemp(join(tmpdir(), "interactive-example-"));
   t.after(() => rm(parent, { recursive: true, force: true }));
@@ -91,6 +99,23 @@ export async function exampleSite(
   for (const [path, contents] of Object.entries(options.files ?? {})) {
     await mkdir(join(root, path, ".."), { recursive: true });
     await writeFile(join(root, path), contents);
+  }
+  if (options.lock !== false) {
+    const text = await readFile(source, "utf8");
+    const frontMatter = parseFrontMatter(text, "index.md");
+    const parsed = await parseExampleDeclaration({
+      raw: frontMatter.data.example,
+      file: "index.md",
+      text,
+      sourceDir: root,
+      pos: { file: "index.md", line: 2, column: 1, endLine: 2, endColumn: 9 },
+    });
+    if (parsed.declaration !== undefined && parsed.files !== undefined) {
+      await writeInteractiveLock(root, {
+        version: 1,
+        examples: { [parsed.declaration.name]: interactiveLockEntry(parsed.declaration, parsed.files) },
+      });
+    }
   }
   const settings = { root, themeRoot, out, defaultLayout: "doc" };
   const run = () => build(settings);

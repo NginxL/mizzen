@@ -28,7 +28,7 @@ import { parseFrontMatter } from "../content/frontmatter.ts";
 import { declaresKnowledge, parseKnowledge, KNOWLEDGE_KEY } from "../knowledge/parse.ts";
 import { loadDecisions } from "../decisions/load.ts";
 import { parseSpan } from "../source/spans.ts";
-import { buildInteractiveExample } from "../examples/interactive.ts";
+import { buildInteractiveExample, readInteractiveLock } from "../examples/interactive.ts";
 import { frontMatterKeySpan } from "../knowledge/span.ts";
 import { DEFAULT_TOC, resolveSiteToc, resolveToc } from "./toc.ts";
 import { BEHAVIOR_KEY, parseBehaviors } from "../behavior/parse.ts";
@@ -103,6 +103,8 @@ export interface BuildModelOptions {
   readonly audience?: readonly string[];
   /** The clock the stale-lock warning reads; a test sets it. Default: `Date.now`. */
   readonly now?: () => number;
+  /** Skip interactive example parsing, for the `examples embeds lock` step that writes their lock. */
+  readonly skipInteractive?: boolean;
 }
 
 /** Compares by code point, never by locale. */
@@ -328,6 +330,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
   for (const d of loadedTemplates.diagnostics) diagnostics.report(d);
 
   // Block ids are on only once the site has a lock or has just asked for one, so every other site keeps its model.
+  const interactiveLock = options.skipInteractive === true ? {} : await readInteractiveLock(siteRoot);
   const blocksLock = await readBlocksLock(siteRoot);
   for (const d of blocksLock.diagnostics) diagnostics.report(d);
   const useBlocks = blocksLock.found || options.updateBlocks === true;
@@ -471,7 +474,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     // The page's interactive example is validated here, at the `example` key, so an invalid declaration is a
     // positioned build error before any payload is assembled.
     const exampleSpan = frontMatterKeySpan(text, rel, "example") ?? posOf(rel, fm.bodyLine);
-    const interactive = frontMatter.example === undefined
+    const interactive = frontMatter.example === undefined || options.skipInteractive === true
       ? undefined
       : await buildInteractiveExample({
           raw: frontMatter.example,
@@ -480,6 +483,8 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
           sourceDir,
           pos: exampleSpan,
           base: config.base,
+          ...(interactiveLock.lock === undefined ? {} : { lock: interactiveLock.lock }),
+          ...(interactiveLock.problem === undefined ? {} : { lockProblem: interactiveLock.problem }),
         });
     for (const d of interactive?.diagnostics ?? []) diagnostics.report(d);
 

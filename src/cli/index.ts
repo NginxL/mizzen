@@ -159,6 +159,8 @@ Commands:
                             Validate evidence and store it by SHA-256
   examples lock [dir]       Record .mizzen-env.json: runtime, packages, fixtures, limits
   examples record [dir]     Run and record fences (--date YYYY-MM-DD --commit <full SHA>)
+  examples embeds lock [dir]  Lock interactive example runtimes, dependencies, and files
+  examples embeds run [dir]   Run one locked interactive example (--name <name>)
   federation fetch [dir]    Fetch and pin every project's bundle in federation.lock.json (--check compares)
   federation status [dir]   Report the pinned bundles and every missing bundle (--json)
   federation graph [dir]    Print the composed graph over every visible project (--json)

@@ -8,14 +8,122 @@
  * when the declaration lists them, and only from inside its folder.
  */
 import { createHash } from "node:crypto";
-import { lstat, readFile } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import type { Diagnostic, ExampleAsset, ExampleEmbed, ExampleProvider, ExampleSourceFile, ExampleState, InteractiveExample } from "../contracts/index.ts";
 import type { SourcePos } from "../contracts/source.ts";
 import { sitePathProblem } from "../permissions/match.ts";
-import type { SandboxProfile } from "../contracts/permissions.ts";
+import { discover } from "../content/discover.ts";
+import { parseFrontMatter } from "../content/frontmatter.ts";
+import { frontMatterKeySpan } from "../knowledge/span.ts";
+import { loadConfig } from "../config/load.ts";
+import { resolve } from "node:path";
+import type { SandboxProfile, SandboxReceipt } from "../contracts/permissions.ts";
 import { parseSandboxProfile } from "../runtime/sandbox-profile.ts";
+
+/** The lock an explicit `mizzen examples embeds lock` writes; a normal build reads it and resolves nothing. */
+export const INTERACTIVE_LOCK_FILE = ".mizzen-interactive.json";
+
+/** One locked example: the declaration digest, the pinned inputs, the file digests, and the last receipt. */
+export interface InteractiveLockEntry {
+  readonly declaration: string;
+  readonly runtime: ExampleDeclaration["runtime"];
+  readonly dependencies: Readonly<Record<string, string>>;
+  readonly files: Readonly<Record<string, string>>;
+  readonly receipt?: SandboxReceipt;
+}
+
+/** Every locked example, keyed by its stable name. */
+export interface InteractiveLock {
+  readonly version: 1;
+  readonly examples: Readonly<Record<string, InteractiveLockEntry>>;
+}
+
+/** The entry a declaration and its files must match: a changed input is a changed lock. */
+export function interactiveLockEntry(declaration: ExampleDeclaration, files: readonly ExampleFile[]): InteractiveLockEntry {
+  const digests: Record<string, string> = {};
+  for (const file of files) digests[file.path] = file.sha256;
+  return {
+    declaration: declarationDigest(declaration),
+    runtime: declaration.runtime,
+    dependencies: sortedRecord(declaration.dependencies),
+    files: digests,
+  };
+}
+
+/** The one reason an entry does not match the declaration, or `undefined` when it does. */
+export function lockMismatch(entry: InteractiveLockEntry, expected: InteractiveLockEntry): string | undefined {
+  if (entry.declaration !== expected.declaration) return "its declaration changed";
+  if (entry.runtime.name !== expected.runtime.name || entry.runtime.version !== expected.runtime.version) return "its runtime changed";
+  if (JSON.stringify(entry.dependencies) !== JSON.stringify(expected.dependencies)) return "its dependencies changed";
+  if (JSON.stringify(entry.files) !== JSON.stringify(expected.files)) return "a published file changed";
+  return undefined;
+}
+
+function isLockEntry(value: unknown): value is InteractiveLockEntry {
+  if (!isRecord(value)) return false;
+  if (typeof value.declaration !== "string" || !/^[0-9a-f]{64}$/.test(value.declaration)) return false;
+  if (!isRecord(value.runtime) || typeof value.runtime.name !== "string" || typeof value.runtime.version !== "string") return false;
+  if (!isRecord(value.dependencies) || Object.values(value.dependencies).some((version) => typeof version !== "string")) return false;
+  if (!isRecord(value.files) || Object.values(value.files).some((digest) => typeof digest !== "string")) return false;
+  return value.receipt === undefined || isRecord(value.receipt);
+}
+
+/** Reads the lock; a missing file is no lock, and a malformed one is a problem a build reports once. */
+export async function readInteractiveLock(root: string): Promise<{ readonly lock?: InteractiveLock; readonly problem?: string }> {
+  const contents = await readFile(join(root, INTERACTIVE_LOCK_FILE), "utf8").catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  if (contents === undefined) return {};
+  let value: unknown;
+  try {
+    value = JSON.parse(contents);
+  } catch (error) {
+    return { problem: `Cannot read ${INTERACTIVE_LOCK_FILE}: ${error instanceof Error ? error.message : String(error)}.` };
+  }
+  if (!isRecord(value) || value.version !== 1 || !isRecord(value.examples)) {
+    return { problem: `Cannot read ${INTERACTIVE_LOCK_FILE}: expected a version 1 examples object.` };
+  }
+  const examples: Record<string, InteractiveLockEntry> = {};
+  for (const name of Object.keys(value.examples).sort()) {
+    const entry = value.examples[name];
+    if (!NAME.test(name) || !isLockEntry(entry)) {
+      return { problem: `Cannot read ${INTERACTIVE_LOCK_FILE}: the entry for "${name}" is malformed.` };
+    }
+    examples[name] = entry;
+  }
+  return { lock: { version: 1, examples } };
+}
+
+/** The lock text, with a fixed key order: two runs with the same inputs write the same bytes. */
+export function interactiveLockText(lock: InteractiveLock): string {
+  const examples: Record<string, unknown> = {};
+  for (const name of Object.keys(lock.examples).sort()) {
+    const entry = lock.examples[name]!;
+    examples[name] = {
+      declaration: entry.declaration,
+      runtime: entry.runtime,
+      dependencies: sortedRecord(entry.dependencies),
+      files: sortedRecord(entry.files),
+      ...(entry.receipt === undefined ? {} : { receipt: entry.receipt }),
+    };
+  }
+  return `${JSON.stringify({ version: 1, examples }, null, 2)}\n`;
+}
+
+/** Writes the lock atomically: one staging folder, then one rename. Only the explicit lock step calls this. */
+export async function writeInteractiveLock(root: string, lock: InteractiveLock): Promise<void> {
+  const staging = await mkdtemp(join(root, ".mizzen-interactive-"));
+  try {
+    const file = join(staging, INTERACTIVE_LOCK_FILE);
+    await writeFile(file, interactiveLockText(lock));
+    await rename(file, join(root, INTERACTIVE_LOCK_FILE));
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
 
 /** The fallback state of an example whose declaration is valid but has no provider or run yet. */
 const UNSUPPORTED_STATE: ExampleState = "unsupported";
@@ -482,6 +590,10 @@ export function builtState(activeProviders: number, receiptStatus?: "failed"): E
 export interface BuildExampleOptions extends ParseExampleOptions {
   /** The site `base`, which every published URL includes. */
   readonly base: string;
+  /** The lock the build read, or absent when the file does not exist. */
+  readonly lock?: InteractiveLock;
+  /** A malformed lock's one problem, reported at the page that declared the example. */
+  readonly lockProblem?: string;
 }
 
 /**
@@ -498,12 +610,28 @@ export async function buildInteractiveExample(
   const { declaration } = parsed;
   const files = assetsOf(options.base, declaration, parsed.files);
   const assets = exampleAssetsOf(options.base, declaration, parsed.files);
+  const diagnostics = [...parsed.diagnostics];
+  const expected = interactiveLockEntry(declaration, parsed.files);
+  const entry = options.lock?.examples[declaration.name];
+  const mismatch = options.lockProblem ??
+    (entry === undefined ? "no lock records it" : lockMismatch(entry, expected));
+  if (mismatch !== undefined) {
+    diagnostics.push({
+      id: "example.unlocked",
+      severity: "error",
+      message: `The example "${declaration.name}" is not locked: ${mismatch}.`,
+      pos: options.pos,
+      help: `Run \`mizzen examples embeds lock\` to record its runtime, dependencies, and file digests.`,
+    });
+  }
+  const receipt = entry !== undefined && mismatch === undefined ? entry.receipt : undefined;
+  const active = declaration.embeds.length;
   const example: InteractiveExample = {
     version: 1,
     name: declaration.name,
     language: declaration.language,
     entry: declaration.entry,
-    state: builtState(declaration.embeds.length),
+    state: builtState(active, receipt === undefined || receipt.status === "ok" ? undefined : "failed"),
     states: EXAMPLE_STATES,
     runtime: declaration.runtime,
     dependencies: declaration.dependencies,
@@ -517,6 +645,44 @@ export async function buildInteractiveExample(
     },
     frame: { title: `${declaration.name} example`, tabIndex: 0, allow: "fullscreen" },
     source: options.pos,
+    ...(receipt === undefined ? {} : { receipt }),
   };
-  return { example, declaration, diagnostics: parsed.diagnostics };
+  return { example, declaration, diagnostics };
+}
+
+/** One declared example found by scanning a site, for the explicit lock and run steps. */
+export interface CollectedExample {
+  readonly declaration: ExampleDeclaration;
+  readonly files: readonly ExampleFile[];
+  readonly file: string;
+  readonly pos: SourcePos;
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+/**
+ * Scans a site's pages for interactive example declarations. This is the explicit step's reader: it applies no
+ * `defaults:` (a shortcut: a declaration supplied by `defaults` needs its page to name it before it is locked).
+ */
+export async function collectExamples(root: string): Promise<{ readonly sourceDir: string; readonly examples: readonly CollectedExample[]; readonly diagnostics: readonly Diagnostic[] }> {
+  const loaded = loadConfig(root);
+  const sourceDir = resolve(root, loaded.config.source);
+  const files = await discover(sourceDir, { include: loaded.config.include, exclude: loaded.config.exclude });
+  const examples: CollectedExample[] = [];
+  const diagnostics: Diagnostic[] = [...loaded.diagnostics];
+  for (const file of files) {
+    if (file.kind !== "doc" || !/\.(md|markdown)$/i.test(file.path)) continue;
+    const text = await readFile(join(sourceDir, file.path), "utf8");
+    const frontMatter = parseFrontMatter(text, file.path);
+    if (frontMatter.data.example === undefined) continue;
+    diagnostics.push(...frontMatter.diagnostics);
+    const pos = frontMatterKeySpan(text, file.path, "example") ?? {
+      file: file.path, line: frontMatter.bodyLine, column: 1, endLine: frontMatter.bodyLine, endColumn: 1,
+    };
+    const parsed = await parseExampleDeclaration({ raw: frontMatter.data.example, file: file.path, text, sourceDir, pos });
+    diagnostics.push(...parsed.diagnostics);
+    if (parsed.declaration !== undefined && parsed.files !== undefined) {
+      examples.push({ declaration: parsed.declaration, files: parsed.files, file: file.path, pos, diagnostics: parsed.diagnostics });
+    }
+  }
+  return { sourceDir, examples, diagnostics };
 }

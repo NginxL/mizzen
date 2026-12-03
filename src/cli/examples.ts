@@ -13,6 +13,16 @@ import {
 } from "../examples/environment.ts";
 import { buildHostEnvironment } from "../examples/host-environment.ts";
 import { EXAMPLES_LOCK_FILE, validRunCommit, validRunDate } from "../examples/pinned.ts";
+import {
+  collectExamples,
+  INTERACTIVE_LOCK_FILE,
+  interactiveLockEntry,
+  lockMismatch,
+  readInteractiveLock,
+  writeInteractiveLock,
+  type InteractiveLock,
+} from "../examples/interactive.ts";
+import { runInteractiveExample } from "../examples/interactive-run.ts";
 import { buildModel } from "../model/build.ts";
 import { recordExecutableExamples, recordExamples } from "../outputs/examples-report.ts";
 import { exampleCache, exampleCacheDirOf } from "../pipeline/examples/cache.ts";
@@ -25,6 +35,8 @@ const USAGE = [
   "Usage:",
   "  mizzen examples lock [dir]                                  Record .mizzen-env.json (runtime, packages, fixtures, limits)",
   "  mizzen examples record [dir] --date YYYY-MM-DD --commit <sha> [--no-lock]",
+  "  mizzen examples embeds lock [dir]                          Record .mizzen-interactive.json: runtime, dependencies, file digests",
+  "  mizzen examples embeds run [dir] --name <name>             Run one locked example in its sandbox and record the receipt",
 ].join("\n");
 
 /** The limits a run uses: the config's, over the defaults. */
@@ -188,12 +200,91 @@ async function runExamplesRecordCommand(
   return unavailable || results.some(({ status }) => status === "failed") ? 1 : 0;
 }
 
+/** `mizzen examples embeds lock [dir]`: record every declaration's pinned inputs without resolving or downloading. */
+async function runExamplesEmbedsLock(
+  args: readonly string[],
+  io: { readonly log: (message: string) => void; readonly error: (message: string) => void },
+): Promise<number> {
+  const { positionals } = parseArgs({ args, allowPositionals: true, options: {} });
+  if (positionals.length > 1) throw new Error("examples embeds lock takes one site directory.");
+  const root = resolve(positionals[0] ?? ".");
+  const collected = await collectExamples(root);
+  const errors = collected.diagnostics.filter(({ severity }) => severity === "error");
+  if (errors.length > 0) {
+    io.error(formatText(errors).trimEnd());
+    return 1;
+  }
+  const existing = (await readInteractiveLock(root)).lock;
+  const examples: Record<string, ReturnType<typeof interactiveLockEntry>> = {};
+  for (const found of collected.examples) {
+    const expected = interactiveLockEntry(found.declaration, found.files);
+    const prior = existing?.examples[found.declaration.name];
+    // A receipt stays valid only for the exact inputs it ran; any changed input drops it.
+    examples[found.declaration.name] = prior !== undefined && lockMismatch(prior, expected) === undefined ? prior : expected;
+  }
+  await writeInteractiveLock(root, { version: 1, examples });
+  io.log(`Locked ${collected.examples.length} interactive example(s) in ${INTERACTIVE_LOCK_FILE}.`);
+  return 0;
+}
+
+/** `mizzen examples embeds run [dir] --name <name>`: run one locked example and expose its receipt. */
+async function runExamplesEmbedsRun(
+  args: readonly string[],
+  io: { readonly log: (message: string) => void; readonly error: (message: string) => void },
+): Promise<number> {
+  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { name: { type: "string" } } });
+  if (positionals.length > 1) throw new Error("examples embeds run takes one site directory.");
+  if (values.name === undefined || values.name === "") throw new Error("examples embeds run needs --name <name>.");
+  const root = resolve(positionals[0] ?? ".");
+  const collected = await collectExamples(root);
+  const errors = collected.diagnostics.filter(({ severity }) => severity === "error");
+  if (errors.length > 0) {
+    io.error(formatText(errors).trimEnd());
+    return 1;
+  }
+  const found = collected.examples.find(({ declaration }) => declaration.name === values.name);
+  if (found === undefined) {
+    io.error(`No interactive example is named "${values.name}".`);
+    return 1;
+  }
+  const { lock } = await readInteractiveLock(root);
+  const entry = lock?.examples[found.declaration.name];
+  const mismatch = entry === undefined ? "no lock records it" : lockMismatch(entry, interactiveLockEntry(found.declaration, found.files));
+  if (entry === undefined || mismatch !== undefined) {
+    io.error(`The example "${found.declaration.name}" is not locked: ${mismatch}. Run \`mizzen examples embeds lock\`.`);
+    return 1;
+  }
+  const run = await runInteractiveExample({ sourceDir: collected.sourceDir, declaration: found.declaration });
+  const examples: Record<string, typeof entry> = { ...lock!.examples, [found.declaration.name]: { ...entry, ...(run.receipt === undefined ? {} : { receipt: run.receipt }) } };
+  await writeInteractiveLock(root, { version: 1, examples } satisfies InteractiveLock);
+  io.log(JSON.stringify({
+    status: run.status,
+    runtime: run.runtime,
+    dependencies: run.dependencies,
+    ...(run.receipt === undefined ? {} : { receipt: run.receipt }),
+    ...(run.problems.length === 0 ? {} : { problems: run.problems }),
+  }, null, 2));
+  return run.status === "ok" ? 0 : 1;
+}
+
+/** Dispatch the `examples embeds` subcommands. */
+async function runExamplesEmbeds(
+  args: readonly string[],
+  io: { readonly log: (message: string) => void; readonly error: (message: string) => void },
+): Promise<number> {
+  const [subcommand, ...rest] = args;
+  if (subcommand === "lock") return runExamplesEmbedsLock(rest, io);
+  if (subcommand === "run") return runExamplesEmbedsRun(rest, io);
+  throw new Error(USAGE);
+}
+
 /** Dispatch the `examples` subcommands. No theme is loaded. */
 export async function runExamples(
   args: readonly string[],
   io: { readonly log: (message: string) => void; readonly error: (message: string) => void },
 ): Promise<number> {
   const [subcommand, ...rest] = args;
+  if (subcommand === "embeds") return runExamplesEmbeds(rest, io);
   if (subcommand === "lock") return runExamplesLock(rest, io);
   if (subcommand === "record") return runExamplesRecordCommand(rest, io);
   throw new Error(USAGE);
