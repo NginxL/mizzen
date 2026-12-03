@@ -18,6 +18,7 @@ import { finishDurableTask } from "../src/tasks/durable-effects.ts";
 import { runDurableTask } from "../src/tasks/durable-run.ts";
 import { cancelDurableTask } from "../src/tasks/durable-cancel.ts";
 import { retryDecision } from "../src/tasks/durable-retry.ts";
+import { migrateDurableState } from "../src/tasks/durable-migrate.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -264,4 +265,24 @@ test("a durable retry schedule depends only on the code, attempt, and explicit s
   assert.ok(first.delayMs >= 50 && first.delayMs <= 100);
   assert.equal(retryDecision(policy, "permission", 1).retry, false);
   assert.equal(retryDecision(policy, "network", 3).retry, false);
+});
+
+test("an earlier durable state migrates to the current version without losing its step", () => {
+  const task = registered();
+  const migrated = migrateDurableState({
+    version: 0,
+    taskId: task.id,
+    goal: task.goal,
+    currentStep: 0,
+    snapshot: task.snapshot.id,
+    policy: "policy-v1",
+    status: "ready",
+    steps: [],
+    checkpoint: null,
+    receipt: null,
+  });
+  assert.deepEqual(migrated.problems, []);
+  assert.equal(migrated.migrated, true);
+  assert.equal(migrated.state?.version, 1);
+  assert.equal(migrated.state?.taskId, task.id);
 });

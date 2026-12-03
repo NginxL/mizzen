@@ -102,4 +102,12 @@ export {
   type DurableRetryDecision,
   type DurableRetryPolicy,
 } from "./durable-retry.ts";
+export {
+  DURABLE_DOCUMENT_VERSION,
+  migrateDurableFile,
+  migrateDurableState,
+  type DurableMigrateFileOptions,
+  type DurableMigrateFileResult,
+  type DurableMigrateResult,
+} from "./durable-migrate.ts";
 export { relatedTasks } from "./related.ts";

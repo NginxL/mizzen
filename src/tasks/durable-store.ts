@@ -140,11 +140,11 @@ export async function saveDurableState(
 
   const written: string[] = [];
   const statePath = durableStatePath(root, state.taskId);
-  await writeTextAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`, options.beforeRename);
+  await writeDurableFile(statePath, `${JSON.stringify(state, null, 2)}\n`, options);
   written.push(statePath);
   if (state.checkpoint !== null) {
     const checkpointPath = durableCheckpointPath(root, state.taskId);
-    await writeTextAtomic(checkpointPath, `${JSON.stringify(state, null, 2)}\n`, options.beforeRename);
+    await writeDurableFile(checkpointPath, `${JSON.stringify(state, null, 2)}\n`, options);
     written.push(checkpointPath);
   }
   return written;
@@ -186,10 +186,10 @@ export async function readDurableStateFile(
 }
 
 /** Writes text beside its target, then renames it into place. */
-async function writeTextAtomic(
+export async function writeDurableFile(
   target: string,
   contents: string,
-  beforeRename?: (target: string) => void | Promise<void>,
+  options: DurableWriteOptions = {},
 ): Promise<void> {
   const folder = dirname(target);
   await mkdir(folder, { recursive: true });
@@ -197,7 +197,7 @@ async function writeTextAtomic(
   try {
     const temporary = join(staging, "payload");
     await writeFile(temporary, contents, "utf8");
-    if (beforeRename !== undefined) await beforeRename(target);
+    if (options.beforeRename !== undefined) await options.beforeRename(target);
     await rename(temporary, target);
   } finally {
     await rm(staging, { recursive: true, force: true });
