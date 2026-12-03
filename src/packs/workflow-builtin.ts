@@ -103,5 +103,102 @@ export const API_CHANGE_PACK: WorkflowPackManifest = {
   ],
 };
 
+/** Imports external documentation, reports its fidelity, repairs links, and builds the target. */
+export const DOCS_MIGRATION_PACK: WorkflowPackManifest = {
+  version: 1,
+  id: "docs-migration",
+  title: "Migrate external documentation",
+  packVersion: "1.0.0",
+  description:
+    "Preview the import, report its fidelity, propose link repairs, and build the target; unresolved content stays visible and blocks a complete-migration claim.",
+  inputs: [
+    {
+      name: "source",
+      type: "path",
+      required: true,
+      description: "The imported source folder, relative to the site root.",
+    },
+    {
+      name: "target",
+      type: "path",
+      required: true,
+      description: "The destination documentation folder, relative to the site root.",
+    },
+  ],
+  capabilities: ["read:import", "write:proposal", "build:docs"],
+  policy: { approval: "none" },
+  steps: [
+    {
+      id: "preview",
+      uses: "import.preview",
+      inputs: ["source", "target"],
+      outputs: ["import-preview"],
+      budget: { contextTokens: 2000, toolCalls: 2, timeMs: 60000 },
+      checkpoint: true,
+    },
+    {
+      id: "fidelity",
+      uses: "import.fidelity",
+      inputs: ["source"],
+      outputs: ["fidelity-report"],
+      budget: { contextTokens: 4000, toolCalls: 3, timeMs: 120000 },
+      checkpoint: true,
+    },
+    {
+      id: "repair-links",
+      uses: "import.links",
+      inputs: ["target"],
+      outputs: ["link-proposals"],
+      budget: { contextTokens: 2000, toolCalls: 3, timeMs: 60000 },
+      checkpoint: true,
+    },
+    {
+      id: "build-target",
+      uses: "docs.build",
+      inputs: ["target"],
+      outputs: ["target-build"],
+      budget: { contextTokens: 1000, toolCalls: 2, timeMs: 120000 },
+      checkpoint: true,
+    },
+  ],
+  outputs: [
+    {
+      id: "import-preview",
+      description: "Every page the import would write, and every page it cannot resolve.",
+      evidence: ["import-preview"],
+      checks: ["preview"],
+    },
+    {
+      id: "fidelity-report",
+      description: "What the import preserved and what it could not.",
+      evidence: ["fidelity"],
+      checks: ["fidelity"],
+    },
+    {
+      id: "link-proposals",
+      description: "Each link the migration would repair.",
+      evidence: ["link-proposal"],
+      checks: ["links"],
+    },
+    {
+      id: "target-build",
+      description: "The built target, plus the proof that nothing is unresolved.",
+      evidence: ["build-report"],
+      checks: ["target-build", "content-complete"],
+    },
+  ],
+  acceptance: [
+    { id: "preview", statement: "The import preview names every page.", check: "preview" },
+    { id: "fidelity", statement: "The fidelity report is produced.", check: "fidelity" },
+    { id: "links", statement: "Every broken link has a repair proposal.", check: "links" },
+    {
+      id: "complete-migration",
+      statement: "No imported content is unresolved.",
+      check: "content-complete",
+    },
+    { id: "target-build", statement: "The target documentation builds.", check: "target-build" },
+  ],
+};
+
 /** Every shipped workflow pack, in a stable order. */
-export const WORKFLOW_PACKS: readonly WorkflowPackManifest[] = [API_CHANGE_PACK];
+export const WORKFLOW_PACKS: readonly WorkflowPackManifest[] = [API_CHANGE_PACK, DOCS_MIGRATION_PACK];
