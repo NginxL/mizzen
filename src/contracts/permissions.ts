@@ -6,6 +6,7 @@
  * least-privilege defaults, and refuses a capability that names no usable grant. Every decision it produces names
  * the capability, the rule that allowed or denied it, and the approval used, so an audit line never paraphrases.
  */
+import type { GatewayPolicyLock } from "./clients.ts";
 
 /** What a task is allowed to do. Each capability is independent: one never implies another. */
 export type AccessCapability = "read" | "write" | "execute" | "network" | "publish";
@@ -13,8 +14,23 @@ export type AccessCapability = "read" | "write" | "execute" | "network" | "publi
 /** The four operations the gateway policy distinguishes. Each maps to exactly one capability. */
 export type AccessOperation = "read" | "propose-edit" | "execute" | "propose-publish";
 
+/** How much an operation can change if it is misused. */
+export type AccessRisk = "low" | "medium" | "high";
+
+/** The declared risk of one operation in one policy-table version. */
+export interface AccessOperationRisk {
+  readonly version: 1;
+  readonly operation: AccessOperation;
+  readonly risk: AccessRisk;
+  /** A reserved operation needs its own capability; a lower one never covers it. */
+  readonly reserved: boolean;
+}
+
 /** The stage a network destination is approved for. Build, verify, and replay are offline by default. */
 export type AccessStage = "build" | "verify" | "replay" | "publish";
+
+/** How sensitive content is, from publishable to secret. An absent classification is public. */
+export type AccessClassification = "public" | "internal" | "restricted" | "secret";
 
 /** The semantic thing a read decision is about. */
 export type AccessResourceKind = "page" | "block" | "collection" | "record" | "field" | "audience" | "other";
@@ -31,6 +47,8 @@ export interface AccessResource {
   readonly field?: string;
   /** Audiences that must all be allowed; absent or empty means public. */
   readonly audiences?: readonly string[];
+  /** How sensitive the resource is; absent means public. */
+  readonly classification?: AccessClassification;
 }
 
 /** The read part: public pages, allowed audiences, and optional page, block, collection, and field allowlists. */
@@ -39,6 +57,8 @@ export interface AccessReadPolicy {
   readonly public: boolean;
   /** Audiences the task may read; a resource with any other audience is denied. Empty means public only. */
   readonly audiences: readonly string[];
+  /** Classifications the task may read. Absent means public only. */
+  readonly classifications?: readonly AccessClassification[];
   /** Page allowlist: URLs, source paths, ids, or globs. Absent means every public page. */
   readonly pages?: readonly string[];
   /** Block allowlist. Absent means every block of a readable page. */
@@ -72,6 +92,8 @@ export interface AccessRunnerGrant {
   readonly inputs: readonly string[];
   /** Resources the runner may read. `*` allows the runner's declared resources, never an arbitrary one. */
   readonly resources: readonly string[];
+  /** Command arguments the runner may receive. Absent or empty allows none. */
+  readonly arguments?: readonly string[];
 }
 
 /** The check part: a named runner list. Running a check never grants commands or network access. */
@@ -145,6 +167,8 @@ export interface AgentSession {
   readonly identity: AgentIdentity;
   /** The prompt the session started with; two agents may share it and still be two sessions. */
   readonly prompt: string;
+  /** The policy version and digest the session is pinned to, when it was started with one. */
+  readonly policyLock?: GatewayPolicyLock;
 }
 
 /** The kind of identity that delegated authority to an agent. */
@@ -194,6 +218,14 @@ export interface AccessGrant {
   readonly actor?: string;
   /** The delegating identity this approval was granted to; absent covers every delegator. */
   readonly delegator?: string;
+  /** The instant the approval stops covering work, as ISO-8601; absent never expires. */
+  readonly expiresAt?: string;
+  /** The instant the approval was revoked, as ISO-8601; absent means it stands. */
+  readonly revokedAt?: string;
+  /** The operation this approval covers; absent covers the whole capability scope. */
+  readonly action?: AccessOperation;
+  /** The one resource this approval covers, as the audit line names it; absent covers the request scope. */
+  readonly resource?: string;
 }
 
 /** Everything one decision needs. */
@@ -205,6 +237,10 @@ export interface AccessRequest {
   readonly actor?: AgentIdentity;
   /** The identity the agent acts for, with the grant its authority came from. */
   readonly delegator?: AgentDelegation;
+  /** The explicit time the decision is made at, as ISO-8601; needed to honour expiry and revocation. */
+  readonly now?: string;
+  /** The operation the request is made through, when it came from `decideOperation`. */
+  readonly operation?: AccessOperation;
   /** The resource for `read`. */
   readonly resource?: AccessResource;
   /** The site-relative path for `write`. */
@@ -216,6 +252,8 @@ export interface AccessRequest {
   readonly inputs?: readonly string[];
   /** Runner resources, checked against the grant's own list. */
   readonly resources?: readonly string[];
+  /** Command arguments, checked against the runner grant before anything starts. */
+  readonly arguments?: readonly string[];
   /** The destination for `network`. */
   readonly destination?: string;
   /** The stage for `network`. */
@@ -236,14 +274,30 @@ export interface AccessDecision {
   readonly approval?: string;
 }
 
+/** A machine-readable denial: a stable code, the policy reference, the needed scope, and a safe next action. */
+export interface AccessDenial {
+  readonly capability: AccessCapability;
+  /** The operation the request was made through, when it came from `decideOperation`. */
+  readonly operation?: AccessOperation;
+  /** A stable code, the same as the decision rule, such as `capability.write` or `approval.required`. */
+  readonly code: string;
+  /** The fingerprint of the policy that denied it, never a path. */
+  readonly policy: string;
+  /** The capability the caller needs, such as `write`; never a restricted resource name. */
+  readonly scope: string;
+  /** One sentence a person can act on, naming no denied resource, value, or secret. */
+  readonly action: string;
+}
+
 /** A request that names one of the four operations instead of a raw capability. */
 export interface AccessOperationRequest extends Omit<AccessRequest, "capability"> {
   readonly operation: AccessOperation;
 }
 
-/** A decision that also names the operation it decided. */
+/** A decision that also names the operation and its declared risk. */
 export interface AccessOperationDecision extends AccessDecision {
   readonly operation: AccessOperation;
+  readonly risk: AccessRisk;
 }
 
 /** One audit line: the task, actor, capability, decision, rule, and approval, never the content. */

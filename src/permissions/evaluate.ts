@@ -33,6 +33,7 @@ import {
   readPolicyWithin,
   scopeSize,
 } from "./policy.ts";
+import { classificationAllowed } from "./classification.ts";
 
 /** A denied decision, with the rule that refused it. */
 function deny(capability: AccessCapability, rule: string, reason: string): AccessDecision {
@@ -80,6 +81,9 @@ function capabilityRule(policy: AccessPolicy, request: AccessRequest): AccessDec
 
 /** Whether a read target is public, in an allowed audience, and on an allowed page, block, collection, or field. */
 export function readRule(policy: AccessPolicy, resource: AccessResource): AccessDecision {
+  if (!classificationAllowed(policy, resource.classification)) {
+    return deny("read", "read.classification", "The policy does not read this classification.");
+  }
   const audiences = resource.audiences ?? [];
   if (audiences.length === 0) {
     if (!policy.read.public) {
@@ -179,6 +183,9 @@ export function executeRule(policy: AccessPolicy, request: AccessRequest): Acces
   if (!namesWithin(grant.resources, request.resources ?? [])) {
     return deny("execute", "execute.resources", "The runner grant does not allow every resource.");
   }
+  if (!namesWithin(grant.arguments ?? [], request.arguments ?? [])) {
+    return deny("execute", "execute.arguments", "The runner grant does not allow every argument.");
+  }
   // A runner grant is exactly this runner; it never becomes a shell and never reaches the network by itself.
   return allow("execute", "execute.allowed", "The policy grants this runner with these inputs and resources.");
 }
@@ -228,6 +235,13 @@ function approvalFor(policy: AccessPolicy, request: AccessRequest): AccessDecisi
     return deny(request.capability, "approval.rejected", `Approval \`${rejected.id}\` was rejected.`);
   }
 
+  const revoked = grants.find(
+    (grant) => grant.decision === "approved" && grant.revokedAt !== undefined && covers(grant, request),
+  );
+  if (revoked !== undefined) {
+    return deny(request.capability, "approval.revoked", "The approval was revoked; ask again before continuing.");
+  }
+
   const stale = grants.find(
     (grant) =>
       grant.decision === "approved" &&
@@ -239,6 +253,20 @@ function approvalFor(policy: AccessPolicy, request: AccessRequest): AccessDecisi
       "approval.stale",
       `Approval \`${stale.id}\` was made under another snapshot or policy; ask again for the current inputs.`,
     );
+  }
+
+  const expiring = grants.find(
+    (grant) => grant.decision === "approved" && grant.expiresAt !== undefined && covers(grant, request),
+  );
+  if (expiring !== undefined) {
+    if (request.now === undefined) {
+      return deny(request.capability, "approval.time", "An expiring approval needs an explicit time to check.");
+    }
+    const now = Date.parse(request.now);
+    const expires = Date.parse(expiring.expiresAt!);
+    if (!Number.isFinite(now) || !Number.isFinite(expires) || now >= expires) {
+      return deny(request.capability, "approval.expired", "The approval has expired; ask again before continuing.");
+    }
   }
 
   const approved = grants.find((grant) => grant.decision === "approved" && covers(grant, request));
@@ -257,6 +285,8 @@ function approvalFor(policy: AccessPolicy, request: AccessRequest): AccessDecisi
 function covers(grant: AccessGrant, request: AccessRequest): boolean {
   if (grant.actor !== undefined && grant.actor !== request.actor?.agent) return false;
   if (grant.delegator !== undefined && grant.delegator !== request.delegator?.id) return false;
+  if (grant.action !== undefined && grant.action !== request.operation) return false;
+  if (grant.resource !== undefined && grant.resource !== requestResource(request)) return false;
   switch (request.capability) {
     case "write": {
       if (request.path === undefined) return false;
@@ -370,20 +400,24 @@ export function delegatePolicy(parent: AccessPolicy, child: AccessPolicy): Acces
   };
 }
 
+/** The stable resource name a request is about, in the form an approval or audit line records. */
+export function requestResource(request: AccessRequest): string | undefined {
+  return request.capability === "read"
+    ? request.resource?.kind === "other"
+      ? undefined
+      : request.resource?.id
+    : request.capability === "execute"
+      ? request.runner
+      : request.capability === "network"
+        ? request.destination === undefined
+          ? undefined
+          : destinationOf(request.destination)
+        : request.path;
+}
+
 /** One audit line for a decision. It names ids, never content, secrets, or a denied value. */
 export function auditOf(policy: AccessPolicy, request: AccessRequest, decision: AccessDecision): AccessAuditRecord {
-  const resource =
-    request.capability === "read"
-      ? request.resource?.kind === "other"
-        ? undefined
-        : request.resource?.id
-      : request.capability === "execute"
-        ? request.runner
-        : request.capability === "network"
-          ? request.destination === undefined
-            ? undefined
-            : destinationOf(request.destination)
-          : request.path;
+  const resource = requestResource(request);
   return {
     version: 1,
     task: request.task,

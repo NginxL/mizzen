@@ -40,6 +40,12 @@
           "uniqueItems": true,
           "description": "Audiences the task may read. Empty means public only."
         },
+        "classifications": {
+          "type": "array",
+          "items": { "enum": ["public", "internal", "restricted", "secret"] },
+          "uniqueItems": true,
+          "description": "Data classifications the task may read. Omitted means public only."
+        },
         "pages": {
           "type": "array",
           "items": { "$ref": "#/$defs/reference" },
@@ -112,11 +118,17 @@
             "properties": {
               "name": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
               "inputs": { "type": "array", "items": { "$ref": "#/$defs/reference" }, "uniqueItems": true },
-              "resources": { "type": "array", "items": { "$ref": "#/$defs/reference" }, "uniqueItems": true }
+              "resources": { "type": "array", "items": { "$ref": "#/$defs/reference" }, "uniqueItems": true },
+              "arguments": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "uniqueItems": true,
+                "description": "Command arguments the runner may receive. Omitted or empty allows none."
+              }
             },
             "additionalProperties": false
           },
-          "description": "Runners the task may execute, each with its own input and resource allowlist."
+          "description": "Runners the task may execute, each with its own input, resource, and argument allowlist."
         }
       },
       "additionalProperties": false

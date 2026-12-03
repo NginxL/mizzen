@@ -69,16 +69,32 @@ export function pathMatches(pattern: string, path: string): boolean {
 
 /**
  * A site-relative write path, or why it cannot be one. The check is lexical: `..` survives no rewrite, a
- * backslash never becomes a separator, and an absolute path or drive letter is refused. Symlinks are checked
- * separately against the resolved file system path.
+ * backslash never becomes a separator, and an absolute path or drive letter is refused. Percent escapes are decoded
+ * up to four times so `%2e%2e` and double-encoded forms are refused too. Symlinks are checked separately against the
+ * resolved file system path.
  */
 export function sitePathProblem(path: string): string | undefined {
-  const text = path.trim();
-  if (text === "") return "it is empty";
-  if (text.startsWith("/") || /^[A-Za-z]:/.test(text)) return "it is absolute";
-  if (text.includes("\\")) return "it uses a backslash";
-  if (text.split("/").some((segment) => segment === ".." || segment === ".")) return "it has a `.` or `..` segment";
-  if (text.includes("\u0000")) return "it holds a NUL byte";
+  let value = path.trim();
+  for (let depth = 0; depth < 4; depth += 1) {
+    const problem = lexicalPathProblem(value);
+    if (problem !== undefined) return problem;
+    if (!value.includes("%") || /%(?![0-9A-Fa-f]{2})/.test(value)) return undefined;
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      return "it has an invalid escape";
+    }
+  }
+  return "it has too many escapes";
+}
+
+/** The plain lexical check, with no percent decoding. */
+function lexicalPathProblem(path: string): string | undefined {
+  if (path === "") return "it is empty";
+  if (path.startsWith("/") || /^[A-Za-z]:/.test(path)) return "it is absolute";
+  if (path.includes("\\")) return "it uses a backslash";
+  if (path.split("/").some((segment) => segment === ".." || segment === ".")) return "it has a `.` or `..` segment";
+  if (path.includes("\u0000")) return "it holds a NUL byte";
   return undefined;
 }
 

@@ -17,6 +17,7 @@ import type { ErrorObject } from "ajv";
 import type { Ajv2020 as Ajv2020Class } from "ajv/dist/2020.js";
 import type {
   AccessApprovalPolicy,
+  AccessClassification,
   AccessCheckPolicy,
   AccessPolicy,
   AccessPolicyParseResult,
@@ -27,6 +28,7 @@ import type {
   AccessWritePolicy,
   AccessWriteScope,
 } from "../contracts/permissions.ts";
+import { classificationList } from "./classification.ts";
 import { anyReferenceMatches, byCodePoint, destinationOf, referencesWithin } from "./match.ts";
 
 /** The only access-policy version this parser accepts. */
@@ -68,6 +70,7 @@ interface RawCapabilities {
 interface RawRead {
   readonly public?: boolean;
   readonly audiences?: readonly string[];
+  readonly classifications?: readonly AccessClassification[];
   readonly pages?: readonly string[];
   readonly blocks?: readonly string[];
   readonly collections?: readonly string[];
@@ -90,6 +93,7 @@ interface RawRunner {
   readonly name: string;
   readonly inputs: readonly string[];
   readonly resources: readonly string[];
+  readonly arguments?: readonly string[];
 }
 
 interface RawCheck {
@@ -227,6 +231,7 @@ function normalize(raw: RawPolicy): AccessPolicyParseResult {
 
 /** The read policy with trimmed lists and sorted field keys. */
 function readOf(raw: RawRead | undefined, problems: AccessPolicyProblem[]): AccessReadPolicy {
+  const classifications = raw?.classifications === undefined ? undefined : classificationList(raw.classifications);
   const pages = unique(raw?.pages, "/read/pages", problems);
   const blocks = unique(raw?.blocks, "/read/blocks", problems);
   const collections = unique(raw?.collections, "/read/collections", problems);
@@ -237,6 +242,7 @@ function readOf(raw: RawRead | undefined, problems: AccessPolicyProblem[]): Acce
   return {
     public: raw?.public ?? true,
     audiences: unique(raw?.audiences ?? [], "/read/audiences", problems) ?? [],
+    ...(classifications === undefined ? {} : { classifications }),
     ...(pages === undefined ? {} : { pages }),
     ...(blocks === undefined ? {} : { blocks }),
     ...(collections === undefined ? {} : { collections }),
@@ -275,6 +281,9 @@ function checkOf(raw: RawCheck | undefined, problems: AccessPolicyProblem[]): Ac
       name,
       inputs: unique(runner.inputs, `/check/runners/${index}/inputs`, problems) ?? [],
       resources: unique(runner.resources, `/check/runners/${index}/resources`, problems) ?? [],
+      ...(runner.arguments === undefined
+        ? {}
+        : { arguments: unique(runner.arguments, `/check/runners/${index}/arguments`, problems) ?? [] }),
     });
   });
   return { runners };
@@ -370,6 +379,8 @@ export function accessPolicyFingerprint(policy: AccessPolicy): string {
 export function readPolicyWithin(parent: AccessReadPolicy, child: AccessReadPolicy): boolean {
   if (child.public && !parent.public) return false;
   if (!referencesWithin(parent.audiences, child.audiences)) return false;
+  const parentClasses = parent.classifications ?? ["public"];
+  if ((child.classifications ?? ["public"]).some((entry) => !parentClasses.includes(entry))) return false;
   for (const key of ["pages", "blocks", "collections"] as const) {
     const parentList = parent[key];
     const childList = child[key];

@@ -7,11 +7,13 @@
  */
 import { createHash } from "node:crypto";
 import type {
+  AccessPolicy,
   AccessPolicyProblem,
   AgentIdentity,
   AgentIdentityParseResult,
   AgentSession,
 } from "../contracts/permissions.ts";
+import { policyLockOf } from "./lock.ts";
 
 /** Parses an already-decoded identity: three non-empty, trimmed fields. */
 export function parseAgentIdentity(value: unknown): AgentIdentityParseResult {
@@ -44,9 +46,15 @@ export function agentSessionId(identity: AgentIdentity): string {
   return `agent-${createHash("sha256").update(text).digest("hex")}`;
 }
 
-/** Starts a session for an identity. The prompt is recorded and never changes the id. */
-export function startAgentSession(identity: AgentIdentity, prompt: string): AgentSession {
-  return { version: 1, id: agentSessionId(identity), identity, prompt };
+/** Starts a session for an identity. The prompt is recorded and never changes the id; a policy pins its lock. */
+export function startAgentSession(identity: AgentIdentity, prompt: string, policy?: AccessPolicy): AgentSession {
+  return {
+    version: 1,
+    id: agentSessionId(identity),
+    identity,
+    prompt,
+    ...(policy === undefined ? {} : { policyLock: policyLockOf(policy) }),
+  };
 }
 
 function problem(path: string, code: string, message: string): AccessPolicyProblem {

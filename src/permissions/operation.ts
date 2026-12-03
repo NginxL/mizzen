@@ -12,6 +12,7 @@ import type {
   AccessPolicy,
 } from "../contracts/permissions.ts";
 import { decideAccess } from "./evaluate.ts";
+import { operationRisk } from "./risk.ts";
 
 /** The operations, in the order a decision or report writes them. */
 export const ACCESS_OPERATIONS: readonly AccessOperation[] = [
@@ -38,5 +39,9 @@ export function operationCapability(operation: AccessOperation): AccessCapabilit
 /** Decides an operation through the capability it requires, and names both in the result. */
 export function decideOperation(policy: AccessPolicy, request: AccessOperationRequest): AccessOperationDecision {
   const capability = operationCapability(request.operation);
-  return { ...decideAccess(policy, { ...request, capability }), operation: request.operation };
+  return {
+    ...decideAccess(policy, { ...request, capability }),
+    operation: request.operation,
+    risk: operationRisk(request.operation).risk,
+  };
 }

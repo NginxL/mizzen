@@ -8,7 +8,8 @@
  * path by accident.
  */
 import { redactAuditText } from "../edits/audit.ts";
-import type { AccessPolicy, AccessResource } from "../contracts/permissions.ts";
+import type { AccessClassification, AccessPolicy, AccessResource } from "../contracts/permissions.ts";
+import { classificationAllowed } from "./classification.ts";
 import { anyReferenceMatches } from "./match.ts";
 
 /** The one placeholder a redacted value becomes. */
@@ -41,6 +42,21 @@ export function redactFields(
   for (const [field, value] of Object.entries(fields)) {
     const readable = fieldIsReadable(policy, { kind: "field", id: field, collection, field });
     out[field] = readable ? value : ACCESS_REDACTED;
+  }
+  return out;
+}
+
+/**
+ * Fields as a public output may carry them: a field whose classification the policy denies is left out entirely, not
+ * replaced by a placeholder, so an unauthorized reader cannot tell that it existed.
+ */
+export function omitClassifiedFields(
+  policy: AccessPolicy,
+  fields: Readonly<Record<string, { readonly classification?: AccessClassification; readonly value: unknown }>>,
+): Readonly<Record<string, unknown>> {
+  const out: Record<string, unknown> = {};
+  for (const [name, entry] of Object.entries(fields)) {
+    if (classificationAllowed(policy, entry.classification)) out[name] = entry.value;
   }
   return out;
 }
