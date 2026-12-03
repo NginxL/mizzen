@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { deflateSync } from "node:zlib";
 import type { Diagnostic, ExampleAsset, ExampleEmbed, ExampleProvider, ExampleSourceFile, ExampleState, InteractiveExample } from "../contracts/index.ts";
 import type { SourcePos } from "../contracts/source.ts";
 import { sitePathProblem } from "../permissions/match.ts";
@@ -435,9 +436,33 @@ export function stackblitzEmbed(declaration: ExampleDeclaration, files: readonly
   };
 }
 
+/** The CodeSandbox payload: the same snapshot, with a deflate-encoded `parameters` value for the define API. */
+export function codesandboxEmbed(declaration: ExampleDeclaration, files: readonly ExampleFile[]): ExampleEmbed {
+  const base = payloadBase(declaration, files);
+  const project = {
+    files: Object.fromEntries(Object.entries(base.files).map(([path, code]) => [path, { content: code }])),
+    dependencies: base.dependencies,
+    template: "node",
+    title: declaration.name,
+    description: declaration.fallback,
+  };
+  const parameters = deflateSync(Buffer.from(JSON.stringify(project), "utf8")).toString("base64url");
+  const active = declaration.embeds.includes("codesandbox");
+  const action = "https://codesandbox.io/api/v1/sandboxes/define";
+  return {
+    ...base,
+    provider: "codesandbox",
+    active,
+    action,
+    method: "GET",
+    parameters,
+    ...(active ? { url: `${action}?parameters=${parameters}` } : {}),
+  };
+}
+
 /** Every provider payload for a declaration, in provider order. Inactive payloads are generated but never loaded. */
 export function embedsOf(declaration: ExampleDeclaration, files: readonly ExampleFile[]): readonly ExampleEmbed[] {
-  return [stackblitzEmbed(declaration, files)];
+  return [stackblitzEmbed(declaration, files), codesandboxEmbed(declaration, files)];
 }
 
 /** The state a build can vouch for: no active provider and no run yet is `unsupported`. */
