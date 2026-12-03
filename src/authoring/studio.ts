@@ -22,6 +22,8 @@ import { canonicalJson, sha256 } from "../data/lock.ts";
 import { lineIndex, spanOf } from "../data/positions.ts";
 import { applyPatch, EditFileError, hashSource, PatchError, writeFilePatches } from "../edits/patch.ts";
 import { buildModel } from "../model/build.ts";
+import { build } from "../pipeline/build.ts";
+import { unifiedDiff } from "../diff/unified.ts";
 import { pathMatches, sitePathProblem } from "../permissions/match.ts";
 import type { Diagnostic, Page } from "../contracts/index.ts";
 import type {
@@ -39,6 +41,9 @@ import type {
   StudioFrontMatterRead,
   StudioListing,
   StudioPage,
+  StudioPreview,
+  StudioPreviewRequest,
+  StudioPreviewResult,
   StudioSaveResult,
   StudioSession,
   StudioSnapshot,
@@ -659,4 +664,64 @@ export async function addStudioAsset(session: StudioSession, edit: StudioAssetEd
     size: bytes.byteLength,
     replaced: exists,
   };
+}
+
+/** The output file a page URL writes inside the build folder. */
+function previewFile(url: string): string {
+  const path = url.replace(/^\/+|\/+$/g, "");
+  return path === "" ? "index.html" : `${path}/index.html`;
+}
+
+/** Builds one page locally after a valid save, and returns its diff from the session baseline. */
+export async function previewStudioPage(session: StudioSession, request: StudioPreviewRequest): Promise<StudioPreviewResult> {
+  const loaded = await pageSource(session, request.page);
+  if (loaded === undefined) throw new StudioError("studio.unknown-page", `The page ${request.page} is not in the permitted site.`);
+  const built = await build({
+    root: session.root,
+    out: session.out,
+    themeRoot: session.themeRoot,
+    defaultLayout: session.defaultLayout,
+    cache: true,
+  });
+  const errors = built.diagnostics.filter((diagnostic) => diagnostic.severity === "error");
+  const diff = unifiedDiff(session.baseline[loaded.source] ?? "", loaded.text, loaded.source);
+  if (errors.length > 0) {
+    return {
+      version: 1,
+      status: "failed",
+      ...(request.previous === undefined ? {} : { preserved: request.previous }),
+      diagnostics: built.diagnostics,
+    };
+  }
+  let html: string;
+  try {
+    html = await readFile(join(built.out, previewFile(loaded.url)), "utf8");
+  } catch {
+    return {
+      version: 1,
+      status: "failed",
+      ...(request.previous === undefined ? {} : { preserved: request.previous }),
+      diagnostics: [
+        {
+          id: "studio.preview-missing",
+          severity: "error",
+          message: `The build did not write ${previewFile(loaded.url)} for ${loaded.source}.`,
+        },
+        ...built.diagnostics,
+      ],
+    };
+  }
+  const preview: StudioPreview = {
+    version: 1,
+    snapshot: session.snapshot.id,
+    page: loaded.url,
+    source: loaded.source,
+    url: loaded.url,
+    html,
+    markdown: loaded.text,
+    diff,
+    diagnostics: built.diagnostics,
+    healthy: true,
+  };
+  return { version: 1, status: "built", preview, diagnostics: built.diagnostics };
 }

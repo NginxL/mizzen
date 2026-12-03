@@ -286,6 +286,12 @@ export interface StudioPreview {
   readonly healthy: boolean;
 }
 
+/** One preview request. `previous` is returned unchanged when the new build has an error. */
+export interface StudioPreviewRequest {
+  readonly page: string;
+  readonly previous?: StudioPreview;
+}
+
 /** The result of a preview build. A failed build returns the last healthy preview unchanged. */
 export interface StudioPreviewResult {
   readonly version: StudioVersion;
