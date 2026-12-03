@@ -11,6 +11,7 @@ import {
 import { parseDurableTaskState, startDurableTask } from "../src/tasks/durable.ts";
 import { recordDurableStep } from "../src/tasks/durable-store.ts";
 import { acquireDurableLease } from "../src/tasks/durable-lease.ts";
+import { finishDurableTask } from "../src/tasks/durable-effects.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -178,4 +179,19 @@ test("a successful durable step records its checkpoint and output digest", () =>
   assert.equal(step.state?.step, 1);
   assert.equal(step.state?.checkpoint?.id, "compile");
   assert.equal(step.state?.checkpoint?.output, "a".repeat(64));
+});
+
+test("a durable task finishes once with a receipt that a retry returns unchanged", () => {
+  const task = registered();
+  const started = startDurableTask(task, "policy-v1");
+  assert.ok(started.state);
+  const leased = acquireDurableLease(started.state, { owner: "agent-writer", nowMs: 0, ttlMs: 60_000 });
+  assert.ok(leased.state);
+  const step = recordDurableStep(leased.state, { id: "compile", output: "a".repeat(64) }, { owner: "agent-writer", nowMs: 1 });
+  assert.ok(step.state);
+  const done = finishDurableTask(step.state, { owner: "agent-writer", nowMs: 2 });
+  assert.deepEqual(done.problems, []);
+  assert.equal(done.state?.status, "done");
+  assert.ok(done.state?.receipt);
+  assert.deepEqual(finishDurableTask(done.state, { owner: "agent-writer", nowMs: 3 }).state, done.state);
 });

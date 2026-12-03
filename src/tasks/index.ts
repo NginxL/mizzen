@@ -75,4 +75,12 @@ export {
   type DurableLeaseInput,
   type DurableStateResult,
 } from "./durable-lease.ts";
+export {
+  durableEffectKey,
+  finishDurableTask,
+  recordDurableEffect,
+  type DurableEffectInput,
+  type DurableEffectResult,
+  type DurableFinishResult,
+} from "./durable-effects.ts";
 export { relatedTasks } from "./related.ts";
