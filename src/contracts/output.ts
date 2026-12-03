@@ -314,3 +314,23 @@ export interface DeployOutcome {
   readonly receipt: DeployReceipt;
   readonly preview?: DeployPreviewRef;
 }
+
+/** The build-bound preview a diff or a report may use: a URL only when verification passed. */
+export interface PreviewSnapshot {
+  /** The preview id, when the host or the request named one. */
+  readonly preview?: string;
+  /** The adapter that published it. */
+  readonly host: string;
+  /** The receipt's URL, but only after verification; `null` while verification is missing or failed. */
+  readonly url: string | null;
+  /** True only when the receipt records a passed verification. */
+  readonly verified: boolean;
+  /** The build hash the URL serves. */
+  readonly buildHash: string;
+  /** The commit the build came from. */
+  readonly commit: string;
+  /** The task that asked for the deployment. */
+  readonly task: string;
+  /** The receipt's status. */
+  readonly status: DeployStatus;
+}

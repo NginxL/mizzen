@@ -21,6 +21,7 @@ import type {
   DeployRequest,
   DeployRuntime,
   DeployStatus,
+  PreviewSnapshot,
 } from "../contracts/output.ts";
 import { preflightDeploy } from "./deploy-manifest.ts";
 
@@ -302,4 +303,23 @@ export function deployApprovalOf(
   buildHash: string,
 ): DeployApproval {
   return { approvedBy, operation, preview: preview.id, buildHash };
+}
+
+/**
+ * The build-bound preview a diff or a report may use. It reads the URL only from the receipt, and only once a
+ * verification has passed: a missing or failed verification is exposed as `url: null` with `verified: false`, so no
+ * report can turn an unchecked upload into a preview link.
+ */
+export function previewSnapshot(receipt: DeployReceipt): PreviewSnapshot {
+  const usable = receipt.verified && receipt.url !== null && receipt.status !== "deleted";
+  return {
+    ...(receipt.preview === undefined ? {} : { preview: receipt.preview }),
+    host: receipt.host,
+    url: usable ? receipt.url : null,
+    verified: receipt.verified,
+    buildHash: receipt.buildHash,
+    commit: receipt.commit,
+    task: receipt.task,
+    status: receipt.status,
+  };
 }
