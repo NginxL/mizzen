@@ -32,6 +32,8 @@ export interface HealthInput {
   readonly sessions: { readonly open: number; readonly max: number };
   /** Whether this transport authenticated the caller; a remote transport without one is unhealthy. */
   readonly authenticated: boolean;
+  /** Optional writers or providers that failed; each reason makes the report degraded but still readable. */
+  readonly degraded?: readonly string[];
 }
 
 export interface HealthReport {
@@ -46,6 +48,8 @@ export interface HealthReport {
   readonly queue: HealthInput["queue"];
   readonly sessions: HealthInput["sessions"];
   readonly problems: readonly string[];
+  /** Reasons the mode is degraded but reads may continue; empty when healthy. */
+  readonly degraded: readonly string[];
 }
 
 /** Builds the report; deterministic for the same input. */
@@ -55,7 +59,13 @@ export function healthReport(input: HealthInput): HealthReport {
   if (input.transport === "remote" && !input.authenticated) problems.push("A remote transport needs an authenticated caller.");
   if (input.queue.waiting > input.queue.maxQueue) problems.push("The wait queue is over its limit.");
   if (input.sessions.open > input.sessions.max) problems.push("More sessions are open than the limit allows.");
-  const status = problems.length > 0 ? "unhealthy" : input.queue.waiting > 0 || input.contract.missing.length > 0 ? "degraded" : "healthy";
+  const degraded = [...(input.degraded ?? [])].map((reason) => reason.trim()).filter((reason) => reason !== "");
+  const status =
+    problems.length > 0
+      ? "unhealthy"
+      : degraded.length > 0 || input.queue.waiting > 0 || input.contract.missing.length > 0
+        ? "degraded"
+        : "healthy";
   return {
     status,
     ready: status === "healthy",
@@ -67,5 +77,6 @@ export function healthReport(input: HealthInput): HealthReport {
     queue: input.queue,
     sessions: input.sessions,
     problems,
+    degraded,
   };
 }
