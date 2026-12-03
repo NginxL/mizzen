@@ -4,6 +4,7 @@
  * pipeline skips it.
  */
 import type { SearchDocument, SearchIndex } from "./search-index.ts";
+import { visibleIndex } from "./search-index.ts";
 import { canonicalJson } from "../data/lock.ts";
 
 /** The providers this engine adapts. */
@@ -139,29 +140,35 @@ function targetProblem(target: SearchTarget): string | undefined {
 }
 
 /** The receipt fields shared by success and failure. */
-function baseReceipt(options: SearchSyncOptions, counts: SearchReceipt["counts"]): SearchReceipt {
+function baseReceipt(
+  index: SearchIndex,
+  target: SearchTarget,
+  counts: SearchReceipt["counts"],
+): SearchReceipt {
   return {
     version: 1,
-    provider: options.target.provider,
-    index: options.target.index,
-    audience: options.target.audience ?? [],
+    provider: target.provider,
+    index: target.index,
+    audience: target.audience ?? [],
     outcome: "synced",
-    digest: options.index.digest,
+    digest: index.digest,
     counts,
     attempts: 1,
   };
 }
 
-/** A failed receipt, with the code and a message that never echoes a credential. */
-function failed(receipt: SearchReceipt, error: unknown): SearchReceipt {
+/** A failed receipt, with the code and a message whose credential, if any, is replaced. */
+function failed(receipt: SearchReceipt, error: unknown, secret: string | undefined): SearchReceipt {
   const known =
     error instanceof SearchSyncError
       ? error
       : new SearchSyncError("provider", `The search provider failed: ${(error as Error).message}`);
+  const message =
+    secret === undefined || secret === "" ? known.message : known.message.split(secret).join("[redacted]");
   return {
     ...receipt,
     outcome: "failed",
-    error: { code: known.code, message: known.message, retryable: known.retryable },
+    error: { code: known.code, message, retryable: known.retryable },
   };
 }
 
@@ -524,25 +531,40 @@ async function execute(
   throw new SearchSyncError("provider", `The ${target.provider} adapter is not implemented yet.`);
 }
 
+/** The form of a credential reference: an environment variable name, never a secret. */
+const CREDENTIAL_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+
 /**
- * Syncs an index to one provider and returns a receipt. The credential is read from the supplied source at this
- * moment; the target holds only the variable's name, so the secret cannot reach the config, the index, or a receipt.
- * A failure is a receipt with `outcome: "failed"` and a stable code, never a thrown error, so a caller can record it.
+ * Syncs an index to one provider and returns a receipt. The index is first restricted to the target's audience, so a
+ * public destination never receives a restricted document or its title. The credential is read from the supplied source
+ * at this moment; the target holds only the variable's name, so the secret cannot reach the config, the index, or a
+ * receipt. A failure is a receipt with `outcome: "failed"` and a stable code, never a thrown error, so a caller can
+ * record it.
  */
 export async function syncSearch(options: SearchSyncOptions): Promise<SearchReceipt> {
-  const diff = diffIndex(options.previous, options.index);
+  const audience = options.target.audience ?? [];
+  const index = visibleIndex(options.index, audience);
+  const previous = options.previous === undefined ? undefined : visibleIndex(options.previous, audience);
+  const diff = diffIndex(previous, index);
   const counts = {
     added: diff.added.length,
     updated: diff.updated.length,
     deleted: diff.deleted.length,
     unchanged: diff.unchanged.length,
   };
-  const receipt = baseReceipt(options, counts);
+  const receipt = baseReceipt(index, options.target, counts);
+  let secret: string | undefined;
   try {
     const problem = targetProblem(options.target);
     if (problem !== undefined) throw new SearchSyncError("target", problem);
+    if (!CREDENTIAL_NAME.test(options.target.credential)) {
+      throw new SearchSyncError(
+        "credential",
+        "The target's credential must name an environment variable; the secret itself belongs in the runtime, not the config.",
+      );
+    }
     const credentials = options.credentials ?? environmentCredentials;
-    const secret = credentials.get(options.target.credential);
+    secret = credentials.get(options.target.credential);
     if (secret === undefined || secret === "") {
       throw new SearchSyncError(
         "credential",
@@ -552,6 +574,6 @@ export async function syncSearch(options: SearchSyncOptions): Promise<SearchRece
     await execute(options.target, secret, diffOperations(diff), options.transport ?? fetchTransport);
     return receipt;
   } catch (error) {
-    return failed(receipt, error);
+    return failed(receipt, error, secret);
   }
 }

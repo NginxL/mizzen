@@ -74,3 +74,13 @@ and reports a failed, canceled, or unfinished task as a failed sync.
 `diffIndex(previous, next)` compares two manifests by stable document id into additions, updates, deletions, and
 unchanged documents; `syncSearch` accepts `previous` and sends only what changed. A page whose bytes did not move
 produces no write, and a page that left the site is deleted by id.
+
+## Credentials and visibility
+
+The target's `credential` is an environment variable name, not a secret; a value with characters an environment name
+cannot hold is refused before any request. The secret is read at sync time from the injected credential source (the
+process environment by default) and never appears in the config, the index, a receipt, or a provider request body. A
+transport error that echoes the secret is redacted in the receipt.
+
+The index is restricted to the target's `audience` before the diff, so a public destination receives no restricted
+document and no private title, and only an audience destination receives audience-only content.
