@@ -1,8 +1,8 @@
 # Verified Change Envelope
 
 Status: version 1, specified for 0.3.0 (`030-verified-change-spec`, #1581). This note fixes the public
-contract; the schema ships at `schema/change-envelope.schema.json` and the parser at
-`@velella/mizzen/verified-change`.
+contract; the schema ships at `schema/change-envelope.schema.json` and the parser compiles into the
+package as `dist/verified-change/envelope.js`.
 
 A change is only portable when everything needed to check it travels with it: where it came from, the
 snapshot it started from, the snapshot it produces, the scope it may touch, the evidence it cites, and

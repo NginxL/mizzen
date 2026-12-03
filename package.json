@@ -42,10 +42,6 @@
       "types": "./dist/reports/doctor.d.ts",
       "default": "./dist/reports/doctor.js"
     },
-    "./verified-change": {
-      "types": "./dist/verified-change/envelope.d.ts",
-      "default": "./dist/verified-change/envelope.js"
-    },
     "./package.json": "./package.json"
   },
   "scripts": {
