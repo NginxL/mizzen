@@ -4,6 +4,7 @@
  * pipeline skips it.
  */
 import type { SearchDocument, SearchIndex } from "./search-index.ts";
+import { canonicalJson } from "../data/lock.ts";
 
 /** The providers this engine adapts. */
 export type ProviderName = "algolia" | "typesense" | "meilisearch";
@@ -101,9 +102,23 @@ export interface SyncOperations {
   readonly delete: readonly string[];
 }
 
+/** The difference between two manifests, by stable document id. */
+export interface SearchDiff {
+  /** Documents whose id is new. */
+  readonly added: readonly SearchDocument[];
+  /** Documents whose id exists with different bytes. */
+  readonly updated: readonly SearchDocument[];
+  /** Ids the next index no longer holds. */
+  readonly deleted: readonly string[];
+  /** Documents whose id and bytes are the same. */
+  readonly unchanged: readonly SearchDocument[];
+}
+
 /** Everything a sync needs. Only the target names a credential, and it names a variable, not a value. */
 export interface SearchSyncOptions {
   readonly index: SearchIndex;
+  /** The index already at the destination; absent sends every document and deletes nothing. */
+  readonly previous?: SearchIndex;
   readonly target: SearchTarget;
   readonly credentials?: SearchCredentials;
   readonly transport?: SearchTransport;
@@ -150,9 +165,35 @@ function failed(receipt: SearchReceipt, error: unknown): SearchReceipt {
   };
 }
 
-/** The sync work for a fresh index: every document is an add and nothing is deleted. */
-export function fullSync(index: SearchIndex): SyncOperations {
-  return { documents: index.documents, delete: [] };
+/**
+ * Diffs two manifests by stable document id. A document that no longer exists is a deletion, one whose bytes changed is
+ * an update, a new one is an addition, and an identical one is left alone, so a repeat sync writes nothing.
+ */
+export function diffIndex(previous: SearchIndex | undefined, next: SearchIndex): SearchDiff {
+  if (previous === undefined) {
+    return { added: next.documents, updated: [], deleted: [], unchanged: [] };
+  }
+  const before = new Map(previous.documents.map((document) => [document.id, canonicalJson(document)]));
+  const added: SearchDocument[] = [];
+  const updated: SearchDocument[] = [];
+  const unchanged: SearchDocument[] = [];
+  const seen = new Set<string>();
+  for (const document of next.documents) {
+    seen.add(document.id);
+    const old = before.get(document.id);
+    if (old === undefined) added.push(document);
+    else if (old === canonicalJson(document)) unchanged.push(document);
+    else updated.push(document);
+  }
+  const deleted = previous.documents
+    .map((document) => document.id)
+    .filter((id) => !seen.has(id));
+  return { added, updated, deleted, unchanged };
+}
+
+/** The writes a diff needs: new and changed documents as upserts, and removed ids as deletes. */
+export function diffOperations(diff: SearchDiff): SyncOperations {
+  return { documents: [...diff.added, ...diff.updated], delete: diff.deleted };
 }
 
 /** Refuses a non-2xx provider answer with the code its status implies. The body is not echoed, so no secret leaks. */
@@ -489,7 +530,13 @@ async function execute(
  * A failure is a receipt with `outcome: "failed"` and a stable code, never a thrown error, so a caller can record it.
  */
 export async function syncSearch(options: SearchSyncOptions): Promise<SearchReceipt> {
-  const counts = { added: options.index.documents.length, updated: 0, deleted: 0, unchanged: 0 };
+  const diff = diffIndex(options.previous, options.index);
+  const counts = {
+    added: diff.added.length,
+    updated: diff.updated.length,
+    deleted: diff.deleted.length,
+    unchanged: diff.unchanged.length,
+  };
   const receipt = baseReceipt(options, counts);
   try {
     const problem = targetProblem(options.target);
@@ -502,7 +549,7 @@ export async function syncSearch(options: SearchSyncOptions): Promise<SearchRece
         `No write credential is available in \`${options.target.credential}\`.`,
       );
     }
-    await execute(options.target, secret, fullSync(options.index), options.transport ?? fetchTransport);
+    await execute(options.target, secret, diffOperations(diff), options.transport ?? fetchTransport);
     return receipt;
   } catch (error) {
     return failed(receipt, error);

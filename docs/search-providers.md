@@ -68,3 +68,9 @@ absent collection is created from the index schema. A rejected import line stays
 Meilisearch receives the facets as nested objects and gets `filterable-attributes` set to `visibility`, `lang`,
 `version`, and every `facets.<name>`. The adapter waits for each write's task, polls a task that is still processing,
 and reports a failed, canceled, or unfinished task as a failed sync.
+
+## Incremental sync
+
+`diffIndex(previous, next)` compares two manifests by stable document id into additions, updates, deletions, and
+unchanged documents; `syncSearch` accepts `previous` and sends only what changed. A page whose bytes did not move
+produces no write, and a page that left the site is deleted by id.
