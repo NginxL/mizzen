@@ -128,6 +128,39 @@ export interface LayoutProps {
   readonly renderComponent: RenderComponent;
 }
 
+/**
+ * The four states a theme renders for an Ask Docs answer. `loading` is a pending question, `answer` and `unknown` are
+ * completed outcomes, and `error` is a failed call. Every state is expressible without guessing from empty text.
+ */
+export type AskRenderState = "loading" | "answer" | "unknown" | "error";
+
+/** One citation a reader can follow: the block's page, its stable id, its exact span, and the URL with its anchor. */
+export interface AskRenderCitation {
+  readonly page: string;
+  readonly block: string;
+  readonly span: string;
+  /** The page URL plus `#<block>`, or the page URL alone for page-level evidence. */
+  readonly url: string;
+  /** The label a theme shows, normally the block id. */
+  readonly label: string;
+}
+
+/**
+ * Props of the Ask Docs unit. Provider markup is already escaped in {@link AskRenderProps.answerHtml}, so a theme
+ * prints it and never sanitizes or re-parses it.
+ */
+export interface AskRenderProps {
+  readonly state: AskRenderState;
+  readonly question: string;
+  /** The answer as safe HTML: provider markup is escaped, and this is empty for every state but `answer`. */
+  readonly answerHtml: string;
+  readonly citations: readonly AskRenderCitation[];
+  /** Page titles a reader can check next; present for `unknown`. */
+  readonly suggestions: readonly string[];
+  /** The message for `error`, otherwise `null`. */
+  readonly error: string | null;
+}
+
 /** Props of a chrome part (header, sidebar, footer, table of contents), which the layout places. */
 export interface ChromeProps {
   /** The whole site model. */
