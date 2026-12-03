@@ -17,6 +17,7 @@ import { acquireDurableLease } from "../src/tasks/durable-lease.ts";
 import { finishDurableTask } from "../src/tasks/durable-effects.ts";
 import { runDurableTask } from "../src/tasks/durable-run.ts";
 import { cancelDurableTask } from "../src/tasks/durable-cancel.ts";
+import { retryDecision } from "../src/tasks/durable-retry.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -252,4 +253,15 @@ test("a durable cancel keeps completed steps and records one cancelled status", 
   assert.equal(cancelled.state?.step, 1);
   assert.equal(cancelled.state?.checkpoint?.id, "compile");
   assert.deepEqual(cancelDurableTask(cancelled.state!, "Again.").state, cancelled.state);
+});
+
+test("a durable retry schedule depends only on the code, attempt, and explicit seed", () => {
+  const policy = { maxAttempts: 3, baseDelayMs: 100, maxDelayMs: 1_000, retryable: ["network"], seed: 7 };
+  const first = retryDecision(policy, "network", 1);
+  const second = retryDecision(policy, "network", 1);
+  assert.deepEqual(first, second);
+  assert.equal(first.retry, true);
+  assert.ok(first.delayMs >= 50 && first.delayMs <= 100);
+  assert.equal(retryDecision(policy, "permission", 1).retry, false);
+  assert.equal(retryDecision(policy, "network", 3).retry, false);
 });

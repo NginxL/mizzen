@@ -94,4 +94,12 @@ export {
   cancelDurableTask,
   requestDurableCancel,
 } from "./durable-cancel.ts";
+export {
+  DurableStepError,
+  errorCodeOf,
+  retryDecision,
+  retrySchedule,
+  type DurableRetryDecision,
+  type DurableRetryPolicy,
+} from "./durable-retry.ts";
 export { relatedTasks } from "./related.ts";

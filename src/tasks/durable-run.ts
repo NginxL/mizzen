@@ -12,6 +12,7 @@
 import type { DurableTaskState } from "../contracts/durable.ts";
 import type { TaskProblem } from "../contracts/task.ts";
 import { cancelDurableTask, requestDurableCancel } from "./durable-cancel.ts";
+import { errorCodeOf, retryDecision, type DurableRetryPolicy } from "./durable-retry.ts";
 import { finishDurableTask } from "./durable-effects.ts";
 import {
   acquireDurableLease,
@@ -49,6 +50,10 @@ export interface DurableRunOptions {
   readonly leaseTtlMs: number;
   /** The caller's current time; called once per lease and step. */
   readonly nowMs: () => number;
+  /** Retry eligibility and backoff; absent means one attempt per step. */
+  readonly retry?: DurableRetryPolicy;
+  /** The caller's wait between attempts; absent skips the wait but keeps the schedule. */
+  readonly sleep?: (delayMs: number) => void | Promise<void>;
 }
 
 /** What one run produced. */
@@ -93,24 +98,11 @@ export async function runDurableTask(options: DurableRunOptions): Promise<Durabl
   for (let index = state.step; index < options.plan.length; index += 1) {
     if (state.cancelRequested) break;
     const definition = options.plan[index]!;
-    let output: string;
-    try {
-      output = await definition.run(state);
-    } catch (error) {
-      return {
-        state,
-        applied,
-        skipped,
-        cancelled: false,
-        problems: [
-          {
-            path: `/steps/${index}`,
-            code: "durable.step-failed",
-            message: `Step \`${definition.id}\` stopped: ${error instanceof Error ? error.message : String(error)}`,
-          },
-        ],
-      };
+    const attempt = await attemptStep(definition, state, options, index);
+    if (!attempt.ok) {
+      return { state, applied, skipped, cancelled: false, problems: attempt.problems };
     }
+    const output = attempt.output;
 
     const requested = await observedCancellation(options.root, state);
     if (requested !== undefined) state = requested;
@@ -172,6 +164,39 @@ async function observedCancellation(
   if (observed.state === undefined || !observed.state.cancelRequested) return undefined;
   const requested = requestDurableCancel(state, observed.state.cancelReason ?? "Cancellation requested.");
   return requested.state ?? state;
+}
+
+
+/** Runs one step with the policy's retries, returning the output or the final refusal. */
+async function attemptStep(
+  definition: DurableStepDefinition,
+  state: DurableTaskState,
+  options: DurableRunOptions,
+  index: number,
+): Promise<{ readonly ok: true; readonly output: string } | { readonly ok: false; readonly problems: readonly TaskProblem[] }> {
+  let attempt = 0;
+  for (;;) {
+    try {
+      return { ok: true, output: await definition.run(state) };
+    } catch (error) {
+      attempt += 1;
+      const code = errorCodeOf(error);
+      const decision = options.retry === undefined ? undefined : retryDecision(options.retry, code, attempt);
+      if (decision === undefined || !decision.retry) {
+        return {
+          ok: false,
+          problems: [
+            {
+              path: `/steps/${index}`,
+              code: "durable.step-failed",
+              message: `Step \`${definition.id}\` stopped after ${attempt} attempt(s): ${error instanceof Error ? error.message : String(error)} (${code}).`,
+            },
+          ],
+        };
+      }
+      if (options.sleep !== undefined) await options.sleep(decision.delayMs);
+    }
+  }
 }
 
 /** Checks that the applied steps are an unchanged prefix of the plan. */
