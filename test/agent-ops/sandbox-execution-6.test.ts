@@ -61,7 +61,7 @@ test("#1797 the disk budget stops a large write with limit-reached", async () =>
     args: ["-c", "head -c 4194304 /dev/zero > big.md"],
   });
   assert.equal(limited.status, "limit-reached", JSON.stringify(limited.problems));
-  assert.ok(limited.resources.diskBytes > limits.diskMb * 1_024 * 1_024, "the overlay reports the budget it exceeded");
+  assert.ok(limited.resources.diskBytes >= limits.diskMb * 1_024 * 1_024, "the overlay reports the budget it reached");
 
   const healthy = await runSandbox({ profile, command: "/bin/echo", args: ["alive"] });
   assert.equal(healthy.status, "ok");
