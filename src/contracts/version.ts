@@ -9,3 +9,6 @@ export const TOOL_CONTRACT_VERSION = 1;
 
 /** The gateway session contract version this build writes and reads. */
 export const GATEWAY_SESSION_VERSION = 1;
+
+/** The sandbox execution profile version this build writes and reads. */
+export const SANDBOX_PROFILE_VERSION = 1;

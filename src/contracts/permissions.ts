@@ -326,3 +326,115 @@ export interface AccessDelegationResult {
   readonly policy?: AccessPolicy;
   readonly problems: readonly AccessPolicyProblem[];
 }
+
+/** One host and port an execution profile opens; a rule never opens a host without its port. */
+export interface SandboxNetworkRule {
+  /** A host name or IP literal, lowercase, without a scheme or port. */
+  readonly host: string;
+  /** The single port the rule opens. */
+  readonly port: number;
+}
+
+/** The workspace-relative paths an execution may read and write; an empty list allows nothing. */
+export interface SandboxFilesystemPolicy {
+  /** Readable paths or globs, relative to the workspace snapshot. */
+  readonly read: readonly string[];
+  /** Writable paths or globs, relative to the writable overlay. */
+  readonly write: readonly string[];
+}
+
+/** Network is closed unless a rule names the exact host and port. */
+export interface SandboxNetworkPolicy {
+  readonly allow: readonly SandboxNetworkRule[];
+}
+
+/** The ceilings one run obeys; every value is a positive integer. */
+export interface SandboxLimits {
+  /** CPU milliseconds the process group may consume. */
+  readonly cpuMs: number;
+  /** Address-space megabytes. */
+  readonly memoryMb: number;
+  /** Writable overlay megabytes. */
+  readonly diskMb: number;
+  /** Process count for the run's user. */
+  readonly processes: number;
+  /** Wall-clock milliseconds before the process group is killed. */
+  readonly deadlineMs: number;
+  /** Bytes kept from each stream, and the largest artifact. */
+  readonly outputBytes: number;
+}
+
+/**
+ * One versioned execution profile: what a run may read and write, which host and port it may reach, which
+ * environment names it receives, and the resource ceilings it obeys. The parser in
+ * `src/runtime/sandbox-profile.ts` refuses an invalid or incomplete profile before anything is created or spawned.
+ */
+export interface SandboxProfile {
+  /** The profile contract version. Only 1 exists. */
+  readonly version: 1;
+  readonly filesystem: SandboxFilesystemPolicy;
+  readonly network: SandboxNetworkPolicy;
+  /** Environment variable names passed to the child, besides the fixed PATH, HOME, TMPDIR, LANG, and NO_COLOR. */
+  readonly env: readonly string[];
+  readonly limits: SandboxLimits;
+}
+
+/** A parsed profile, or every reason it was refused. */
+export interface SandboxProfileValidation {
+  readonly profile?: SandboxProfile;
+  readonly problems: readonly AccessPolicyProblem[];
+}
+
+/** How one execution ended. Each value names exactly one outcome, so a limit is never reported as success. */
+export type SandboxRunStatus =
+  | "ok"
+  | "failed"
+  | "denied"
+  | "timed-out"
+  | "cancelled"
+  | "output-limited"
+  | "limit-reached";
+
+/** A SHA-256 digest and the byte length it covers. */
+export interface SandboxDigest {
+  readonly sha256: string;
+  readonly bytes: number;
+}
+
+/** One file the run wrote into its overlay, identified by a workspace-relative path. */
+export interface SandboxArtifact {
+  readonly path: string;
+  readonly sha256: string;
+  readonly bytes: number;
+}
+
+/** What one run cost. `durationMs` is wall-clock time and is never verified by replay. */
+export interface SandboxResourceUse {
+  readonly durationMs: number;
+  readonly diskBytes: number;
+  readonly outputBytes: number;
+}
+
+/**
+ * The record one run leaves behind: the profile and snapshot digests, the command, the status, and a digest of
+ * every output. An offline reader verifies it without rerunning the command.
+ */
+export interface SandboxReceipt {
+  readonly version: 1;
+  readonly profile: string;
+  readonly snapshot: string;
+  readonly command: readonly string[];
+  readonly env: readonly string[];
+  readonly status: SandboxRunStatus;
+  readonly exitCode: number | null;
+  readonly stdout: SandboxDigest;
+  readonly stderr: SandboxDigest;
+  readonly artifacts: readonly SandboxArtifact[];
+  readonly resources: SandboxResourceUse;
+}
+
+/** The result of reading a receipt against observed output. */
+export interface SandboxReceiptVerification {
+  readonly ok: boolean;
+  readonly problems: readonly AccessPolicyProblem[];
+}
