@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/velella-sh/mizzen/schema/durable-task-state.schema.json",
+  "title": "Mizzen durable task state",
+  "description": "The versioned state a fresh process resumes one task from: its goal, next step, input snapshot, approval policy, last checkpoint, receipt, lease, cancellation, and recorded effects. `parseDurableTaskState` in `src/tasks/durable.ts` checks this shape and every cross-field rule before a resume, so an incomplete or tampered document is refused.",
+  "type": "object",
+  "required": [
+    "version",
+    "taskId",
+    "goal",
+    "step",
+    "snapshot",
+    "policy",
+    "status",
+    "steps",
+    "checkpoint",
+    "receipt",
+    "lease",
+    "cancelRequested",
+    "cancelReason",
+    "effects",
+    "checksum"
+  ],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "The state document version. Only 1 exists."
+    },
+    "taskId": {
+      "$ref": "#/$defs/hash",
+      "description": "The registered task id this state belongs to."
+    },
+    "goal": {
+      "$ref": "#/$defs/text",
+      "description": "The task goal, in one sentence."
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The zero-based index of the next step to apply; equals the applied step count."
+    },
+    "snapshot": {
+      "$ref": "#/$defs/hash",
+      "description": "The input snapshot id every step is pinned to."
+    },
+    "policy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S",
+      "description": "The approval policy the work runs under."
+    },
+    "status": {
+      "enum": ["ready", "running", "done", "cancelled", "failed"],
+      "description": "The lifecycle status. `done`, `cancelled`, and `failed` are terminal."
+    },
+    "steps": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/step"
+      },
+      "description": "Every applied step, in order."
+    },
+    "checkpoint": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/checkpoint"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The last checkpoint, or null before the first step succeeds."
+    },
+    "receipt": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/receipt"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The final receipt, present exactly when status is done."
+    },
+    "lease": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/lease"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The current lease, or null when no owner holds the task."
+    },
+    "cancelRequested": {
+      "type": "boolean",
+      "description": "True once a caller asked the task to stop at the next checkpoint."
+    },
+    "cancelReason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/text"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why cancellation was requested, or null."
+    },
+    "effects": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/effect"
+      },
+      "description": "Applied external effects, keyed by idempotency key."
+    },
+    "checksum": {
+      "$ref": "#/$defs/hash",
+      "description": "SHA-256 over the state without this field."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S"
+    },
+    "step": {
+      "type": "object",
+      "required": ["id", "index", "idempotencyKey", "output"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "idempotencyKey": {
+          "$ref": "#/$defs/hash"
+        },
+        "output": {
+          "$ref": "#/$defs/hash"
+        }
+      },
+      "additionalProperties": false
+    },
+    "checkpoint": {
+      "type": "object",
+      "required": ["step", "id", "output", "checksum"],
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "output": {
+          "$ref": "#/$defs/hash"
+        },
+        "checksum": {
+          "$ref": "#/$defs/hash"
+        }
+      },
+      "additionalProperties": false
+    },
+    "receipt": {
+      "type": "object",
+      "required": ["taskId", "snapshot", "steps", "digest"],
+      "properties": {
+        "taskId": {
+          "$ref": "#/$defs/hash"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/hash"
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "type": "object",
+            "required": ["id", "output"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/text"
+              },
+              "output": {
+                "$ref": "#/$defs/hash"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "digest": {
+          "$ref": "#/$defs/hash"
+        }
+      },
+      "additionalProperties": false
+    },
+    "lease": {
+      "type": "object",
+      "required": ["owner", "generation", "issuedAt", "expiresAt"],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "effect": {
+      "type": "object",
+      "required": ["key", "kind", "ref"],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "enum": ["edit", "proposal", "receipt"]
+        },
+        "ref": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

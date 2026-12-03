@@ -41,4 +41,17 @@ export {
   type TaskMigrateOptions,
   type TaskMigrateResult,
 } from "./migrate.ts";
+export {
+  DURABLE_TERMINAL_STATUSES,
+  DURABLE_TASK_STATUSES,
+  DURABLE_TASK_VERSION,
+  durableCheckpointOf,
+  durableChecksum,
+  durableIsTerminal,
+  durableReceiptDigest,
+  durableStepKey,
+  parseDurableTaskState,
+  sealDurableState,
+  startDurableTask,
+} from "./durable.ts";
 export { relatedTasks } from "./related.ts";

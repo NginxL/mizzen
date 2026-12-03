@@ -8,6 +8,7 @@ import {
   TASK_TRANSITIONS,
   transitionTask,
 } from "../src/tasks/lifecycle.ts";
+import { parseDurableTaskState, startDurableTask } from "../src/tasks/durable.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -150,4 +151,16 @@ test("replay rejects an empty event list and a registration that starts elsewher
   assert.ok(registration);
   assert.equal(replayTask(task.id, [{ ...registration, from: "ready" }]).problems[0]?.code, "task.event-from");
   assert.equal(replayTask(task.id, [{ ...registration, to: "ready" }]).problems[0]?.code, "task.event-registration");
+});
+
+test("a registered task starts one sealed durable state pinned to its snapshot", () => {
+  const task = registered();
+  const started = startDurableTask(task, "policy-v1");
+  assert.deepEqual(started.problems, []);
+  assert.ok(started.state);
+  assert.equal(started.state.taskId, task.id);
+  assert.equal(started.state.snapshot, task.snapshot.id);
+  assert.equal(started.state.step, 0);
+  assert.equal(started.state.status, "ready");
+  assert.deepEqual(parseDurableTaskState(started.state).problems, []);
 });
