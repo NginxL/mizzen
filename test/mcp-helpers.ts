@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadTools } from "../src/mcp/registry.ts";
 import { createServer, type Server } from "../src/mcp/server.ts";
+import type { AccessPolicy } from "../src/contracts/permissions.ts";
 import type { CredentialVerifier } from "../src/mcp/gateway/identity.ts";
 import { declaresCollections, SiteState } from "../src/mcp/site.ts";
 import type { Limits } from "../src/mcp/limits.ts";
@@ -33,7 +34,14 @@ export interface Harness {
 
 export async function harness(
   root: string,
-  options: { allowEdits?: boolean; limits?: Partial<Limits>; asOf?: string; verifyCredential?: CredentialVerifier } = {},
+  options: {
+    allowEdits?: boolean;
+    limits?: Partial<Limits>;
+    asOf?: string;
+    verifyCredential?: CredentialVerifier;
+    access?: AccessPolicy;
+    project?: string;
+  } = {},
 ): Promise<Harness> {
   const allowEdits = options.allowEdits ?? false;
   const registry = await loadTools(TOOLS, { allowEdits, collections: declaresCollections(root) });
@@ -42,6 +50,7 @@ export async function harness(
     themeRoot: THEME,
     defaultLayout: "doc",
     ...(options.asOf === undefined ? {} : { asOf: options.asOf }),
+    ...(options.access === undefined ? {} : { access: options.access }),
   });
   const server = createServer({
     site,
@@ -49,6 +58,7 @@ export async function harness(
     info: { name: "mizzen", version: "test" },
     ...(options.limits === undefined ? {} : { limits: options.limits }),
     ...(options.verifyCredential === undefined ? {} : { verifyCredential: options.verifyCredential }),
+    ...(options.project === undefined ? {} : { project: options.project }),
   });
   let id = 0;
   const rpc = async (method: string, params: Record<string, unknown> = {}) => (await server.handle({ jsonrpc: "2.0", id: ++id, method, params })) as any;

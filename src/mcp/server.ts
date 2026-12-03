@@ -41,6 +41,8 @@ export interface ServerOptions {
   readonly log?: (message: string) => void;
   /** Resolves the credential reference a caller sends; absent trusts local callers without one. */
   readonly verifyCredential?: CredentialVerifier;
+  /** The project id this server serves; a caller may name it, never another one. */
+  readonly project?: string;
   /** Called once the `initialize` hello is read, before any tool runs. */
   readonly onClient?: (profile: ClientProfile) => void;
 }
@@ -85,6 +87,21 @@ export function createServer(options: ServerOptions): Server {
   let profile: ClientProfile | undefined;
   const controllers = new Map<string, AbortController>();
   const descriptor = contractDescriptor(options.registry.tools, SUPPORTED_VERSIONS);
+  const servedProject = options.project ?? "default";
+
+  /** The project a caller names under `_meta.mizzen.project`, as a string or an object's `id`. */
+  function declaredProject(params: Record<string, unknown>): string | undefined {
+    const meta = params._meta;
+    const mizzen = typeof meta === "object" && meta !== null && !Array.isArray(meta) ? (meta as Record<string, unknown>).mizzen : undefined;
+    if (typeof mizzen !== "object" || mizzen === null || Array.isArray(mizzen)) return undefined;
+    const project = (mizzen as Record<string, unknown>).project;
+    if (typeof project === "string") return project.trim() === "" ? undefined : project.trim();
+    if (typeof project === "object" && project !== null && !Array.isArray(project)) {
+      const id = (project as Record<string, unknown>).id;
+      return typeof id === "string" && id.trim() !== "" ? id.trim() : undefined;
+    }
+    return undefined;
+  }
 
   /** Waits for an in-flight slot, or `false` when the queue is full or the call is cancelled. */
   function admit(signal: AbortSignal): Promise<boolean> {
@@ -140,6 +157,14 @@ export function createServer(options: ServerOptions): Server {
       (typeof meta?.session === "string" && meta.session !== "" ? meta.session : undefined) ??
       (typeof params.session === "string" && params.session !== "" ? params.session : undefined) ??
       `stdio:${client?.name ?? ""}@${client?.version ?? ""}:${options.site.root}`;
+    const project = declaredProject(params);
+    if (project !== undefined && project !== servedProject) {
+      // The refusal names only the project this server serves, so it cannot become a directory of other projects.
+      throw new McpError("project-forbidden", `This gateway serves project \`${servedProject}\`; the requested project is not served here.`, {
+        retryable: false,
+        stage: "protocol",
+      });
+    }
     const credential = credentialOf(params);
     const identity = credential === undefined || options.verifyCredential === undefined ? undefined : options.verifyCredential(credential);
     if (options.verifyCredential !== undefined && identity === undefined && !(await runtime.hasSession(token))) {
@@ -166,6 +191,7 @@ export function createServer(options: ServerOptions): Server {
           sessionContractVersion: GATEWAY_SESSION_VERSION,
           descriptor,
           session: session.id,
+          project: servedProject,
           snapshot: session.snapshot,
           ...(session.asOf === undefined ? {} : { asOf: session.asOf }),
           ...(session.identity === undefined ? {} : { identity: { agent: session.identity.agent, client: session.identity.client } }),
