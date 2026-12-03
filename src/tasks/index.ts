@@ -90,4 +90,8 @@ export {
   type DurableRunResult,
   type DurableStepDefinition,
 } from "./durable-run.ts";
+export {
+  cancelDurableTask,
+  requestDurableCancel,
+} from "./durable-cancel.ts";
 export { relatedTasks } from "./related.ts";

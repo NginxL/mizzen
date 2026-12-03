@@ -11,6 +11,7 @@
  */
 import type { DurableTaskState } from "../contracts/durable.ts";
 import type { TaskProblem } from "../contracts/task.ts";
+import { cancelDurableTask, requestDurableCancel } from "./durable-cancel.ts";
 import { finishDurableTask } from "./durable-effects.ts";
 import {
   acquireDurableLease,
@@ -18,7 +19,12 @@ import {
   renewDurableLease,
   type DurableLeaseGuard,
 } from "./durable-lease.ts";
-import { commitDurableStep, saveDurableState } from "./durable-store.ts";
+import {
+  commitDurableStep,
+  durableStatePath,
+  readDurableStateFile,
+  saveDurableState,
+} from "./durable-store.ts";
 import { parseDurableTaskState } from "./durable.ts";
 
 /** One step the task plan can run. */
@@ -53,6 +59,8 @@ export interface DurableRunResult {
   readonly applied: readonly string[];
   /** Steps already applied before this run, in order. */
   readonly skipped: readonly string[];
+  /** True when a cancellation request stopped the run at a checkpoint boundary. */
+  readonly cancelled: boolean;
   /** Why the run stopped; empty on success. */
   readonly problems: readonly TaskProblem[];
 }
@@ -61,20 +69,29 @@ export interface DurableRunResult {
 export async function runDurableTask(options: DurableRunOptions): Promise<DurableRunResult> {
   const parsed = parseDurableTaskState(options.state);
   if (parsed.state === undefined) {
-    return { applied: [], skipped: [], problems: parsed.problems };
+    return { applied: [], skipped: [], cancelled: false, problems: parsed.problems };
   }
   let state = parsed.state;
 
   const planProblems = checkPlan(state, options.plan);
-  if (planProblems.length > 0) return { applied: [], skipped: [], problems: planProblems };
+  if (planProblems.length > 0) {
+    return { applied: [], skipped: [], cancelled: false, problems: planProblems };
+  }
 
   const leased = await ensureLease(state, options);
-  if (leased.state === undefined) return { applied: [], skipped: [], problems: leased.problems };
+  if (leased.state === undefined) {
+    return { applied: [], skipped: [], cancelled: false, problems: leased.problems };
+  }
   state = leased.state;
 
   const skipped = state.steps.map((step) => step.id);
   const applied: string[] = [];
+  if (state.cancelRequested) {
+    return finalizeCancel(options.root, state, applied, skipped);
+  }
+
   for (let index = state.step; index < options.plan.length; index += 1) {
+    if (state.cancelRequested) break;
     const definition = options.plan[index]!;
     let output: string;
     try {
@@ -84,6 +101,7 @@ export async function runDurableTask(options: DurableRunOptions): Promise<Durabl
         state,
         applied,
         skipped,
+        cancelled: false,
         problems: [
           {
             path: `/steps/${index}`,
@@ -94,24 +112,66 @@ export async function runDurableTask(options: DurableRunOptions): Promise<Durabl
       };
     }
 
+    const requested = await observedCancellation(options.root, state);
+    if (requested !== undefined) state = requested;
+
     const guard: DurableLeaseGuard = { owner: options.owner, nowMs: options.nowMs() };
     const committed = await commitDurableStep(options.root, state, { id: definition.id, output }, guard);
     if (committed.state === undefined) {
-      return { state, applied, skipped, problems: committed.problems };
+      return { state, applied, skipped, cancelled: false, problems: committed.problems };
     }
     state = committed.state;
     applied.push(definition.id);
+    if (state.cancelRequested) break;
+
+    const after = await observedCancellation(options.root, state);
+    if (after !== undefined) {
+      state = after;
+      if (state.cancelRequested) break;
+    }
+  }
+
+  if (state.cancelRequested) {
+    return finalizeCancel(options.root, state, applied, skipped);
   }
 
   if (state.status !== "done") {
     const guard: DurableLeaseGuard = { owner: options.owner, nowMs: options.nowMs() };
     const finished = finishDurableTask(state, guard);
-    if (finished.state === undefined) return { state, applied, skipped, problems: finished.problems };
+    if (finished.state === undefined) {
+      return { state, applied, skipped, cancelled: false, problems: finished.problems };
+    }
     state = finished.state;
     await saveDurableState(options.root, state);
   }
 
-  return { state, applied, skipped, problems: [] };
+  return { state, applied, skipped, cancelled: false, problems: [] };
+}
+
+/** Records the terminal cancelled status and returns the last recoverable state. */
+async function finalizeCancel(
+  root: string,
+  state: DurableTaskState,
+  applied: readonly string[],
+  skipped: readonly string[],
+): Promise<DurableRunResult> {
+  const cancelled = cancelDurableTask(state, state.cancelReason ?? "Cancellation requested.");
+  if (cancelled.state === undefined) {
+    return { state, applied, skipped, cancelled: true, problems: cancelled.problems };
+  }
+  await saveDurableState(root, cancelled.state);
+  return { state: cancelled.state, applied, skipped, cancelled: true, problems: [] };
+}
+
+/** Reads a cancellation another process wrote, and merges it into the running state. */
+async function observedCancellation(
+  root: string,
+  state: DurableTaskState,
+): Promise<DurableTaskState | undefined> {
+  const observed = await readDurableStateFile(durableStatePath(root, state.taskId));
+  if (observed.state === undefined || !observed.state.cancelRequested) return undefined;
+  const requested = requestDurableCancel(state, observed.state.cancelReason ?? "Cancellation requested.");
+  return requested.state ?? state;
 }
 
 /** Checks that the applied steps are an unchanged prefix of the plan. */

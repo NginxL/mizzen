@@ -16,6 +16,7 @@ import { recordDurableStep } from "../src/tasks/durable-store.ts";
 import { acquireDurableLease } from "../src/tasks/durable-lease.ts";
 import { finishDurableTask } from "../src/tasks/durable-effects.ts";
 import { runDurableTask } from "../src/tasks/durable-run.ts";
+import { cancelDurableTask } from "../src/tasks/durable-cancel.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -235,4 +236,20 @@ test("a durable run resumes after a failed step without repeating applied work",
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("a durable cancel keeps completed steps and records one cancelled status", () => {
+  const task = registered();
+  const started = startDurableTask(task, "policy-v1");
+  assert.ok(started.state);
+  const leased = acquireDurableLease(started.state, { owner: "agent-writer", nowMs: 0, ttlMs: 60_000 });
+  assert.ok(leased.state);
+  const step = recordDurableStep(leased.state, { id: "compile", output: "a".repeat(64) }, { owner: "agent-writer", nowMs: 1 });
+  assert.ok(step.state);
+  const cancelled = cancelDurableTask(step.state, "The human withdrew the request.");
+  assert.deepEqual(cancelled.problems, []);
+  assert.equal(cancelled.state?.status, "cancelled");
+  assert.equal(cancelled.state?.step, 1);
+  assert.equal(cancelled.state?.checkpoint?.id, "compile");
+  assert.deepEqual(cancelDurableTask(cancelled.state!, "Again.").state, cancelled.state);
 });
