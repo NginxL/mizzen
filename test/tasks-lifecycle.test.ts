@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import type { TaskDocument, TaskStatus } from "../src/contracts/index.ts";
 import {
@@ -12,6 +15,7 @@ import { parseDurableTaskState, startDurableTask } from "../src/tasks/durable.ts
 import { recordDurableStep } from "../src/tasks/durable-store.ts";
 import { acquireDurableLease } from "../src/tasks/durable-lease.ts";
 import { finishDurableTask } from "../src/tasks/durable-effects.ts";
+import { runDurableTask } from "../src/tasks/durable-run.ts";
 import { registered } from "./tasks-fixture.ts";
 
 /** Moves a task that must allow the move, and returns it. */
@@ -194,4 +198,41 @@ test("a durable task finishes once with a receipt that a retry returns unchanged
   assert.equal(done.state?.status, "done");
   assert.ok(done.state?.receipt);
   assert.deepEqual(finishDurableTask(done.state, { owner: "agent-writer", nowMs: 3 }).state, done.state);
+});
+
+test("a durable run resumes after a failed step without repeating applied work", async () => {
+  const root = mkdtempSync(join(tmpdir(), "mizzen-lifecycle-durable-"));
+  try {
+    const state = startDurableTask(registered(), "policy-v1");
+    assert.ok(state.state);
+    const crashed = await runDurableTask({
+      root,
+      state: state.state,
+      plan: [
+        { id: "compile", run: () => "a".repeat(64) },
+        { id: "verify", run: () => { throw new Error("stopped"); } },
+      ],
+      owner: "agent",
+      leaseTtlMs: 60_000,
+      nowMs: () => 1,
+    });
+    assert.equal(crashed.problems[0]?.code, "durable.step-failed");
+    assert.ok(crashed.state);
+    const resumed = await runDurableTask({
+      root,
+      state: crashed.state,
+      plan: [
+        { id: "compile", run: () => "b".repeat(64) },
+        { id: "verify", run: () => "c".repeat(64) },
+      ],
+      owner: "agent",
+      leaseTtlMs: 60_000,
+      nowMs: () => 2,
+    });
+    assert.deepEqual(resumed.problems, []);
+    assert.deepEqual(resumed.skipped, ["compile"]);
+    assert.deepEqual(resumed.applied, ["verify"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

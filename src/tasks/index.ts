@@ -83,4 +83,11 @@ export {
   type DurableEffectResult,
   type DurableFinishResult,
 } from "./durable-effects.ts";
+export {
+  checkPlan,
+  runDurableTask,
+  type DurableRunOptions,
+  type DurableRunResult,
+  type DurableStepDefinition,
+} from "./durable-run.ts";
 export { relatedTasks } from "./related.ts";
