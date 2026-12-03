@@ -423,3 +423,24 @@ export interface PlaygroundExecution {
   readonly error?: unknown;
   readonly durationMs: number;
 }
+
+/** The class of a playground failure: a transport problem, or a response the document does not describe. */
+export type PlaygroundFailureKind = "cors" | "network" | "timeout" | "unknown" | "status" | "media-type" | "schema" | "size";
+
+/** One failure with a stable machine code and a sentence a reader can show. */
+export interface PlaygroundFailure {
+  readonly kind: PlaygroundFailureKind;
+  /** A stable code, such as `playground.error.cors`. */
+  readonly code: string;
+  readonly message: string;
+  readonly retryable: boolean;
+  /** The fields that failed schema validation, when the failure is one. */
+  readonly problems?: readonly PlaygroundProblem[];
+}
+
+/** The evaluated result of one adapter call: success, or one failure. Never both. */
+export interface PlaygroundOutcome {
+  readonly ok: boolean;
+  readonly failure?: PlaygroundFailure;
+  readonly problems: readonly PlaygroundProblem[];
+}

@@ -11,11 +11,13 @@ import type {
   PlaygroundCodeSample,
   PlaygroundCredential,
   PlaygroundExecution,
+  PlaygroundFailure,
   PlaygroundInput,
   PlaygroundLanguage,
   PlaygroundManifest,
   PlaygroundMediaType,
   PlaygroundOperation,
+  PlaygroundOutcome,
   PlaygroundParameter,
   PlaygroundProblem,
   PlaygroundRequest,
@@ -653,5 +655,115 @@ export function resolvePlaygroundServer(
   });
   if (problems.length > 0 || /\{[^}]+\}/.test(url)) return { problems };
   return { url, problems: [] };
+}
+
+/** The declared response a status selects: an exact code, a range such as `2XX`, else `default`. */
+export function declaredPlaygroundResponse(manifest: PlaygroundManifest, status: number): PlaygroundResponse | undefined {
+  const exact = String(status);
+  const range = `${Math.floor(status / 100)}XX`;
+  return (
+    manifest.responses.find((response) => response.status === exact) ??
+    manifest.responses.find((response) => response.status.toUpperCase() === range) ??
+    manifest.responses.find((response) => response.status === "default")
+  );
+}
+
+/** One header's value without case sensitivity. */
+function headerValue(headers: Readonly<Record<string, string>> | undefined, name: string): string | undefined {
+  if (headers === undefined) return undefined;
+  const wanted = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === wanted) return value;
+  }
+  return undefined;
+}
+
+function failureOutcome(
+  kind: PlaygroundFailure["kind"],
+  code: string,
+  message: string,
+  retryable: boolean,
+  problems: readonly PlaygroundProblem[] = [],
+): PlaygroundOutcome {
+  return { ok: false, failure: { kind, code, message, retryable, ...(problems.length === 0 ? {} : { problems }) }, problems };
+}
+
+/**
+ * Names a thrown adapter error. CORS, a dropped network, a timeout, and an unknown failure stay distinguishable by code,
+ * so a renderer can explain the next step and never reports a failed call as a successful one.
+ */
+export function classifyPlaygroundError(error: unknown): PlaygroundFailure {
+  const name = error instanceof Error ? error.name : "";
+  const message = error instanceof Error ? error.message : String(error);
+  if (/cors|cross-origin|access-control/i.test(message)) {
+    return { kind: "cors", code: "playground.error.cors", message: "The server did not allow this origin (CORS).", retryable: false };
+  }
+  if (name === "AbortError" || /timeout|timed out|aborted/i.test(message)) {
+    return { kind: "timeout", code: "playground.error.timeout", message: "The request timed out before a response arrived.", retryable: true };
+  }
+  if (error instanceof TypeError || /fetch|network|socket|ECONN|ENOTFOUND|offline|connection/i.test(message)) {
+    return { kind: "network", code: "playground.error.network", message: "The server could not be reached over the network.", retryable: true };
+  }
+  return { kind: "unknown", code: "playground.error.unknown", message: `The request failed: ${message}`, retryable: false };
+}
+
+function bodyText(body: string | Uint8Array | undefined): string {
+  if (body === undefined) return "";
+  return typeof body === "string" ? body : new TextDecoder().decode(body);
+}
+
+/**
+ * Evaluates one adapter call against the operation's declared responses. A status the document does not declare, a media
+ * type it does not describe, or a body that fails its schema is a failure; only a response that matches all three is
+ * reported as a valid result.
+ */
+export function evaluatePlaygroundExecution(manifest: PlaygroundManifest, execution: PlaygroundExecution): PlaygroundOutcome {
+  if (execution.error !== undefined) {
+    const failure = classifyPlaygroundError(execution.error);
+    return { ok: false, failure, problems: failure.problems ?? [] };
+  }
+  const response = execution.response;
+  if (response === undefined) {
+    return failureOutcome("network", "playground.error.network", "The adapter returned no response.", true);
+  }
+  const declared = declaredPlaygroundResponse(manifest, response.status);
+  if (declared === undefined) {
+    return failureOutcome("status", "playground.error.status", `Status ${response.status} is not declared for this operation.`, false);
+  }
+  const contentType = (headerValue(response.headers, "content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  const text = bodyText(response.body);
+  if (declared.content.length === 0) {
+    return text === ""
+      ? { ok: true, problems: [] }
+      : failureOutcome("media-type", "playground.error.media-type", `The response declares no content, but sent ${contentType || "a body"}.`, false);
+  }
+  const media = declared.content.find((entry) => entry.type.toLowerCase() === contentType);
+  if (media === undefined) {
+    return failureOutcome(
+      "media-type",
+      "playground.error.media-type",
+      `The response type ${contentType || "(none)"} is not declared; expected ${declared.content.map((entry) => entry.type).join(", ")}.`,
+      false,
+    );
+  }
+  if (media.type.includes("json") && media.schema !== undefined) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return failureOutcome("schema", "playground.error.schema", "The response body is not valid JSON.", false);
+    }
+    const problems = checkPlaygroundValue(media.schema, parsed, "response");
+    if (problems.length > 0) {
+      return failureOutcome(
+        "schema",
+        "playground.error.schema",
+        `The response does not match the declared schema: ${problems[0]!.message}`,
+        false,
+        problems,
+      );
+    }
+  }
+  return { ok: true, problems: [] };
 }
 
