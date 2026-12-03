@@ -175,6 +175,24 @@ function environmentFor(profile: SandboxProfile, root: string, extra: Readonly<R
   return env;
 }
 
+/**
+ * The shell prelude that applies the OS limits this host supports. `ulimit -t` is CPU seconds, `-f` is 512-byte blocks,
+ * `-u` is the process count, and `-v` is address space in KiB; a host that refuses one leaves it unset rather than
+ * failing the run. The command still runs as a single process group so the deadline can kill every child.
+ */
+function limitsPrelude(limits: SandboxProfile["limits"]): string {
+  const cpuSeconds = Math.max(1, Math.ceil(limits.cpuMs / 1_000));
+  const diskBlocks = Math.max(1, limits.diskMb * 2_048);
+  // shortcut: RLIMIT_NPROC is per user, not per run, so applying `ulimit -u` would starve the whole host; the
+  // process budget stays recorded in the profile and the receipt until a per-run cgroup or job limit exists.
+  const parts = [
+    `ulimit -t ${cpuSeconds} 2>/dev/null || true`,
+    `ulimit -f ${diskBlocks} 2>/dev/null || true`,
+    `ulimit -v ${limits.memoryMb * 1_024} 2>/dev/null || true`,
+  ];
+  return `${parts.join("; ")}; exec "$0" "$@"`;
+}
+
 interface ProcessOutcome {
   readonly stdout: string;
   readonly stderr: string;
@@ -241,8 +259,10 @@ function runProcess(
       if (status === "ok") status = "failed";
       finish(null);
     });
-    child.once("close", (code) => {
-      if (status === "ok" && code !== 0) status = "failed";
+    child.once("close", (code, signal) => {
+      if (status === "ok" && code !== 0) {
+        status = signal === "SIGXCPU" || signal === "SIGXFSZ" ? "limit-reached" : "failed";
+      }
       finish(code);
     });
   });
@@ -462,9 +482,10 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
     const snapshotDigest = treeDigest(await listFiles(snapshot));
 
     const runStarted = performance.now();
+    const args = request.args ?? [];
     const outcome = await runProcess(
-      request.command,
-      request.args ?? [],
+      "/bin/sh",
+      ["-c", limitsPrelude(profile.limits), request.command, ...args],
       overlay,
       environmentFor(profile, root, request.env),
       profile,
@@ -473,16 +494,33 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
     const durationMs = performance.now() - runStarted;
     const diff = await diffTrees(snapshot, overlay);
     const outside = diff.changed.filter((path) => !decideSandboxPath(profile, "write", path).allowed);
+    const overDisk = diff.diskBytes > profile.limits.diskMb * 1_024 * 1_024;
     const status: SandboxRunStatus =
-      outside.length > 0 ? "denied" : outcome.status;
+      outside.length > 0
+        ? "denied"
+        : overDisk && (outcome.status === "ok" || outcome.status === "failed")
+          ? "limit-reached"
+          : outcome.status;
     const allowedArtifacts = diff.artifacts.filter((artifact) => decideSandboxPath(profile, "write", artifact.path).allowed);
     const outputBytes = Buffer.byteLength(outcome.stdout) + Buffer.byteLength(outcome.stderr);
     const resources: SandboxResourceUse = { durationMs, diskBytes: diff.diskBytes, outputBytes };
+    const problems: AccessPolicyProblem[] = outside.map((path) => ({
+      path: `/${path}`,
+      code: "sandbox.write-denied",
+      message: `\`${path}\` is outside the write allowlist, so the run is refused.`,
+    }));
+    if (overDisk) {
+      problems.push({
+        path: "/limits/diskMb",
+        code: "sandbox.disk-exceeded",
+        message: `The overlay holds ${diff.diskBytes} bytes, over the ${profile.limits.diskMb} MiB limit.`,
+      });
+    }
     const receipt: SandboxReceipt = {
       version: 1,
       profile: sandboxProfileDigest(profile),
       snapshot: snapshotDigest,
-      command: [request.command, ...(request.args ?? [])],
+      command: [request.command, ...args],
       env: [...profile.env],
       status,
       exitCode: outcome.exitCode,
@@ -496,14 +534,7 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
       exitCode: outcome.exitCode,
       stdout: outcome.stdout,
       stderr: outcome.stderr,
-      problems:
-        outside.length === 0
-          ? []
-          : outside.map((path) => ({
-              path: `/${path}`,
-              code: "sandbox.write-denied",
-              message: `\`${path}\` is outside the write allowlist, so the run is refused.`,
-            })),
+      problems,
       durationMs: performance.now() - started,
       changed: diff.changed,
       artifacts: allowedArtifacts,
