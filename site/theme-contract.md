@@ -21,6 +21,7 @@ The numbers are plain integers. Read them as numbers; do not build them from, or
 | 1.0 | 0.2.7 | The first numbered theme surface. |
 | 1.1 | 0.2.8 | The tool island description for layouts, the page table-of-contents range, and the social image template. All additive. |
 | 1.2 | 0.2.9 | Page visibility and the site access state. All additive. |
+| 1.5 | 0.2.9 | The interactive example payload on a page. Additive. |
 
 ## The deprecation rule
 

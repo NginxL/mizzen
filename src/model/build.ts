@@ -28,6 +28,7 @@ import { parseFrontMatter } from "../content/frontmatter.ts";
 import { declaresKnowledge, parseKnowledge, KNOWLEDGE_KEY } from "../knowledge/parse.ts";
 import { loadDecisions } from "../decisions/load.ts";
 import { parseSpan } from "../source/spans.ts";
+import { buildInteractiveExample } from "../examples/interactive.ts";
 import { frontMatterKeySpan } from "../knowledge/span.ts";
 import { DEFAULT_TOC, resolveSiteToc, resolveToc } from "./toc.ts";
 import { BEHAVIOR_KEY, parseBehaviors } from "../behavior/parse.ts";
@@ -467,6 +468,21 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
 
     // The page's table-of-contents range resolves from the site default and the page's `toc` key; a bad value is
     // reported at that key and the page keeps the site default.
+    // The page's interactive example is validated here, at the `example` key, so an invalid declaration is a
+    // positioned build error before any payload is assembled.
+    const exampleSpan = frontMatterKeySpan(text, rel, "example") ?? posOf(rel, fm.bodyLine);
+    const interactive = frontMatter.example === undefined
+      ? undefined
+      : await buildInteractiveExample({
+          raw: frontMatter.example,
+          file: rel,
+          text,
+          sourceDir,
+          pos: exampleSpan,
+          base: config.base,
+        });
+    for (const d of interactive?.diagnostics ?? []) diagnostics.report(d);
+
     const tocResolved = resolveToc(config.toc, frontMatter.toc);
     if (tocResolved.problems.length > 0) {
       diagnostics.error("toc.range", tocResolved.problems.join(" "), {
@@ -582,6 +598,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       ...(directives.dates ? { dates: true } : {}),
       ...(pageKnowledge === undefined ? {} : { knowledge: pageKnowledge }),
       ...(behaviors.declarations.length === 0 ? {} : { behaviors: behaviors.declarations }),
+      ...(interactive?.example === undefined ? {} : { example: interactive.example }),
     };
     // A page that declares a list is hooked once its list pages exist, so each generated page, including page one, gets
     // exactly one `content` hook and the declaring page is never hooked twice.

@@ -1,0 +1,452 @@
+/**
+ * The interactive example declaration: a page's opt-in `example:` front matter key names one folder of source files,
+ * its entry, language, pinned runtime and dependencies, an approved sandbox profile for the local runner, the
+ * providers a consumer may open, and the fallback explanation.
+ *
+ * Parsing is local and synchronous after the files are read: it resolves no package and reaches no network, so an
+ * invalid declaration is refused with a positioned diagnostic before any payload is built. Files are published only
+ * when the declaration lists them, and only from inside its folder.
+ */
+import { createHash } from "node:crypto";
+import { lstat, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { Diagnostic, ExampleAsset, ExampleEmbed, ExampleProvider, ExampleSourceFile, ExampleState, InteractiveExample } from "../contracts/index.ts";
+import type { SourcePos } from "../contracts/source.ts";
+import { sitePathProblem } from "../permissions/match.ts";
+
+/** The fallback state of an example whose declaration is valid but has no provider or run yet. */
+const UNSUPPORTED_STATE: ExampleState = "unsupported";
+
+/** Every state a renderer may show, in the order the contract documents them. */
+export const EXAMPLE_STATES: readonly ExampleState[] = ["loading", "ready", "failed", "unsupported"];
+
+/** A provider a declaration may opt into, in payload order. */
+export const EXAMPLE_PROVIDERS: readonly ExampleProvider[] = ["stackblitz", "codesandbox"];
+
+/** One file the declaration lists, with its text and digest. */
+export interface ExampleFile {
+  /** Path inside the example folder, with `/` separators. */
+  readonly path: string;
+  readonly code: string;
+  readonly sha256: string;
+  readonly bytes: number;
+  readonly language: string;
+}
+
+/** A validated runnable example declaration. */
+export interface ExampleDeclaration {
+  readonly version: 1;
+  readonly name: string;
+  /** The example folder, relative to the site source folder. */
+  readonly dir: string;
+  readonly entry: string;
+  readonly language: string;
+  /** The listed files, in path order. */
+  readonly files: readonly string[];
+  /** Pinned dependency versions, in name order. */
+  readonly dependencies: Readonly<Record<string, string>>;
+  readonly runtime: { readonly name: string; readonly version: string };
+  readonly runner: {
+    readonly command: string;
+    readonly args: readonly string[];
+    readonly profile: unknown;
+    readonly env?: Readonly<Record<string, string>>;
+  };
+  readonly fallback: string;
+  /** Providers the page opts into; empty means no active link or embed. */
+  readonly embeds: readonly ExampleProvider[];
+}
+
+/** What {@link parseExampleDeclaration} needs. */
+export interface ParseExampleOptions {
+  /** The front matter value: untrusted. */
+  readonly raw: unknown;
+  /** The page file, relative to the repository root, for diagnostics. */
+  readonly file: string;
+  /** The whole page source, so a diagnostic points at the `example` key. */
+  readonly text: string;
+  /** Absolute site source folder; `dir` is resolved under it. */
+  readonly sourceDir: string;
+  /** Where the page declared the example. */
+  readonly pos: SourcePos;
+}
+
+/** A declaration and the files it read, or every problem that stopped it. */
+export interface ParsedExample {
+  readonly declaration?: ExampleDeclaration;
+  readonly files?: readonly ExampleFile[];
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const LOCKED_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const RUNTIME = /^([a-z][a-z0-9-]*)@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
+const PACKAGE = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
+/** A path segment or file name that names a credential rather than example source. */
+const SECRET_NAME = /(?:^|[._/-])(?:secret|secrets|credential|credentials|password|passwords|token|tokens|private[-_]?key|id_rsa|id_ed25519)(?:[._/-]|$)/i;
+const SECRET_EXTENSION = /\.(?:pem|key|p12|pfx)$/i;
+const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sortedRecord(value: Readonly<Record<string, string>>): Readonly<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const key of Object.keys(value).sort()) out[key] = value[key]!;
+  return out;
+}
+
+/** The language a filename implies, for the static listing and the generated files. */
+export function languageOf(path: string): string {
+  const name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
+  const extension = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
+  const known: Readonly<Record<string, string>> = {
+    cjs: "javascript", css: "css", html: "html", js: "javascript", json: "json", jsx: "jsx", md: "markdown",
+    mjs: "javascript", ts: "typescript", tsx: "tsx", txt: "text", vue: "vue", yaml: "yaml", yml: "yaml",
+  };
+  return known[extension] ?? (extension === "" ? "text" : extension);
+}
+
+/** The example folder's path for a name, relative to the source folder. */
+export function exampleDirOf(name: string): string {
+  return `_examples/${name}`;
+}
+
+/** The public URL of one published file: content-addressed, so the digest is part of the address. */
+export function exampleAssetUrl(base: string, name: string, sha256: string, path: string): string {
+  return `${base}/examples/${name}/${sha256}/${path}`;
+}
+
+/** The SHA-256 of text or bytes, as 64 lowercase hex characters. */
+export function sha256Of(value: string | Uint8Array): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+/** The normalized declaration digest the lock records; two declarations share a lock only when this matches. */
+export function declarationDigest(declaration: ExampleDeclaration): string {
+  return sha256Of(JSON.stringify({
+    version: declaration.version,
+    name: declaration.name,
+    dir: declaration.dir,
+    entry: declaration.entry,
+    language: declaration.language,
+    files: declaration.files,
+    dependencies: sortedRecord(declaration.dependencies),
+    runtime: declaration.runtime,
+    runner: {
+      command: declaration.runner.command,
+      args: declaration.runner.args,
+      profile: declaration.runner.profile,
+      ...(declaration.runner.env === undefined ? {} : { env: sortedRecord(declaration.runner.env) }),
+    },
+    fallback: declaration.fallback,
+    embeds: declaration.embeds,
+  }));
+}
+
+/** The published files and digests of a declaration, in path order. */
+export function assetsOf(base: string, declaration: ExampleDeclaration, files: readonly ExampleFile[]): readonly ExampleSourceFile[] {
+  return files.map((file) => ({
+    path: file.path,
+    language: file.language,
+    code: file.code,
+    sha256: file.sha256,
+    url: exampleAssetUrl(base, declaration.name, file.sha256, file.path),
+  }));
+}
+
+/** The asset summaries a host checks without the code. */
+export function exampleAssetsOf(base: string, declaration: ExampleDeclaration, files: readonly ExampleFile[]): readonly ExampleAsset[] {
+  return files.map((file) => ({
+    path: file.path,
+    url: exampleAssetUrl(base, declaration.name, file.sha256, file.path),
+    sha256: file.sha256,
+    bytes: file.bytes,
+  }));
+}
+
+function problem(pos: SourcePos, message: string, help?: string): Diagnostic {
+  return { id: "example.invalid", severity: "error", message, pos, ...(help === undefined ? {} : { help }) };
+}
+
+function fileProblem(pos: SourcePos, message: string, help: string): Diagnostic {
+  return { id: "example.file", severity: "error", message, pos, help };
+}
+
+/** Reads a declaration's listed files, refusing a path that escapes the folder or names a credential. */
+export async function readExampleFiles(
+  sourceDir: string,
+  declaration: ExampleDeclaration,
+  pos: SourcePos,
+): Promise<{ readonly files?: readonly ExampleFile[]; readonly diagnostics: readonly Diagnostic[] }> {
+  const folder = join(sourceDir, declaration.dir);
+  const files: ExampleFile[] = [];
+  const diagnostics: Diagnostic[] = [];
+  for (const path of declaration.files) {
+    const full = join(folder, path);
+    const stats = await lstat(full).catch(() => undefined);
+    if (stats === undefined) {
+      diagnostics.push(fileProblem(pos, `The example file "${path}" is listed but does not exist in "${declaration.dir}".`, "Add the file, or remove it from `files`."));
+      continue;
+    }
+    if (!stats.isFile() || stats.isSymbolicLink()) {
+      diagnostics.push(fileProblem(pos, `The example file "${path}" is not a regular file.`, "List a regular file inside the example folder."));
+      continue;
+    }
+    const bytes = await readFile(full);
+    if (bytes.includes(0)) {
+      diagnostics.push(fileProblem(pos, `The example file "${path}" is binary; an interactive example publishes text.`, "Remove it from `files`, or convert it to text."));
+      continue;
+    }
+    const code = bytes.toString("utf8");
+    if (PRIVATE_KEY.test(code)) {
+      diagnostics.push(fileProblem(pos, `The example file "${path}" contains a private key.`, "Remove the key; an example payload must not carry a credential."));
+      continue;
+    }
+    files.push({
+      path,
+      code,
+      sha256: sha256Of(bytes),
+      bytes: bytes.length,
+      language: languageOf(path),
+    });
+  }
+  return { ...(diagnostics.length === 0 ? { files } : {}), diagnostics };
+}
+
+/** True when a path's segments name no credential. */
+export function safeExamplePath(path: string): boolean {
+  return !path.split("/").some((segment) => SECRET_NAME.test(segment) || SECRET_EXTENSION.test(segment));
+}
+
+function pathList(raw: unknown, pos: SourcePos): { readonly files?: readonly string[]; readonly diagnostics: readonly Diagnostic[] } {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return { diagnostics: [problem(pos, "`example.files` must be a non-empty list of relative paths.", "List every file the example publishes, relative to its folder.")] };
+  }
+  const files: string[] = [];
+  const diagnostics: Diagnostic[] = [];
+  for (const [index, entry] of raw.entries()) {
+    if (typeof entry !== "string" || entry.trim() === "") {
+      diagnostics.push(problem(pos, `\`example.files[${index}]\` must be a non-empty string.`));
+      continue;
+    }
+    const path = entry.trim();
+    const reason = sitePathProblem(path);
+    if (reason !== undefined) {
+      diagnostics.push(problem(pos, `The example file "${path}" is not a scoped relative path: ${reason}.`, "Use a path inside the example folder, with no leading `/`, backslash, or `..`."));
+      continue;
+    }
+    if (files.includes(path)) {
+      diagnostics.push(problem(pos, `The example file "${path}" is listed more than once.`));
+      continue;
+    }
+    files.push(path);
+  }
+  return { files, diagnostics };
+}
+
+function dependenciesOf(raw: unknown, pos: SourcePos): { readonly dependencies?: Readonly<Record<string, string>>; readonly diagnostics: readonly Diagnostic[] } {
+  if (raw === undefined) return { dependencies: {}, diagnostics: [] };
+  if (!isRecord(raw)) {
+    return { diagnostics: [problem(pos, "`example.dependencies` must be a mapping of package names to exact versions.", "Write `dependencies: { react: \"19.0.0\" }`.")] };
+  }
+  const dependencies: Record<string, string> = {};
+  const diagnostics: Diagnostic[] = [];
+  for (const name of Object.keys(raw).sort()) {
+    const version = raw[name];
+    if (!PACKAGE.test(name)) {
+      diagnostics.push(problem(pos, `\`example.dependencies\` names "${name}", which is not a package name.`));
+      continue;
+    }
+    if (typeof version !== "string" || !LOCKED_VERSION.test(version)) {
+      diagnostics.push(problem(pos, `\`example.dependencies.${name}\` must be an exact version such as "19.0.0", not a range.`, "The lock records exact versions; a normal build never resolves one."));
+      continue;
+    }
+    dependencies[name] = version;
+  }
+  return { dependencies, diagnostics };
+}
+
+function runnerOf(raw: unknown, pos: SourcePos): { readonly runner?: ExampleDeclaration["runner"]; readonly diagnostics: readonly Diagnostic[] } {
+  if (!isRecord(raw)) {
+    return { diagnostics: [problem(pos, "`example.runner` must name a command and its approved sandbox profile.", "Write `runner: { command: node, args: [main.ts], profile: { ... } }`.")] };
+  }
+  const diagnostics: Diagnostic[] = [];
+  if (typeof raw.command !== "string" || raw.command.trim() === "") {
+    diagnostics.push(problem(pos, "`example.runner.command` must be a non-empty executable name."));
+  }
+  const args: string[] = [];
+  if (raw.args !== undefined) {
+    if (!Array.isArray(raw.args) || raw.args.some((arg) => typeof arg !== "string")) {
+      diagnostics.push(problem(pos, "`example.runner.args` must be a list of strings."));
+    } else {
+      args.push(...(raw.args as string[]));
+    }
+  }
+  let env: Record<string, string> | undefined;
+  if (raw.env !== undefined) {
+    if (!isRecord(raw.env) || Object.values(raw.env).some((value) => typeof value !== "string")) {
+      diagnostics.push(problem(pos, "`example.runner.env` must map names to strings."));
+    } else {
+      env = sortedRecord(raw.env as Record<string, string>) as Record<string, string>;
+    }
+  }
+  if (!isRecord(raw.profile)) {
+    diagnostics.push(problem(pos, "`example.runner.profile` must be a version 1 sandbox profile.", "Copy the profile from a site that already runs examples, or write one from the sandbox schema."));
+  }
+  if (diagnostics.length > 0) return { diagnostics };
+  return {
+    runner: {
+      command: (raw.command as string).trim(),
+      args,
+      profile: raw.profile,
+      ...(env === undefined ? {} : { env }),
+    },
+    diagnostics,
+  };
+}
+
+/** Parses and validates one declaration. Files are read only after the shape is valid. */
+export async function parseExampleDeclaration(options: ParseExampleOptions): Promise<ParsedExample> {
+  const { raw, sourceDir, pos } = options;
+  if (!isRecord(raw)) {
+    return { diagnostics: [problem(pos, "`example` must be a version 1 declaration object.", "Write `example: { version: 1, name: …, entry: …, files: […], … }`.")] };
+  }
+  const diagnostics: Diagnostic[] = [];
+  if (raw.version !== 1) {
+    diagnostics.push(problem(pos, "`example.version` must be 1.", "An example declaration is versioned; this engine reads version 1."));
+    return { diagnostics };
+  }
+  const name = typeof raw.name === "string" && NAME.test(raw.name) ? raw.name : undefined;
+  if (name === undefined) {
+    diagnostics.push(problem(pos, "`example.name` must be lowercase letters, digits, and hyphens, starting with a letter or digit.", "The name is the example's stable folder and URL segment."));
+  }
+  const dir = raw.dir === undefined ? (name === undefined ? undefined : exampleDirOf(name)) : typeof raw.dir === "string" ? raw.dir.trim() : undefined;
+  if (dir === undefined) {
+    diagnostics.push(problem(pos, "`example.dir` must be a relative folder.", "It defaults to `_examples/<name>`."));
+  } else {
+    const reason = sitePathProblem(dir);
+    if (reason !== undefined) diagnostics.push(problem(pos, `The example folder "${dir}" is not a scoped relative path: ${reason}.`, "Keep the folder inside the site source."));
+  }
+  const language = typeof raw.language === "string" && raw.language.trim() !== "" ? raw.language.trim() : undefined;
+  if (language === undefined) diagnostics.push(problem(pos, "`example.language` must be a non-empty language name."));
+  const entry = typeof raw.entry === "string" ? raw.entry.trim() : undefined;
+  if (entry === undefined || entry === "") {
+    diagnostics.push(problem(pos, "`example.entry` must name the file a runner starts."));
+  } else {
+    const reason = sitePathProblem(entry);
+    if (reason !== undefined) diagnostics.push(problem(pos, `The example entry "${entry}" is not a scoped relative path: ${reason}.`));
+  }
+  const paths = pathList(raw.files, pos);
+  diagnostics.push(...paths.diagnostics);
+  if (entry !== undefined && paths.files !== undefined && !paths.files.includes(entry)) {
+    diagnostics.push(problem(pos, `The example entry "${entry}" is not in \`example.files\`.`, "List the entry too, so it is published and run from the locked set."));
+  }
+  const dependencies = dependenciesOf(raw.dependencies, pos);
+  diagnostics.push(...dependencies.diagnostics);
+  const runtime =
+    typeof raw.runtime === "string" && RUNTIME.test(raw.runtime)
+      ? { name: RUNTIME.exec(raw.runtime)![1]!, version: RUNTIME.exec(raw.runtime)![2]! }
+      : undefined;
+  if (runtime === undefined) {
+    diagnostics.push(problem(pos, "`example.runtime` must pin one runtime, as `name@x.y.z`.", "A normal build never resolves or downloads a runtime."));
+  }
+  const fallback = typeof raw.fallback === "string" && raw.fallback.trim() !== "" ? raw.fallback.trim() : undefined;
+  if (fallback === undefined) {
+    diagnostics.push(problem(pos, "`example.fallback` must be a short explanation shown without JavaScript.", "The static listing and this text are the no-script fallback."));
+  }
+  let embeds: ExampleProvider[] = [];
+  if (raw.embeds !== undefined) {
+    if (!Array.isArray(raw.embeds) || raw.embeds.some((provider) => !EXAMPLE_PROVIDERS.includes(provider as ExampleProvider))) {
+      diagnostics.push(problem(pos, "`example.embeds` must list `stackblitz`, `codesandbox`, or both.", "A provider is active only when the page opts into it here."));
+    } else {
+      embeds = EXAMPLE_PROVIDERS.filter((provider) => (raw.embeds as unknown[]).includes(provider));
+    }
+  }
+  const runner = runnerOf(raw.runner, pos);
+  diagnostics.push(...runner.diagnostics);
+  if (
+    diagnostics.length > 0 ||
+    name === undefined || dir === undefined || language === undefined || entry === undefined ||
+    paths.files === undefined || dependencies.dependencies === undefined ||
+    runtime === undefined || fallback === undefined || runner.runner === undefined
+  ) {
+    return { diagnostics };
+  }
+
+  const declaration: ExampleDeclaration = {
+    version: 1,
+    name,
+    dir,
+    entry,
+    language,
+    files: [...paths.files].sort(),
+    dependencies: dependencies.dependencies,
+    runtime,
+    runner: runner.runner,
+    fallback,
+    embeds,
+  };
+  const read = await readExampleFiles(sourceDir, declaration, pos);
+  diagnostics.push(...read.diagnostics);
+  if (read.files === undefined) return { diagnostics };
+  if (!safeExamplePath(declaration.entry)) {
+    diagnostics.push(problem(pos, `The example entry "${declaration.entry}" names a credential, not example source.`, "Rename the file so the payload carries no credential."));
+  }
+  for (const path of declaration.files) {
+    if (!safeExamplePath(path)) {
+      diagnostics.push(problem(pos, `The example file "${path}" names a credential, not example source.`, "Remove it from `files`; a payload never carries a credential."));
+    }
+  }
+  return { declaration, files: read.files, diagnostics };
+}
+
+/** The state a build can vouch for: no active provider and no run yet is `unsupported`. */
+export function builtState(activeProviders: number, receiptStatus?: "failed"): ExampleState {
+  if (receiptStatus === "failed") return "failed";
+  return activeProviders > 0 ? "ready" : UNSUPPORTED_STATE;
+}
+
+/** What {@link buildInteractiveExample} needs: the untrusted declaration and the page it sits on. */
+export interface BuildExampleOptions extends ParseExampleOptions {
+  /** The site `base`, which every published URL includes. */
+  readonly base: string;
+}
+
+/**
+ * Builds the public renderer payload for one declaration. A declaration that fails validation yields no payload;
+ * every problem is a positioned diagnostic. Nothing here runs the example or reaches a provider.
+ */
+export async function buildInteractiveExample(
+  options: BuildExampleOptions,
+): Promise<{ readonly example?: InteractiveExample; readonly declaration?: ExampleDeclaration; readonly diagnostics: readonly Diagnostic[] }> {
+  const parsed = await parseExampleDeclaration(options);
+  if (parsed.declaration === undefined || parsed.files === undefined) {
+    return { diagnostics: parsed.diagnostics };
+  }
+  const { declaration } = parsed;
+  const files = assetsOf(options.base, declaration, parsed.files);
+  const assets = exampleAssetsOf(options.base, declaration, parsed.files);
+  const example: InteractiveExample = {
+    version: 1,
+    name: declaration.name,
+    language: declaration.language,
+    entry: declaration.entry,
+    state: builtState(0),
+    states: EXAMPLE_STATES,
+    runtime: declaration.runtime,
+    dependencies: declaration.dependencies,
+    files,
+    assets,
+    embeds: [] as readonly ExampleEmbed[],
+    fallback: {
+      explanation: declaration.fallback,
+      files: files.map((file) => ({ path: file.path, language: file.language, code: file.code })),
+      html: "",
+    },
+    frame: { title: `${declaration.name} example`, tabIndex: 0, allow: "fullscreen" },
+    source: options.pos,
+  };
+  return { example, declaration, diagnostics: parsed.diagnostics };
+}
