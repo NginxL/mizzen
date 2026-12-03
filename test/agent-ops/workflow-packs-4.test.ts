@@ -56,9 +56,9 @@ function executor(options: { fail?: string } = {}): {
       if (options.fail === step.id) throw new Error("the process stopped");
       switch (step.id) {
         case "read":
-          return { outputs: { "guide-outline": "outline:install" }, evidence: ["source:docs/install.md:1-20"] };
+          return { outputs: { "guide-outline": "outline:install" }, evidence: ["source-span:docs/install.md:1-20"] };
         default:
-          return { outputs: { "guide-proposal": "diff:install" }, evidence: ["source:docs/install.md:1-20", "diff:install"] };
+          return { outputs: { "guide-proposal": "diff:install" }, evidence: ["source-span:docs/install.md:1-20", "diff:install"] };
       }
     },
   };
@@ -81,6 +81,7 @@ function options(
     leaseTtlMs: 60_000,
     nowMs: () => 0,
     execute: runner.execute,
+    checks: { outline: "passed", "docs-build": "passed" },
     ...extra,
   };
 }
@@ -99,11 +100,11 @@ test("a full run applies every step once and keeps a sealed record", async () =>
     assert.ok(result.receipt);
     assert.match(result.resultsDigest ?? "", /^[0-9a-f]{64}$/);
     assert.deepEqual(result.outputs, [
-      { id: "guide-outline", refs: ["outline:install"], evidence: ["source:docs/install.md:1-20"] },
+      { id: "guide-outline", refs: ["outline:install"], evidence: ["source-span:docs/install.md:1-20"] },
       {
         id: "guide-proposal",
         refs: ["diff:install"],
-        evidence: ["source:docs/install.md:1-20", "diff:install"],
+        evidence: ["source-span:docs/install.md:1-20", "diff:install"],
       },
     ]);
     assert.deepEqual(runner.calls, ["read", "propose"]);
@@ -117,7 +118,7 @@ test("a full run applies every step once and keeps a sealed record", async () =>
     assert.deepEqual(record.record?.steps.map((step) => step.id), ["read", "propose"]);
     assert.equal(
       record.record?.steps[0]?.digest,
-      stepDigest({ outputs: { "guide-outline": "outline:install" }, evidence: ["source:docs/install.md:1-20"] }),
+      stepDigest({ outputs: { "guide-outline": "outline:install" }, evidence: ["source-span:docs/install.md:1-20"] }),
     );
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -150,7 +151,7 @@ test("a resume runs only the remaining step and preserves the completed step's o
     assert.deepEqual(resumed.outputs[0], {
       id: "guide-outline",
       refs: ["outline:install"],
-      evidence: ["source:docs/install.md:1-20"],
+      evidence: ["source-span:docs/install.md:1-20"],
     });
 
     const uninterrupted = await runWorkflowPack(options(clean, executor()));

@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import type { DurableTaskState } from "../contracts/durable.ts";
 import type {
   TaskBudget,
+  TaskCriterionEvidence,
   TaskProblem,
   WorkflowPackLock,
   WorkflowPackManifest,
@@ -22,6 +23,7 @@ import type {
   WorkflowParameterValue,
 } from "../contracts/task.ts";
 import { canonicalJson, sha256 } from "../data/lock.ts";
+import { acceptanceOutcomes, type TaskCriterionResult } from "../tasks/acceptance.ts";
 import { DurableStepError } from "../tasks/durable-retry.ts";
 import { runDurableTask, type DurableStepDefinition } from "../tasks/durable-run.ts";
 import { parseDurableTaskState, sealDurableState } from "../tasks/durable.ts";
@@ -92,6 +94,8 @@ export interface WorkflowRunOptions {
   readonly state?: DurableTaskState;
   /** The human decision the `human` policy requires before a `publish.` step. */
   readonly approval?: "approved" | "rejected";
+  /** The caller's result for each executable check the pack declares. */
+  readonly checks?: Readonly<Record<string, "passed" | "failed" | "skipped">>;
 }
 
 /** One declared output, with the producing steps' references and evidence. */
@@ -117,6 +121,8 @@ export interface WorkflowRunResult {
   readonly skipped: readonly string[];
   /** The declared outputs, in manifest order. */
   readonly outputs: readonly WorkflowOutputResult[];
+  /** Each acceptance criterion's outcome, in manifest order. */
+  readonly acceptance: readonly TaskCriterionResult[];
   /** SHA-256 over the pack, parameters, snapshot, policy, and step digests. */
   readonly resultsDigest?: string;
   /** The durable receipt digest, present exactly when the task finished. */
@@ -251,16 +257,21 @@ export async function runWorkflowPack(options: WorkflowRunOptions): Promise<Work
   const finalProblems = recordMatches(readRecordOf(steps, header), state, header);
   if (finalProblems.length > 0) return { ...failed(taskId, finalProblems), applied: ran.applied, skipped: ran.skipped, state };
 
+  const outputs = outputsOf(options.manifest, state, steps);
+  const acceptance = acceptanceOf(options.manifest, options);
+  const proof = [...evidenceProblems(options.manifest, outputs), ...acceptanceProblems(options.manifest, acceptance)];
+
   return {
     taskId,
-    success: true,
+    success: proof.length === 0,
     state,
     applied: ran.applied,
     skipped: ran.skipped,
-    outputs: outputsOf(options.manifest, state, steps),
+    outputs,
+    acceptance,
     resultsDigest: resultsDigestOf(header, state, steps),
     receipt: state.receipt.digest,
-    problems: [],
+    problems: proof,
   };
 }
 
@@ -480,7 +491,84 @@ function stepContext(
 
 /** A failed result with every other field empty. */
 function failed(taskId: string, problems: readonly TaskProblem[]): WorkflowRunResult {
-  return { taskId, success: false, applied: [], skipped: [], outputs: [], problems };
+  return { taskId, success: false, applied: [], skipped: [], outputs: [], acceptance: [], problems };
+}
+
+/** Every declared output's evidence kinds, checked against what its producing steps returned. */
+function evidenceProblems(
+  manifest: WorkflowPackManifest,
+  outputs: readonly WorkflowOutputResult[],
+): readonly TaskProblem[] {
+  const problems: TaskProblem[] = [];
+  manifest.outputs.forEach((output, index) => {
+    const produced = outputs[index]?.evidence ?? [];
+    const kinds = new Set(produced.map(evidenceKind));
+    for (const required of output.evidence) {
+      if (!kinds.has(required)) {
+        problems.push({
+          path: `/outputs/${index}/evidence`,
+          code: "workflow.evidence-missing",
+          message: `Output \`${output.id}\` needs \`${required}\` evidence, but its steps returned ${produced.length === 0 ? "none" : produced.map((ref) => `\`${ref}\``).join(", ")}; completing the steps is not proof.`,
+        });
+      }
+    }
+  });
+  return problems;
+}
+
+/** The evidence kind of a reference, the text before its first colon. */
+function evidenceKind(ref: string): string {
+  const colon = ref.indexOf(":");
+  return colon === -1 ? ref : ref.slice(0, colon);
+}
+
+/** Each acceptance criterion's outcome against the caller's checks and review decision. */
+function acceptanceOf(
+  manifest: WorkflowPackManifest,
+  options: WorkflowRunOptions,
+): readonly TaskCriterionResult[] {
+  const evidence = new Map<string, TaskCriterionEvidence>();
+  for (const criterion of manifest.acceptance) {
+    if (criterion.check !== undefined) {
+      evidence.set(criterion.id, {
+        check: { id: criterion.check, status: options.checks?.[criterion.check] ?? "skipped" },
+      });
+    } else if (criterion.review === true) {
+      evidence.set(
+        criterion.id,
+        options.approval === "approved"
+          ? { review: { status: "approved" } }
+          : options.approval === "rejected"
+            ? { review: { status: "rejected" } }
+            : {},
+      );
+    }
+  }
+  return acceptanceOutcomes(manifest.acceptance, evidence);
+}
+
+/** A problem for every criterion that is not proved, so an unproved pack is never a success. */
+function acceptanceProblems(
+  manifest: WorkflowPackManifest,
+  outcomes: readonly TaskCriterionResult[],
+): readonly TaskProblem[] {
+  return manifest.acceptance.flatMap((criterion, index) => {
+    const outcome = outcomes[index]?.outcome;
+    if (outcome === "proved") return [];
+    const why =
+      outcome === "failed"
+        ? "failed"
+        : outcome === "needs-review"
+          ? "still needs human review"
+          : "is still pending a passing check";
+    return [
+      {
+        path: `/acceptance/${index}`,
+        code: "workflow.acceptance",
+        message: `Criterion \`${criterion.id}\` ${why}; the run is not a finished workflow until it is proved.`,
+      },
+    ];
+  });
 }
 
 /** Validates an already-decoded record value. */
