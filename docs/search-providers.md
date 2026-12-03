@@ -84,3 +84,15 @@ transport error that echoes the secret is redacted in the receipt.
 
 The index is restricted to the target's `audience` before the diff, so a public destination receives no restricted
 document and no private title, and only an audience destination receives audience-only content.
+
+## Retries and the receipt
+
+A sync retries a transient failure (`network`, `rate-limit`, `server`) with a bounded policy: three attempts, a
+deterministic backoff, and an injectable wait. Every other code stops at once, so a refused credential or a schema
+mismatch is not tried again. The write and the verification query retry together, because both are idempotent.
+
+After a successful write the adapter asks the destination a test query (the first document's title, or `query`) and
+requires at least one match. The receipt records `outcome` (`verified`, `synced` when no query exists, or `failed`),
+the counts, the index digest, `attempts`, and `verification: { query, matches }`. A provider error is a `failed`
+receipt with its stable code and `retryable` flag; a query that finds nothing is the `verify` code. No receipt or error
+message carries the write credential.

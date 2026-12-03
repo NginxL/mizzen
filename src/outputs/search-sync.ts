@@ -6,6 +6,7 @@
 import type { SearchDocument, SearchIndex } from "./search-index.ts";
 import { visibleIndex } from "./search-index.ts";
 import { canonicalJson } from "../data/lock.ts";
+import { retryDecision, type DurableRetryPolicy } from "../tasks/durable-retry.ts";
 
 /** The providers this engine adapts. */
 export type ProviderName = "algolia" | "typesense" | "meilisearch";
@@ -85,7 +86,8 @@ export interface SearchReceipt {
   readonly provider: ProviderName;
   readonly index: string;
   readonly audience: readonly string[];
-  readonly outcome: "synced" | "failed";
+  /** `verified` when the test query found the index, `synced` when no query was available, `failed` otherwise. */
+  readonly outcome: "verified" | "synced" | "failed";
   readonly digest: string;
   readonly counts: {
     readonly added: number;
@@ -93,7 +95,10 @@ export interface SearchReceipt {
     readonly deleted: number;
     readonly unchanged: number;
   };
+  /** How many attempts the retry policy allowed before the sync finished. */
   readonly attempts: number;
+  /** The test query and how many documents it matched, recorded without any credential. */
+  readonly verification?: { readonly query: string; readonly matches: number };
   readonly error?: { readonly code: string; readonly message: string; readonly retryable: boolean };
 }
 
@@ -123,6 +128,12 @@ export interface SearchSyncOptions {
   readonly target: SearchTarget;
   readonly credentials?: SearchCredentials;
   readonly transport?: SearchTransport;
+  /** The text the final verification query searches for. Default: the first document's title. */
+  readonly query?: string;
+  /** The retry policy; absent uses a bounded policy for transient provider failures. */
+  readonly retry?: DurableRetryPolicy;
+  /** How a retry waits; absent uses a timer, and a test passes a no-op. */
+  readonly wait?: (milliseconds: number) => Promise<void>;
 }
 
 /** A target that cannot work is refused before anything is sent. */
@@ -158,7 +169,12 @@ function baseReceipt(
 }
 
 /** A failed receipt, with the code and a message whose credential, if any, is replaced. */
-function failed(receipt: SearchReceipt, error: unknown, secret: string | undefined): SearchReceipt {
+function failed(
+  receipt: SearchReceipt,
+  error: unknown,
+  secret: string | undefined,
+  attempts: number,
+): SearchReceipt {
   const known =
     error instanceof SearchSyncError
       ? error
@@ -168,6 +184,7 @@ function failed(receipt: SearchReceipt, error: unknown, secret: string | undefin
   return {
     ...receipt,
     outcome: "failed",
+    attempts,
     error: { code: known.code, message, retryable: known.retryable },
   };
 }
@@ -534,12 +551,92 @@ async function execute(
 /** The form of a credential reference: an environment variable name, never a secret. */
 const CREDENTIAL_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 
+/** A bounded retry for transient provider failures: three attempts, a short deterministic backoff. */
+const RETRY: DurableRetryPolicy = {
+  maxAttempts: 3,
+  baseDelayMs: 100,
+  maxDelayMs: 1_000,
+  retryable: ["network", "rate-limit", "server"],
+  seed: 1,
+};
+
+/** The default delay between attempts. */
+const sleep = async (milliseconds: number): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve, milliseconds));
+};
+
+/** A provider's match count, refused when the answer cannot be read. */
+function matchCount(provider: ProviderName, value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new SearchSyncError("response", `${provider} returned no query result count.`);
+  }
+  return value;
+}
+
+/** Parses a provider's JSON answer, refusing one that is not JSON. */
+function jsonOf(provider: ProviderName, response: SearchResponse): unknown {
+  try {
+    return JSON.parse(response.body) as unknown;
+  } catch {
+    throw new SearchSyncError("response", `${provider} returned a query result that is not JSON.`);
+  }
+}
+
+/**
+ * Runs the verification query on the destination and returns how many documents matched. The query and the answer are
+ * recorded in the receipt; no credential enters either.
+ */
+async function verifyQuery(
+  target: SearchTarget,
+  secret: string,
+  query: string,
+  transport: SearchTransport,
+): Promise<number> {
+  const base = target.endpoint.replace(/\/+$/, "");
+  const index = encodeURIComponent(target.index);
+  if (target.provider === "algolia") {
+    const response = await transport({
+      method: "POST",
+      url: `${base}/1/indexes/${index}/query`,
+      headers: {
+        "content-type": "application/json",
+        "x-algolia-application-id": target.application ?? "",
+        "x-algolia-api-key": secret,
+      },
+      body: JSON.stringify({ query, hitsPerPage: 1 }),
+    });
+    checkResponse("algolia", response);
+    const body = jsonOf("algolia", response) as { nbHits?: unknown };
+    return matchCount("algolia", body.nbHits);
+  }
+  if (target.provider === "typesense") {
+    const response = await transport({
+      method: "GET",
+      url: `${base}/collections/${index}/documents/search?q=${encodeURIComponent(query)}&query_by=title&per_page=1`,
+      headers: { "x-typesense-api-key": secret },
+    });
+    checkResponse("typesense", response);
+    const body = jsonOf("typesense", response) as { found?: unknown };
+    return matchCount("typesense", body.found);
+  }
+  const response = await transport({
+    method: "POST",
+    url: `${base}/indexes/${index}/search`,
+    headers: { "content-type": "application/json", authorization: `Bearer ${secret}` },
+    body: JSON.stringify({ q: query, limit: 1 }),
+  });
+  checkResponse("meilisearch", response);
+  const body = jsonOf("meilisearch", response) as { estimatedTotalHits?: unknown; hits?: unknown };
+  if (Array.isArray(body.hits) && body.estimatedTotalHits === undefined) return body.hits.length;
+  return matchCount("meilisearch", body.estimatedTotalHits);
+}
+
 /**
  * Syncs an index to one provider and returns a receipt. The index is first restricted to the target's audience, so a
  * public destination never receives a restricted document or its title. The credential is read from the supplied source
  * at this moment; the target holds only the variable's name, so the secret cannot reach the config, the index, or a
- * receipt. A failure is a receipt with `outcome: "failed"` and a stable code, never a thrown error, so a caller can
- * record it.
+ * receipt. The write and the verification query retry together on a transient failure; both are idempotent. A failure
+ * is a receipt with `outcome: "failed"` and a stable code, never a thrown error, so a caller can record it.
  */
 export async function syncSearch(options: SearchSyncOptions): Promise<SearchReceipt> {
   const audience = options.target.audience ?? [];
@@ -553,7 +650,11 @@ export async function syncSearch(options: SearchSyncOptions): Promise<SearchRece
     unchanged: diff.unchanged.length,
   };
   const receipt = baseReceipt(index, options.target, counts);
+  const retry = options.retry ?? RETRY;
+  const wait = options.wait ?? sleep;
+  const query = options.query ?? index.documents[0]?.title;
   let secret: string | undefined;
+  let attempts = 1;
   try {
     const problem = targetProblem(options.target);
     if (problem !== undefined) throw new SearchSyncError("target", problem);
@@ -571,9 +672,28 @@ export async function syncSearch(options: SearchSyncOptions): Promise<SearchRece
         `No write credential is available in \`${options.target.credential}\`.`,
       );
     }
-    await execute(options.target, secret, diffOperations(diff), options.transport ?? fetchTransport);
-    return receipt;
+    const transport = options.transport ?? fetchTransport;
+    for (;;) {
+      try {
+        await execute(options.target, secret, diffOperations(diff), transport);
+        if (query === undefined || query === "") return { ...receipt, attempts };
+        const matches = await verifyQuery(options.target, secret, query, transport);
+        if (matches === 0) {
+          throw new SearchSyncError("verify", `The test query "${query}" found no document in "${options.target.index}".`);
+        }
+        return { ...receipt, attempts, outcome: "verified", verification: { query, matches } };
+      } catch (error) {
+        const known =
+          error instanceof SearchSyncError
+            ? error
+            : new SearchSyncError("provider", `The search provider failed: ${(error as Error).message}`);
+        const decision = retryDecision(retry, known.code, attempts);
+        if (!decision.retry) throw known;
+        await wait(decision.delayMs);
+        attempts += 1;
+      }
+    }
   } catch (error) {
-    return failed(receipt, error, secret);
+    return failed(receipt, error, secret, attempts);
   }
 }

@@ -23,17 +23,25 @@ test("a sync sets filterable fields, writes every document, and waits for both t
   await withSearchIndex(async (index) => {
     await withFakeHost(
       (request) => {
+        if (request.path === "/indexes/docs/search") return { body: '{"estimatedTotalHits":3}' };
         if (request.path.startsWith("/tasks/")) return { body: '{"status":"succeeded"}' };
         return { body: JSON.stringify({ taskUid: taskOf(request) }) };
       },
       async (endpoint, requests) => {
         const receipt = await syncSearch({ index, target: meilisearch(endpoint), credentials });
-        assert.equal(receipt.outcome, "synced");
+        assert.equal(receipt.outcome, "verified");
+        assert.deepEqual(receipt.verification, { query: "Alpha", matches: 3 });
         assert.equal(receipt.error, undefined);
 
         assert.deepEqual(
           requests.map((request) => `${request.method} ${request.path}`),
-          ["PATCH /indexes/docs/settings/filterable-attributes", "GET /tasks/1", "POST /indexes/docs/documents?primaryKey=id", "GET /tasks/2"],
+          [
+            "PATCH /indexes/docs/settings/filterable-attributes",
+            "GET /tasks/1",
+            "POST /indexes/docs/documents?primaryKey=id",
+            "GET /tasks/2",
+            "POST /indexes/docs/search",
+          ],
         );
         assert.equal(requests[0]!.headers.authorization, `Bearer ${SECRET}`);
 
@@ -55,6 +63,7 @@ test("a processing task is polled until it succeeds", async () => {
     let polls = 0;
     await withFakeHost(
       (request) => {
+        if (request.path === "/indexes/docs/search") return { body: '{"estimatedTotalHits":3}' };
         if (request.path === "/tasks/1") {
           polls += 1;
           return { body: JSON.stringify({ status: polls === 1 ? "processing" : "succeeded" }) };
@@ -64,7 +73,7 @@ test("a processing task is polled until it succeeds", async () => {
       },
       async (endpoint, requests) => {
         const receipt = await syncSearch({ index, target: meilisearch(endpoint), credentials });
-        assert.equal(receipt.outcome, "synced");
+        assert.equal(receipt.outcome, "verified");
         assert.equal(polls, 2, "the settings task was polled twice");
         assert.equal(requests.filter((request) => request.path === "/tasks/1").length, 2);
       },

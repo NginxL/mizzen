@@ -44,10 +44,11 @@ test("a public destination receives only public documents, with no restricted ti
   await staffIndex(async (index) => {
     assert.equal(index.documents.length, 2);
     await withFakeHost(
-      () => ({ body: '{"taskID":1}' }),
+      (request) =>
+        request.path === "/1/indexes/docs/query" ? { body: '{"nbHits":1}' } : { body: '{"taskID":1}' },
       async (endpoint, requests) => {
         const receipt = await syncSearch({ index, target: algolia(endpoint), credentials });
-        assert.equal(receipt.outcome, "synced");
+        assert.equal(receipt.outcome, "verified");
         assert.deepEqual(receipt.audience, []);
         assert.deepEqual(receipt.counts, { added: 1, updated: 0, deleted: 0, unchanged: 0 });
         assert.equal(receipt.digest, visibleIndex(index, []).digest);
@@ -65,10 +66,11 @@ test("a public destination receives only public documents, with no restricted ti
 test("an audience destination receives what that audience may read", async () => {
   await staffIndex(async (index) => {
     await withFakeHost(
-      () => ({ body: '{"taskID":1}' }),
+      (request) =>
+        request.path === "/1/indexes/docs/query" ? { body: '{"nbHits":2}' } : { body: '{"taskID":1}' },
       async (endpoint, requests) => {
         const receipt = await syncSearch({ index, target: algolia(endpoint, ["staff"]), credentials });
-        assert.equal(receipt.outcome, "synced");
+        assert.equal(receipt.outcome, "verified");
         assert.deepEqual(receipt.audience, ["staff"]);
         assert.deepEqual(receipt.counts, { added: 2, updated: 0, deleted: 0, unchanged: 0 });
         assert.match(requests[0]!.body, /staff-body-1901/);

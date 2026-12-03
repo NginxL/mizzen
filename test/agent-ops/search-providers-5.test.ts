@@ -61,10 +61,11 @@ test("a sync sends only the changed and removed documents and reports the counts
     const [alpha, , gamma] = index.documents as [SearchDocument, SearchDocument, SearchDocument];
     const next = indexWith(index, [{ ...alpha, text: "Revised body." }, gamma]);
     await withFakeHost(
-      () => ({ body: '{"taskID":1}' }),
+      (request) =>
+        request.path === "/1/indexes/docs/query" ? { body: '{"nbHits":2}' } : { body: '{"taskID":1}' },
       async (endpoint, requests) => {
         const receipt = await syncSearch({ index: next, previous: index, target: algolia(endpoint), credentials });
-        assert.equal(receipt.outcome, "synced");
+        assert.equal(receipt.outcome, "verified");
         assert.deepEqual(receipt.counts, { added: 0, updated: 1, deleted: 1, unchanged: 1 });
 
         const batch = JSON.parse(requests[0]!.body) as {

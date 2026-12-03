@@ -32,16 +32,18 @@ test("a compatible collection receives every document with its facets as string 
   await withSearchIndex(async (index) => {
     await withFakeHost(
       (request) => {
+        if (request.path.startsWith("/collections/docs/documents/search")) return { body: '{"found":3}' };
         if (request.method === "GET") return { body: JSON.stringify({ name: "docs", fields: FIELDS }) };
         return { body: '{"success":true}\n{"success":true}\n{"success":true}\n' };
       },
       async (endpoint, requests) => {
         const receipt = await syncSearch({ index, target: typesense(endpoint), credentials });
-        assert.equal(receipt.outcome, "synced");
+        assert.equal(receipt.outcome, "verified");
+        assert.deepEqual(receipt.verification, { query: "Alpha", matches: 3 });
         assert.equal(receipt.error, undefined);
         assert.deepEqual(receipt.counts, { added: 3, updated: 0, deleted: 0, unchanged: 0 });
 
-        assert.deepEqual(requests.map((request) => request.method), ["GET", "POST"]);
+        assert.deepEqual(requests.map((request) => request.method), ["GET", "POST", "GET"]);
         const imported = requests[1]!;
         assert.equal(imported.path, "/collections/docs/documents/import?action=upsert");
         assert.equal(imported.headers["x-typesense-api-key"], SECRET);
@@ -51,6 +53,7 @@ test("a compatible collection receives every document with its facets as string 
         assert.deepEqual(documents[0]!.facet_tags, ["news", "release"]);
         assert.deepEqual(documents[0]!.visibility, [], "a public document needs no audience");
         assert.equal(imported.body.includes(SECRET), false);
+        assert.match(requests[2]!.path, /query_by=title/);
       },
     );
   });
@@ -98,20 +101,21 @@ test("a missing collection is created from the index schema, then filled", async
   await withSearchIndex(async (index) => {
     await withFakeHost(
       (request) => {
+        if (request.path.startsWith("/collections/docs/documents/search")) return { body: '{"found":3}' };
         if (request.method === "GET") return { status: 404, body: "{}" };
         if (request.path === "/collections") return { body: '{"name":"docs"}' };
         return { body: '{"success":true}\n{"success":true}\n{"success":true}\n' };
       },
       async (endpoint, requests) => {
         const receipt = await syncSearch({ index, target: typesense(endpoint), credentials });
-        assert.equal(receipt.outcome, "synced");
+        assert.equal(receipt.outcome, "verified");
         const created = JSON.parse(requests[1]!.body) as { name: string; fields: { name: string; type: string }[] };
         assert.equal(created.name, "docs");
         assert.deepEqual(
           created.fields.filter((field) => field.name.startsWith("facet_")).map((field) => field.name),
           ["facet_collection", "facet_section", "facet_status", "facet_tags"],
         );
-        assert.deepEqual(requests.map((request) => request.method), ["GET", "POST", "POST"]);
+        assert.deepEqual(requests.map((request) => request.method), ["GET", "POST", "POST", "GET"]);
       },
     );
   });

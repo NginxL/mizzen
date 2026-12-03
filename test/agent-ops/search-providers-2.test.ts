@@ -21,18 +21,20 @@ function algolia(endpoint: string): SearchTarget {
   };
 }
 
-test("an explicit Algolia sync sends one batch and keeps every document's identity", async () => {
+test("an explicit Algolia sync sends one batch, verifies the result, and keeps every document's identity", async () => {
   await withSearchIndex(async (index) => {
     await withFakeHost(
-      () => ({ body: '{"taskID":1}' }),
+      (request) =>
+        request.path === "/1/indexes/docs/query" ? { body: '{"nbHits":3}' } : { body: '{"taskID":1}' },
       async (endpoint, requests) => {
         const receipt = await syncSearch({ index, target: algolia(endpoint), credentials });
-        assert.equal(receipt.outcome, "synced");
+        assert.equal(receipt.outcome, "verified");
         assert.deepEqual(receipt.counts, { added: 3, updated: 0, deleted: 0, unchanged: 0 });
         assert.equal(receipt.digest, index.digest);
+        assert.deepEqual(receipt.verification, { query: "Alpha", matches: 3 });
         assert.equal(receipt.error, undefined);
 
-        assert.equal(requests.length, 1, "one batch request");
+        assert.equal(requests.length, 2, "one batch request and one verification query");
         const request = requests[0]!;
         assert.equal(request.method, "POST");
         assert.equal(request.path, "/1/indexes/docs/batch");
@@ -59,7 +61,8 @@ test("an explicit Algolia sync sends one batch and keeps every document's identi
 test("the credential reference is a variable name, and no receipt or stored target carries the secret", async () => {
   await withSearchIndex(async (index) => {
     await withFakeHost(
-      () => ({ body: '{"taskID":1}' }),
+      (request) =>
+        request.path === "/1/indexes/docs/query" ? { body: '{"nbHits":3}' } : { body: '{"taskID":1}' },
       async (endpoint) => {
         const target = algolia(endpoint);
         const receipt = await syncSearch({ index, target, credentials });
