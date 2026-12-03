@@ -9,6 +9,7 @@ import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Diagnostic } from "../../contracts/index.ts";
 import type { ContextRequest } from "../../contracts/context-request.ts";
+import type { AgentIdentity } from "../../contracts/permissions.ts";
 import type { TaskEvent } from "../../contracts/task.ts";
 import { verifyProof } from "../../cli/edit-verify.ts";
 import { compilePack } from "../../packs/compile.ts";
@@ -85,6 +86,7 @@ interface SessionFile {
   id: string;
   snapshot: string;
   asOf?: string;
+  identity?: AgentIdentity;
   nextOperation: number;
   operations: StoredOperation[];
 }
@@ -122,6 +124,11 @@ function idOf(token: string): string {
 
 function receiptIdOf(key: string): string {
   return `rcpt-${sha(`mizzen-mcp-receipt\0${key}`).slice(0, 12)}`;
+}
+
+/** True when two identities name the same agent, client, and credential reference. */
+function sameIdentity(a: AgentIdentity, b: AgentIdentity): boolean {
+  return a.agent === b.agent && a.client === b.client && a.credential === b.credential;
 }
 
 /** True when the process that wrote an operation is still running a runtime. */
