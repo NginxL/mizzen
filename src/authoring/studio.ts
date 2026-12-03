@@ -14,6 +14,7 @@ import { parseMarkdown } from "../markdown/parse.ts";
 import { discover, type DiscoveredFile } from "../content/discover.ts";
 import { loadConfig } from "../config/load.ts";
 import { canonicalJson, sha256 } from "../data/lock.ts";
+import { applyPatch, EditFileError, hashSource, PatchError, writeFilePatches } from "../edits/patch.ts";
 import { buildModel } from "../model/build.ts";
 import { pathMatches } from "../permissions/match.ts";
 import type { Page } from "../contracts/index.ts";
@@ -21,10 +22,13 @@ import type {
   StudioAsset,
   StudioBlockRef,
   StudioCollection,
+  StudioBlockEdit,
   StudioBlockRead,
   StudioBlockRequest,
+  StudioConflict,
   StudioListing,
   StudioPage,
+  StudioSaveResult,
   StudioSession,
   StudioSnapshot,
   StudioStartOptions,
@@ -235,4 +239,127 @@ function sliceBlock(source: string, block: StudioBlockRef): string {
   const last = lines[block.span.endLine - 1] ?? "";
   const middle = lines.slice(block.span.line, block.span.endLine - 1);
   return [first.slice(block.span.column - 1), ...middle, last.slice(0, block.span.endColumn)].join("\n");
+}
+
+/** The current source of one permitted page, and the page model that names it. */
+async function pageSource(session: StudioSession, page: string): Promise<{ source: string; text: string; url: string } | undefined> {
+  const found = await studioPage(session, page);
+  if (found === undefined) return undefined;
+  try {
+    return { source: found.source, text: await readFile(join(session.root, found.source), "utf8"), url: found.page.url };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The current block of a page, when it still exists. */
+async function blockAt(session: StudioSession, page: string, block: string): Promise<{ source: string; url: string; text: string; current: StudioBlockRef; markdown: string } | undefined> {
+  const loaded = await pageSource(session, page);
+  if (loaded === undefined) return undefined;
+  const current = (await blocksInSource(loaded.text, loaded.source)).find((candidate) => candidate.id === block);
+  if (current === undefined) return undefined;
+  return { ...loaded, current, markdown: sliceBlock(loaded.text, current) };
+}
+
+/** The external change that makes one planned edit unsafe, or `undefined` when the base is still current. */
+export async function detectStudioConflict(session: StudioSession, edit: StudioBlockEdit): Promise<StudioConflict | undefined> {
+  const current = await blockAt(session, edit.page, edit.block);
+  if (current === undefined) {
+    return { kind: "removed", source: edit.page, block: edit.block };
+  }
+  if (hashSource(current.text) !== edit.sourceHash) {
+    return {
+      kind: "external-change",
+      source: current.source,
+      expected: edit.sourceHash,
+      actual: hashSource(current.text),
+      block: edit.block,
+      span: current.current.span,
+      current: current.markdown,
+    };
+  }
+  return undefined;
+}
+
+/** Saves exactly the block's span through the span-preserving patch writer. A changed base is refused, never overwritten. */
+export async function editStudioBlock(session: StudioSession, edit: StudioBlockEdit): Promise<StudioSaveResult> {
+  const conflict = await detectStudioConflict(session, edit);
+  if (conflict !== undefined) {
+    return {
+      version: 1,
+      status: "stale",
+      reason: conflict.kind === "removed" ? "The block or page is gone; read it again." : "The source changed after it was read; resolve the conflict first.",
+      conflict,
+    };
+  }
+  const current = await blockAt(session, edit.page, edit.block);
+  if (current === undefined) {
+    return { version: 1, status: "stale", reason: "The block or page is gone; read it again.", conflict: { kind: "removed", source: edit.page, block: edit.block } };
+  }
+  const replacement = edit.replacement;
+  let after: string;
+  try {
+    after = applyPatch(
+      current.text,
+      {
+        span: current.current.span,
+        expected: edit.expected,
+        replacement,
+        beforeHash: edit.sourceHash,
+      },
+      { requireExpected: true, requireHash: true },
+    );
+  } catch (error) {
+    const detail = error instanceof PatchError ? error.message : error instanceof Error ? error.message : String(error);
+    return {
+      version: 1,
+      status: "stale",
+      reason: detail,
+      conflict: {
+        kind: "external-change",
+        source: current.source,
+        expected: edit.sourceHash,
+        actual: hashSource(current.text),
+        block: edit.block,
+        span: current.current.span,
+        current: current.markdown,
+      },
+    };
+  }
+  const beforeHash = hashSource(current.text);
+  const afterHash = hashSource(after);
+  if (beforeHash === afterHash) {
+    return { version: 1, status: "unchanged", reason: "The replacement is the current text.", path: current.source, beforeHash, afterHash };
+  }
+  try {
+    await writeFilePatches(
+      session.root,
+      [{
+        file: current.source,
+        patches: [{
+          span: current.current.span,
+          expected: edit.expected,
+          replacement,
+          beforeHash: edit.sourceHash,
+        }],
+      }],
+      { requireExpected: true, requireHash: true },
+    );
+  } catch (error) {
+    const detail = error instanceof EditFileError || error instanceof PatchError ? error.message : error instanceof Error ? error.message : String(error);
+    return {
+      version: 1,
+      status: "stale",
+      reason: detail,
+      conflict: { kind: "external-change", source: current.source, expected: edit.sourceHash, actual: beforeHash, block: edit.block, span: current.current.span, current: current.markdown },
+    };
+  }
+  return {
+    version: 1,
+    status: "saved",
+    reason: "The selected span was replaced and every other byte was kept.",
+    path: current.source,
+    beforeHash,
+    afterHash,
+  };
 }
