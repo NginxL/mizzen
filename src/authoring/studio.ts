@@ -21,6 +21,8 @@ import type {
   StudioAsset,
   StudioBlockRef,
   StudioCollection,
+  StudioBlockRead,
+  StudioBlockRequest,
   StudioListing,
   StudioPage,
   StudioSession,
@@ -183,4 +185,54 @@ export async function listStudio(session: StudioSession): Promise<StudioListing>
   }
   assets.sort((a, b) => byCodePoint(a.path, b.path));
   return { version: 1, snapshot: current.snapshot, pages, collections, assets };
+}
+
+/** True when two spans name exactly the same file and range. */
+function sameSpan(a: { readonly file: string; readonly line: number; readonly column: number; readonly endLine: number; readonly endColumn: number }, b: typeof a): boolean {
+  return a.file === b.file && a.line === b.line && a.column === b.column && a.endLine === b.endLine && a.endColumn === b.endColumn;
+}
+
+/** Reads one block by id, with the exact current file, span, fingerprint, and text. */
+export async function readStudioBlock(session: StudioSession, request: StudioBlockRequest): Promise<StudioBlockRead> {
+  const current = await studioSnapshot(session);
+  const found = await studioPage(session, request.page);
+  if (found === undefined) {
+    return { version: 1, snapshot: current.snapshot.id, status: "removed", reason: "The page is not in the permitted site." };
+  }
+  const text = current.baseline[found.source];
+  if (text === undefined) {
+    return { version: 1, snapshot: current.snapshot.id, status: "removed", reason: "The page source is outside the permitted files." };
+  }
+  const block = (await blocksInSource(text, found.source)).find((candidate) => candidate.id === request.block);
+  if (block === undefined) {
+    return { version: 1, snapshot: current.snapshot.id, status: "removed", reason: `The block ${request.block} is no longer in ${found.source}.` };
+  }
+  const context = {
+    version: 1 as const,
+    session: session.id,
+    snapshot: current.snapshot.id,
+    page: found.page.url,
+    source: found.source,
+    block: block.id,
+    span: block.span,
+    fingerprint: block.fingerprint,
+    markdown: sliceBlock(text, block),
+  };
+  if (request.expectedFingerprint !== undefined && request.expectedFingerprint !== block.fingerprint) {
+    return { version: 1, snapshot: current.snapshot.id, status: "stale", reason: "The block text changed since it was read.", context };
+  }
+  if (request.expectedSpan !== undefined && !sameSpan(request.expectedSpan, block.span)) {
+    return { version: 1, snapshot: current.snapshot.id, status: "stale", reason: "The block span moved since it was read.", context };
+  }
+  return { version: 1, snapshot: current.snapshot.id, status: "fresh", context };
+}
+
+/** The exact text a block's inclusive source span covers. */
+function sliceBlock(source: string, block: StudioBlockRef): string {
+  const lines = source.split("\n");
+  const first = lines[block.span.line - 1] ?? "";
+  if (block.span.endLine === block.span.line) return first.slice(block.span.column - 1, block.span.endColumn);
+  const last = lines[block.span.endLine - 1] ?? "";
+  const middle = lines.slice(block.span.line, block.span.endLine - 1);
+  return [first.slice(block.span.column - 1), ...middle, last.slice(0, block.span.endColumn)].join("\n");
 }
