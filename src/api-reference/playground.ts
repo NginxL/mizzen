@@ -489,6 +489,25 @@ export function applyPlaygroundCredentials(request: PlaygroundRequest): Playgrou
   return { ...rest, url, headers: sorted };
 }
 
+/**
+ * The request as a host may log it: credentials are dropped, every header value is replaced by `<redacted>`, and every
+ * query value is replaced the same way. Log the built request or this result; never the applied one.
+ */
+export function redactPlaygroundRequest(request: PlaygroundRequest): PlaygroundRequest {
+  const headers: Record<string, string> = {};
+  for (const name of Object.keys(request.headers)) headers[name] = "<redacted>";
+  let url = request.url;
+  try {
+    const parsed = new URL(url);
+    for (const name of [...parsed.searchParams.keys()]) parsed.searchParams.set(name, "<redacted>");
+    url = parsed.toString();
+  } catch {
+    // A relative URL is left as it is; no credential is in it unless a caller put one there.
+  }
+  const { credentials: _credentials, ...rest } = request;
+  return { ...rest, url, headers };
+}
+
 /** The placeholder a scheme's sample shows in place of a credential. */
 function credentialPlaceholder(credential: PlaygroundCredential): string {
   if (credential.kind === "apiKey") return "<API_KEY>";
