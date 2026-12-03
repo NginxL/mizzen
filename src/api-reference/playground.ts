@@ -20,6 +20,8 @@ import type {
   PlaygroundSchema,
   PlaygroundSecurity,
   PlaygroundServer,
+  PlaygroundServerResult,
+  PlaygroundServerSelection,
   PlaygroundValue,
 } from "../contracts/render.ts";
 import { PLAYGROUND_CONTRACT_VERSION } from "../contracts/version.ts";
@@ -158,7 +160,6 @@ export function buildPlaygroundManifest(operation: ApiOperation): PlaygroundMani
 export function playgroundFieldKey(parameter: Pick<PlaygroundParameter, "in" | "name">): string {
   return `${parameter.in}:${parameter.name}`;
 }
-
 /** The body's field id. */
 export const PLAYGROUND_BODY_FIELD = "body";
 
@@ -415,5 +416,65 @@ export function buildPlaygroundRequest(manifest: PlaygroundManifest, input: Play
     ...(contentType === undefined ? {} : { contentType }),
   };
   return { request, problems: [] };
+}
+
+/** The variable's value: an explicit one, a `${NAME}` read from the environment, else the document's default. */
+function serverVariableValue(
+  name: string,
+  declared: PlaygroundServer["variables"][number],
+  selection: PlaygroundServerSelection,
+  problems: PlaygroundProblem[],
+): string | undefined {
+  const field = `server:${name}`;
+  let value = selection.values?.[name];
+  if (value !== undefined) {
+    const reference = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/.exec(value);
+    if (reference !== null) {
+      const fromEnvironment = selection.environment?.[reference[1]!];
+      if (fromEnvironment === undefined) {
+        problems.push(problem("playground.environment", field, `Environment value "${reference[1]}" is not set.`));
+        return undefined;
+      }
+      value = fromEnvironment;
+    }
+  } else {
+    value = declared.default;
+  }
+  if (value === undefined || value === "") {
+    problems.push(problem("playground.server-variable", field, `Server variable "${name}" has no value.`));
+    return undefined;
+  }
+  if (declared.values !== undefined && !declared.values.includes(value)) {
+    problems.push(
+      problem("playground.server-value", field, `Server variable "${name}" must be one of ${declared.values.join(", ")}.`),
+    );
+    return undefined;
+  }
+  return value;
+}
+
+/**
+ * Resolves one manifest server's URL. Values come from the caller's explicit selection, from an environment declaration
+ * such as `${PET_REGION}`, or from the document's default; a value outside the declared set is refused. This is a host
+ * runtime step: the build only ever writes the template and its public defaults.
+ */
+export function resolvePlaygroundServer(
+  manifest: PlaygroundManifest,
+  selection: PlaygroundServerSelection = {},
+): PlaygroundServerResult {
+  const index = selection.index ?? 0;
+  const server = manifest.servers[index];
+  const problems: PlaygroundProblem[] = [];
+  if (server === undefined || !Number.isInteger(index) || index < 0) {
+    return { problems: [problem("playground.server", "", "Choose one of the declared servers.")] };
+  }
+  const url = server.url.replace(/\{([^}]+)\}/g, (whole, name: string) => {
+    const declared = server.variables.find((variable) => variable.name === name);
+    if (declared === undefined) return whole;
+    const value = serverVariableValue(name, declared, selection, problems);
+    return value === undefined ? whole : encodeURIComponent(value);
+  });
+  if (problems.length > 0 || /\{[^}]+\}/.test(url)) return { problems };
+  return { url, problems: [] };
 }
 

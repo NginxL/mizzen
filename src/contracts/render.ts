@@ -358,3 +358,19 @@ export interface PlaygroundRequestResult {
   readonly request?: PlaygroundRequest;
   readonly problems: readonly PlaygroundProblem[];
 }
+
+/** The server a renderer selected and the values it resolved at run time. */
+export interface PlaygroundServerSelection {
+  /** The server's index in the manifest; default 0. */
+  readonly index?: number;
+  /** Values for the URL variables, by name. A value `${NAME}` is read from `environment`. */
+  readonly values?: Readonly<Record<string, string>>;
+  /** Environment values a variable may name. They are never written into a manifest or a build. */
+  readonly environment?: Readonly<Record<string, string>>;
+}
+
+/** A resolved server URL, or the problems that kept it from resolving. */
+export interface PlaygroundServerResult {
+  readonly url?: string;
+  readonly problems: readonly PlaygroundProblem[];
+}
