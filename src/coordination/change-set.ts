@@ -24,9 +24,6 @@ import type {
   ChangeSetProposal,
   ChangeSetPullRequestPlans,
   ChangeSetRepository,
-  ChangeSetRepositoryState,
-  ChangeSetResume,
-  ChangeSetRunState,
   ChangeSetStaleProposal,
   ChangeSetVerification,
   ChangeSetVerificationEntry,
@@ -35,7 +32,6 @@ import type {
 import type { RepositoryIdentity } from "../contracts/source.ts";
 import { sameRepositoryIdentity } from "../contracts/source.ts";
 import type { TaskAcceptanceCriterion, TaskProblem } from "../contracts/task.ts";
-import { canonicalJson, sha256 } from "../data/lock.ts";
 import { classificationAllowed } from "../federation/repository-context.ts";
 import { byCodePoint } from "./graph.ts";
 
@@ -543,11 +539,6 @@ function proposalIsCurrent(proposal: ChangeSetProposal, repository: ChangeSetRep
   return sameRepositoryIdentity(proposal.repository, repository.identity) && proposal.snapshot === repository.snapshot;
 }
 
-/** The manifest's own identity: a hash over everything a resumed state must match. */
-export function changeSetIdOf(changeSet: ChangeSetManifest): string {
-  return sha256(canonicalJson(changeSet));
-}
-
 /**
  * Verifies the whole set. A repository needs a ready proposal that matches its pinned identity and snapshot, every
  * dependency verified, and every declared check passed. A missing or failed proposal blocks its dependents, and any
@@ -674,101 +665,6 @@ export function planChangeSetPullRequests(input: {
     ready: verification.ready && plans.every((plan) => plan.status === "ready"),
     plans,
     problems: [...verification.problems],
-  };
-}
-
-/**
- * Resumes a persisted set. A verified, applied repository is skipped and never re-proposed or reapplied. A failed
- * repository keeps its dependents blocked, and a state from another manifest is refused without an action.
- */
-export function resumeChangeSet(input: { readonly changeSet: ChangeSetManifest; readonly state: ChangeSetRunState }): ChangeSetResume {
-  const { changeSet, state } = input;
-  const id = changeSetIdOf(changeSet);
-  if (state.version !== 1 || state.changeSet !== id) {
-    return {
-      version: 1,
-      state,
-      actions: [],
-      reapplied: [],
-      problems: [{ path: "/changeSet", code: "cross-repo.state-mismatch", message: "The saved state belongs to another change set; start from a fresh plan." }],
-    };
-  }
-
-  const order = orderChangeSet(changeSet);
-  const prior = new Map(state.repositories.map((row) => [row.repository, row] as const));
-  const actions: { repository: string; action: ChangeSetResume["actions"][number]["action"]; reason: string }[] = [];
-  const actionOf = new Map<string, ChangeSetResume["actions"][number]["action"]>();
-  const next = new Map<string, ChangeSetRepositoryState>();
-
-  for (const repoId of [...order.order, ...order.blocked]) {
-    const repository = changeSet.repositories.find((entry) => entry.identity.id === repoId)!;
-    const change = changeOf(changeSet, repoId)!;
-    const saved = prior.get(repoId);
-    const dependencies = [...change.dependsOn].sort(byCodePoint);
-    const blockedDependency = dependencies.find((dependency) => actionOf.get(dependency) === "blocked");
-
-    if (order.blocked.includes(repoId)) {
-      actions.push({ repository: repoId, action: "blocked", reason: "The repository is inside a dependency cycle; fix the graph first." });
-      actionOf.set(repoId, "blocked");
-      continue;
-    }
-    if (saved !== undefined && (!sameRepositoryIdentity(saved.identity, repository.identity) || saved.snapshot !== repository.snapshot)) {
-      actions.push({ repository: repoId, action: "propose", reason: "The pinned commit, build, or snapshot moved; plan again." });
-      actionOf.set(repoId, "propose");
-      next.set(repoId, { repository: repoId, identity: repository.identity, snapshot: repository.snapshot, proposal: "pending", verification: "pending", applied: false });
-      continue;
-    }
-    if (saved?.proposal === "failed" || saved?.verification === "failed") {
-      actions.push({ repository: repoId, action: "blocked", reason: "The saved proposal or verification failed; a person must clear it." });
-      actionOf.set(repoId, "blocked");
-      next.set(repoId, saved);
-      continue;
-    }
-    if (blockedDependency !== undefined) {
-      actions.push({ repository: repoId, action: "blocked", reason: `Waits for \`${blockedDependency}\`, which is blocked.` });
-      actionOf.set(repoId, "blocked");
-      if (saved !== undefined) next.set(repoId, saved);
-      continue;
-    }
-    if (saved?.verification === "verified" && saved.applied) {
-      actions.push({ repository: repoId, action: "skip", reason: "The verified result is already applied; doing nothing repeats no work." });
-      actionOf.set(repoId, "skip");
-      next.set(repoId, saved);
-      continue;
-    }
-    if (saved?.proposal === "ready" && saved.verification === "pending") {
-      actions.push({ repository: repoId, action: "verify", reason: "The ready proposal needs its checks; no patch is staged again." });
-      actionOf.set(repoId, "verify");
-      next.set(repoId, saved);
-      continue;
-    }
-    if (saved?.verification === "verified") {
-      actions.push({ repository: repoId, action: "verify", reason: "The proposal is verified but not applied; apply it without re-proposing." });
-      actionOf.set(repoId, "verify");
-      next.set(repoId, saved);
-      continue;
-    }
-    if (saved?.proposal === "ready") {
-      actions.push({ repository: repoId, action: "verify", reason: "The saved proposal is ready; verify it again." });
-      actionOf.set(repoId, "verify");
-      next.set(repoId, saved);
-      continue;
-    }
-    actions.push({ repository: repoId, action: "propose", reason: "The repository has no ready proposal yet." });
-    actionOf.set(repoId, "propose");
-    next.set(repoId, { repository: repoId, identity: repository.identity, snapshot: repository.snapshot, proposal: "pending", verification: "pending", applied: false });
-  }
-
-  return {
-    version: 1,
-    state: {
-      version: 1,
-      changeSet: id,
-      repositories: [...next.values()].sort((a, b) => byCodePoint(a.repository, b.repository)),
-    },
-    actions,
-    reapplied: [],
-    problems: [],
   };
 }
 
