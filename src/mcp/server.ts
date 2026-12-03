@@ -19,7 +19,7 @@ import type { Registry } from "./registry.ts";
 import { listResources, readResource } from "./resources.ts";
 import { failureOf, normalizeFailure, publicMessage, publicValue, type McpFailure, type Stage } from "./runtime/errors.ts";
 import { Runtime, type Session } from "./runtime/operations.ts";
-import type { SiteState } from "./site.ts";
+import type { SiteState, SiteView } from "./site.ts";
 import type { Tool } from "./tool.ts";
 
 export const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -270,6 +270,13 @@ export function createServer(options: ServerOptions): Server {
     }
   }
 
+  /** The build the calling session reads: its pinned one while it is kept, otherwise the live one. */
+  async function viewFor(params: Record<string, unknown>): Promise<SiteView> {
+    await options.site.refresh();
+    const { session } = await sessionOf(params, false, protocolVersion);
+    return options.site.viewOf(session.snapshot) ?? options.site;
+  }
+
   async function runTool(
     tool: Tool,
     name: string,
@@ -280,9 +287,13 @@ export function createServer(options: ServerOptions): Server {
   ): Promise<unknown> {
     const { session } = await sessionOf(params, false, protocolVersion);
     const stage = toolStage(tool);
+    let site: SiteView = options.site;
     if (tool.snapshotFree !== true) {
       await options.site.refresh();
-      if (session.snapshot !== options.site.snapshot) {
+      const kept = options.site.viewOf(session.snapshot);
+      // An edit is refused rather than applied to source the session never saw, and nothing is written through a
+      // retained copy; when the pinned build was evicted, the client must resume on the live one.
+      if (kept === undefined || (kept !== options.site && tool.stage === "edit")) {
         return errorResult(
           `The site changed since this session pinned snapshot ${session.snapshot}; resume on snapshot ${options.site.snapshot} and repeat the call.`,
           "snapshot-changed",
@@ -295,6 +306,7 @@ export function createServer(options: ServerOptions): Server {
           },
         );
       }
+      site = kept;
     }
 
     const timeoutMs = timeoutFor(limits, tool.stage, tool.timeoutMs);
@@ -307,7 +319,7 @@ export function createServer(options: ServerOptions): Server {
     const meta = typeof params._meta === "object" && params._meta !== null ? (params._meta as Record<string, unknown>) : undefined;
     const progressToken = typeof meta?.progressToken === "string" || typeof meta?.progressToken === "number" ? meta.progressToken : undefined;
     const run = tool.handler(input as Record<string, unknown>, {
-      site: options.site,
+      site,
       signal,
       runtime,
       session,
@@ -436,15 +448,15 @@ export function createServer(options: ServerOptions): Server {
       case "tools/call":
         return callTool(params, signal, controller);
       case "resources/list": {
-        await options.site.refresh();
-        return listResources(options.site, typeof params.cursor === "string" ? params.cursor : undefined);
+        const view = await viewFor(params);
+        return listResources(view, typeof params.cursor === "string" ? params.cursor : undefined);
       }
       case "resources/templates/list":
         return { resourceTemplates: [] };
       case "resources/read": {
         if (typeof params.uri !== "string") throw new McpError("invalid-params", "resources/read needs a uri.", { stage: "read" });
-        await options.site.refresh();
-        return { contents: [await readResource(options.site, params.uri)] };
+        const view = await viewFor(params);
+        return { contents: [await readResource(view, params.uri)] };
       }
       default:
         throw new McpError("method-not-found", `Method not found: ${method}`, { stage: "protocol" });

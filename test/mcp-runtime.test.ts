@@ -328,7 +328,7 @@ test("two sessions keep operations and results apart while both read the same si
   assert.equal(done.status, "succeeded");
 });
 
-test("a site change refuses a pinned session until it resumes on the fresh snapshot", async () => {
+test("a site change leaves a pinned session on its build until it resumes on the fresh one", async () => {
   const snap = await harness(copyFixture("docs-site"));
   try {
     const first = (await snap.rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "snap", version: "1" }, _meta: meta("snap-1") })).result;
@@ -337,17 +337,15 @@ test("a site change refuses a pinned session until it resumes on the fresh snaps
     const file = join(snap.root, "install.md");
     writeFileSync(file, `${readFileSync(file, "utf8")}\n\nA new paragraph.\n`, "utf8");
 
-    const changed = (await snap.rpc("tools/call", { name: "get_page", arguments: { page: "/install/" }, _meta: meta("snap-1") })).result;
-    assert.equal(changed.isError, true);
-    assert.equal(changed.structuredContent.code, "snapshot-changed");
-    assert.equal(changed.structuredContent.retryable, true);
-    const fresh = changed.structuredContent.snapshot;
-    assert.match(fresh, /^snap:/);
-    assert.notEqual(fresh, first.capabilities.experimental.mizzen.snapshot);
+    const kept = (await snap.rpc("tools/call", { name: "get_page", arguments: { page: "/install/" }, _meta: meta("snap-1") })).result;
+    assert.equal(kept.isError, undefined);
+    assert.equal(kept._meta.snapshot, first.capabilities.experimental.mizzen.snapshot);
+    assert.doesNotMatch(JSON.parse(kept.content[0].text).markdown, /A new paragraph\./);
 
-    const again = (await snap.rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "snap", version: "1" }, _meta: meta("snap-1") })).result;
-    assert.equal(again.snapshotChanged, true);
-    assert.equal(again.capabilities.experimental.mizzen.snapshot, fresh);
+    const fresh = (await snap.rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "snap", version: "1" }, _meta: meta("snap-1") })).result;
+    assert.equal(fresh.snapshotChanged, true);
+    assert.match(fresh.capabilities.experimental.mizzen.snapshot, /^snap:/);
+    assert.notEqual(fresh.capabilities.experimental.mizzen.snapshot, first.capabilities.experimental.mizzen.snapshot);
 
     const after = await snap.call("get_page", { page: "/install/" }, meta("snap-1"));
     assert.equal(after.isError, false);
