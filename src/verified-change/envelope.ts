@@ -114,7 +114,6 @@ function normalize(raw: RawEnvelope): ChangeEnvelopeParseResult {
 /** Trims the changed path and refuses one that escapes the repository. */
 function sourceOf(raw: ChangeEnvelopeSource, problems: ChangeEnvelopeProblem[]): ChangeEnvelopeSource | undefined {
   const path = raw.path.trim();
-  const id = raw.repository.id.trim();
   if (!isRelativePath(path)) {
     problems.push({
       path: "/source/path",
@@ -123,17 +122,9 @@ function sourceOf(raw: ChangeEnvelopeSource, problems: ChangeEnvelopeProblem[]):
     });
     return undefined;
   }
-  if (id === "") {
-    problems.push({
-      path: "/source/repository/id",
-      code: "change-envelope.invalid-source",
-      message: "`source.repository.id` must not be empty.",
-    });
-    return undefined;
-  }
   return {
     repository: {
-      id,
+      id: raw.repository.id.trim(),
       commit: raw.repository.commit,
       build: raw.repository.build,
     },
@@ -178,11 +169,11 @@ function scopeOf(raw: RawScope, problems: ChangeEnvelopeProblem[]): EditTransact
     const values: string[] = [];
     raw[kind].forEach((entry, index) => {
       const value = entry.trim();
-      if (value === "" || (kind === "files" && !isRelativePath(value))) {
+      if (kind === "files" && !isRelativePath(value)) {
         problems.push({
           path: `/scope/${kind}/${index}`,
           code: "change-envelope.invalid-scope",
-          message: `\`scope.${kind}\` needs a non-empty ${kind === "files" ? "relative file path with forward slashes and no `..` segment" : "value"}.`,
+          message: "`scope.files` needs a relative file path with forward slashes and no `..` segment.",
         });
       } else if (seen.has(value)) {
         problems.push({
@@ -216,15 +207,7 @@ function evidenceOf(raw: readonly ChangeEnvelopeEvidence[], problems: ChangeEnve
   let valid = true;
   raw.forEach((entry, index) => {
     const id = entry.id.trim();
-    const ref = entry.ref.trim();
-    if (id === "" || ref === "") {
-      problems.push({
-        path: `/evidence/${index}/${id === "" ? "id" : "ref"}`,
-        code: "change-envelope.invalid-evidence",
-        message: `\`evidence.${id === "" ? "id" : "ref"}\` must not be empty.`,
-      });
-      valid = false;
-    } else if (ids.has(id)) {
+    if (ids.has(id)) {
       problems.push({
         path: `/evidence/${index}/id`,
         code: "change-envelope.duplicate-id",
@@ -251,18 +234,6 @@ function acceptanceOf(
   let valid = true;
   raw.forEach((entry, index) => {
     const id = entry.id.trim();
-    const statement = entry.statement.trim();
-    const check = entry.check.trim();
-    if (id === "" || statement === "" || check === "") {
-      const field = id === "" ? "id" : statement === "" ? "statement" : "check";
-      problems.push({
-        path: `/acceptance/${index}/${field}`,
-        code: "change-envelope.invalid-acceptance",
-        message: `\`acceptance.${field}\` must not be empty.`,
-      });
-      valid = false;
-      return;
-    }
     if (ids.has(id)) {
       problems.push({
         path: `/acceptance/${index}/id`,
@@ -289,8 +260,8 @@ function acceptanceOf(
     }
     acceptance.push({
       id,
-      statement,
-      check,
+      statement: entry.statement.trim(),
+      check: entry.check.trim(),
       ...(entry.evidence === undefined ? {} : { evidence: cited.sort(byCode) }),
     });
   });

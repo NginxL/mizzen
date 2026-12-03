@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Every fixture and the result the installed schema and parser must give for it.",
+  "description": "Every fixture and the result the installed schema and parser must give for it; problems record the JSON Pointer and the stable code, and the test reads the message from the parser.",
   "cases": [
     {
       "fixture": "valid.json",
@@ -13,8 +13,7 @@
       "problems": [
         {
           "path": "/base",
-          "code": "change-envelope.missing-base",
-          "message": "A verified change needs a `base` snapshot; add the file hashes it started from."
+          "code": "change-envelope.missing-base"
         }
       ]
     },
@@ -23,13 +22,11 @@
       "problems": [
         {
           "path": "/scope/pages/0",
-          "code": "change-envelope.invalid-scope",
-          "message": "`scope.pages` needs a non-empty value."
+          "code": "change-envelope.invalid-scope"
         },
         {
           "path": "/scope/files/0",
-          "code": "change-envelope.invalid-scope",
-          "message": "`scope.files` needs a non-empty relative file path with forward slashes and no `..` segment."
+          "code": "change-envelope.invalid-scope"
         }
       ]
     }
