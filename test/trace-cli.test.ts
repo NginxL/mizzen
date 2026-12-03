@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { main } from "../src/cli/index.ts";
 import type { TraceDocument } from "../src/contracts/trace.ts";
+import { parseAudit } from "../src/trace/audit.ts";
 import { parseTrace } from "../src/trace/parse.ts";
 import { AUDIT_SECRET, auditCopy, auditFixture } from "./audit-fixture.ts";
 import { traceFixture } from "./trace-fixture.ts";
@@ -194,6 +195,48 @@ test("trace audit queries as JSON and Markdown and verifies the hash chain", asy
     const usage = capture();
     assert.equal(await main(["trace", "audit"], usage.io), 0);
     assert.match(usage.out.join(""), /Usage: mizzen trace audit/);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("trace audit export and retain write redacted ledgers and name every removal", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "mizzen-audit-retain-"));
+  try {
+    const file = join(folder, "audit.json");
+    writeFileSync(file, `${JSON.stringify(auditFixture(), null, 2)}\n`, "utf8");
+
+    const exportedFile = join(folder, "export", "audit.json");
+    const exported = capture();
+    assert.equal(
+      await main(["trace", "audit", "export", file, "--out", exportedFile], exported.io),
+      0,
+      exported.err.join("\n"),
+    );
+    const exportedText = readFileSync(exportedFile, "utf8");
+    assert.equal(exportedText.includes(AUDIT_SECRET), false);
+    const exportedAudit = parseAudit(JSON.parse(exportedText));
+    assert.deepEqual(exportedAudit.problems, []);
+    assert.equal(exportedAudit.audit!.events.length, 4);
+
+    const retainedFile = join(folder, "retained.json");
+    const retained = capture();
+    assert.equal(
+      await main([
+        "trace", "audit", "retain", file,
+        "--before", "2026-03-01T10:02:00Z",
+        "--at", "2026-04-01T00:00:00Z",
+        "--policy", "policy.retention-30d",
+        "--out", retainedFile,
+      ], retained.io),
+      0,
+      retained.err.join("\n"),
+    );
+    assert.match(retained.out.join(""), /removed 2 events/);
+    const retainedAudit = parseAudit(JSON.parse(readFileSync(retainedFile, "utf8")));
+    assert.deepEqual(retainedAudit.problems, []);
+    assert.deepEqual(retainedAudit.audit!.events.map((event) => event.sequence), [2, 3]);
+    assert.deepEqual(retainedAudit.audit!.retention?.[0]?.removed.map((removal) => removal.sequence), [0, 1]);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
