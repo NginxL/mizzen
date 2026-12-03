@@ -55,6 +55,7 @@ import type {
   StudioStartOptions,
 } from "../contracts/authoring-studio.ts";
 import { StudioError } from "../contracts/authoring-studio.ts";
+export { StudioError };
 
 /** Compares by code point, never by locale. */
 function byCodePoint(a: string, b: string): number {
