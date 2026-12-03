@@ -24,7 +24,7 @@ import type {
   SandboxRunStatus,
 } from "../contracts/permissions.ts";
 import { pathMatches } from "../permissions/match.ts";
-import { parseSandboxProfile, sandboxProfileDigest } from "./sandbox-profile.ts";
+import { parseSandboxProfile, decideSandboxPath, sandboxProfileDigest } from "./sandbox-profile.ts";
 
 /** The folders one run owns while it exists. */
 export interface SandboxWorkspace {
@@ -438,6 +438,10 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
     );
     const durationMs = performance.now() - runStarted;
     const diff = await diffTrees(snapshot, overlay);
+    const outside = diff.changed.filter((path) => !decideSandboxPath(profile, "write", path).allowed);
+    const status: SandboxRunStatus =
+      outside.length > 0 ? "denied" : outcome.status;
+    const allowedArtifacts = diff.artifacts.filter((artifact) => decideSandboxPath(profile, "write", artifact.path).allowed);
     const outputBytes = Buffer.byteLength(outcome.stdout) + Buffer.byteLength(outcome.stderr);
     const resources: SandboxResourceUse = { durationMs, diskBytes: diff.diskBytes, outputBytes };
     const receipt: SandboxReceipt = {
@@ -446,22 +450,29 @@ export async function runSandbox(request: SandboxRunRequest): Promise<SandboxRun
       snapshot: snapshotDigest,
       command: [request.command, ...(request.args ?? [])],
       env: [...profile.env],
-      status: outcome.status,
+      status,
       exitCode: outcome.exitCode,
       stdout: digestOf(outcome.stdout),
       stderr: digestOf(outcome.stderr),
-      artifacts: diff.artifacts,
+      artifacts: allowedArtifacts,
       resources,
     };
     return {
-      status: outcome.status,
+      status,
       exitCode: outcome.exitCode,
       stdout: outcome.stdout,
       stderr: outcome.stderr,
-      problems: [],
+      problems:
+        outside.length === 0
+          ? []
+          : outside.map((path) => ({
+              path: `/${path}`,
+              code: "sandbox.write-denied",
+              message: `\`${path}\` is outside the write allowlist, so the run is refused.`,
+            })),
       durationMs: performance.now() - started,
       changed: diff.changed,
-      artifacts: diff.artifacts,
+      artifacts: allowedArtifacts,
       resources,
       ...(request.keepWorkspace === true ? { workspace: { root, snapshot, overlay } } : {}),
       receipt,
