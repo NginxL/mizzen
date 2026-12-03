@@ -363,9 +363,9 @@ export async function readExampleFiles(
   return { ...(diagnostics.length === 0 ? { files } : {}), diagnostics };
 }
 
-/** True when a path's segments name no credential. */
+/** True when every path segment is a visible file name that names no credential. */
 export function safeExamplePath(path: string): boolean {
-  return !path.split("/").some((segment) => SECRET_NAME.test(segment) || SECRET_EXTENSION.test(segment));
+  return !path.split("/").some((segment) => segment.startsWith(".") || SECRET_NAME.test(segment) || SECRET_EXTENSION.test(segment));
 }
 
 function pathList(raw: unknown, pos: SourcePos): { readonly files?: readonly string[]; readonly diagnostics: readonly Diagnostic[] } {
@@ -549,7 +549,7 @@ export async function parseExampleDeclaration(options: ParseExampleOptions): Pro
   }
   for (const path of declaration.files) {
     if (!safeExamplePath(path)) {
-      diagnostics.push(problem(pos, `The example file "${path}" names a credential, not example source.`, "Remove it from `files`; a payload never carries a credential."));
+      diagnostics.push(problem(pos, `The example file "${path}" is hidden or names a credential, not example source.`, "Remove it from `files`; a payload never carries a hidden or credential file."));
     }
   }
   return { declaration, files: read.files, diagnostics };
