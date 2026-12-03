@@ -20,6 +20,7 @@ import type {
   SandboxArtifact,
   SandboxProfile,
   SandboxReceipt,
+  SandboxReceiptVerification,
   SandboxResourceUse,
   SandboxRunStatus,
 } from "../contracts/permissions.ts";
@@ -302,6 +303,72 @@ function digestOfBuffer(data: Buffer): string {
 
 function digestOf(text: string): { sha256: string; bytes: number } {
   return { sha256: digestOfBuffer(Buffer.from(text)), bytes: Buffer.byteLength(text) };
+}
+
+/** What an offline reader can compare with a receipt: the streams and the artifact bytes it re-read. */
+export interface SandboxObservation {
+  readonly stdout?: string;
+  readonly stderr?: string;
+  readonly artifacts?: readonly { readonly path: string; readonly data: string | Uint8Array }[];
+  /** The profile digest the reader expects, when it has the profile. */
+  readonly profile?: string;
+  /** The snapshot digest the reader expects, when it has the tree. */
+  readonly snapshot?: string;
+}
+
+/**
+ * Verifies a receipt against observed output without rerunning the command. A changed stream, a missing or extra
+ * artifact, or a different artifact byte is named; the wildly variable duration is never compared.
+ */
+export function verifySandboxReceipt(
+  receipt: SandboxReceipt,
+  observation: SandboxObservation = {},
+): SandboxReceiptVerification {
+  const problems: AccessPolicyProblem[] = [];
+  const fail = (path: string, code: string, message: string): void => {
+    problems.push({ path, code, message });
+  };
+  if (receipt.version !== 1) {
+    fail("/version", "sandbox.receipt-version", `Receipt version ${String(receipt.version)} is not supported.`);
+  }
+  if (observation.profile !== undefined && observation.profile !== receipt.profile) {
+    fail("/profile", "sandbox.profile-mismatch", "The receipt was recorded under a different profile.");
+  }
+  if (observation.snapshot !== undefined && observation.snapshot !== receipt.snapshot) {
+    fail("/snapshot", "sandbox.snapshot-mismatch", "The receipt was recorded against a different snapshot.");
+  }
+  if (observation.stdout !== undefined) {
+    const digest = digestOf(observation.stdout);
+    if (digest.sha256 !== receipt.stdout.sha256 || digest.bytes !== receipt.stdout.bytes) {
+      fail("/stdout", "sandbox.output-mismatch", "The observed stdout does not match the receipt.");
+    }
+  }
+  if (observation.stderr !== undefined) {
+    const digest = digestOf(observation.stderr);
+    if (digest.sha256 !== receipt.stderr.sha256 || digest.bytes !== receipt.stderr.bytes) {
+      fail("/stderr", "sandbox.output-mismatch", "The observed stderr does not match the receipt.");
+    }
+  }
+  if (observation.artifacts !== undefined) {
+    const recorded = new Map(receipt.artifacts.map((artifact) => [artifact.path, artifact]));
+    for (const artifact of observation.artifacts) {
+      const expected = recorded.get(artifact.path);
+      if (expected === undefined) {
+        fail(`/artifacts/${artifact.path}`, "sandbox.artifact-unexpected", `\`${artifact.path}\` is not in the receipt.`);
+        continue;
+      }
+      const data = Buffer.from(artifact.data);
+      const sha256 = digestOfBuffer(data);
+      if (data.length !== expected.bytes || sha256 !== expected.sha256) {
+        fail(`/artifacts/${artifact.path}`, "sandbox.artifact-mismatch", `\`${artifact.path}\` does not match its recorded digest.`);
+      }
+      recorded.delete(artifact.path);
+    }
+    for (const path of recorded.keys()) {
+      fail(`/artifacts/${path}`, "sandbox.artifact-missing", `\`${path}\` is recorded but was not observed.`);
+    }
+  }
+  return { ok: problems.length === 0, problems };
 }
 
 /** The name of one entry, compared by code point so a listing never depends on the host locale. */
