@@ -25,6 +25,7 @@ export { replayTrace, compareTraces, type TraceReplayOptions } from "./replay.ts
 export { TraceExportError, exportFilename, exportJson, exportTrace } from "./export.ts";
 export { DEFAULT_TRACE_LIMITS, boundTrace, type TraceLimits } from "./retain.ts";
 export { handoffOf } from "./handoff.ts";
+export { auditSpans, exportOtel, type AuditOtelSender } from "./otel.ts";
 export {
   AUDIT_VERSION,
   AuditExportError,
