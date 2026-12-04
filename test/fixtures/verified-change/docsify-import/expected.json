@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "format": "mizzen-docsify-import",
+  "config": "title: Orbit Handbook\nredirects:\n  /start: /guide/install/\n",
+  "navigation": {
+    "source": "_sidebar.md",
+    "lists": {
+      "main": [
+        {
+          "title": "Handbook",
+          "url": "/"
+        },
+        {
+          "title": "GitHub",
+          "url": "https://github.com/velella-sh/orbit"
+        }
+      ],
+      "docs": [
+        {
+          "title": "Home",
+          "url": "/"
+        },
+        {
+          "title": "Guide",
+          "children": [
+            {
+              "title": "Install the kit",
+              "url": "/guide/install/"
+            }
+          ]
+        },
+        {
+          "title": "Repository",
+          "url": "https://github.com/velella-sh/orbit"
+        },
+        {
+          "title": "Ignored",
+          "url": "https://example.com"
+        }
+      ]
+    }
+  },
+  "files": [
+    {
+      "source": "README.md",
+      "kind": "content",
+      "destination": "index.md",
+      "url": "/"
+    },
+    {
+      "source": "_coverpage.md",
+      "kind": "unsupported",
+      "reason": "merged above the home page"
+    },
+    {
+      "source": "_media/orbit.svg",
+      "kind": "asset",
+      "destination": "assets/media/orbit.svg",
+      "url": "/assets/media/orbit.svg"
+    },
+    {
+      "source": "_navbar.md",
+      "kind": "unsupported",
+      "reason": "merged into _data/navigation.yml"
+    },
+    {
+      "source": "_sidebar.md",
+      "kind": "unsupported",
+      "reason": "merged into _data/navigation.yml"
+    },
+    {
+      "source": "guide/README.md",
+      "kind": "content",
+      "destination": "guide/index.md",
+      "url": "/guide/"
+    },
+    {
+      "source": "guide/_sidebar.md",
+      "kind": "unsupported",
+      "reason": "a folder-level Docsify sidebar; a person must merge it"
+    },
+    {
+      "source": "guide/advanced.md",
+      "kind": "content",
+      "destination": "guide/advanced.md",
+      "url": "/guide/advanced/"
+    },
+    {
+      "source": "guide/install.md",
+      "kind": "content",
+      "destination": "guide/install.md",
+      "url": "/guide/install/"
+    },
+    {
+      "source": "index.html",
+      "kind": "config",
+      "destination": "mizzen.yml",
+      "reason": "merged into mizzen.yml"
+    },
+    {
+      "source": "legacy.html",
+      "kind": "unsupported",
+      "reason": "HTML page; convert it to Markdown by hand"
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "docsify.alias",
+      "severity": "warning",
+      "message": "alias `/old/(.*)` is not a plain route; the import keeps no redirect for it.",
+      "pos": {
+        "file": "index.html",
+        "line": 19,
+        "column": 1,
+        "endLine": 19,
+        "endColumn": 1
+      }
+    },
+    {
+      "id": "docsify.setting",
+      "severity": "warning",
+      "message": "`plugins` has no Docsify import equivalent: plugins run in the browser; each is reported.",
+      "pos": {
+        "file": "index.html",
+        "line": 21,
+        "column": 1,
+        "endLine": 21,
+        "endColumn": 1
+      }
+    },
+    {
+      "id": "docsify.plugin",
+      "severity": "warning",
+      "message": "plugin `DocsifySearch` runs in the browser; its content needs a person.",
+      "pos": {
+        "file": "index.html",
+        "line": 21,
+        "column": 19,
+        "endLine": 21,
+        "endColumn": 19
+      }
+    },
+    {
+      "id": "docsify.plugin",
+      "severity": "warning",
+      "message": "plugin `DocsifyCopyCode` runs in the browser; its content needs a person.",
+      "pos": {
+        "file": "index.html",
+        "line": 21,
+        "column": 34,
+        "endLine": 21,
+        "endColumn": 34
+      }
+    },
+    {
+      "id": "docsify.setting",
+      "severity": "warning",
+      "message": "`repo` has no Docsify import equivalent: the destination theme or build owns it.",
+      "pos": {
+        "file": "index.html",
+        "line": 22,
+        "column": 1,
+        "endLine": 22,
+        "endColumn": 1
+      }
+    },
+    {
+      "id": "docsify.plugin",
+      "severity": "warning",
+      "message": "plugin `search` runs in the browser; its content needs a person.",
+      "pos": {
+        "file": "index.html",
+        "line": 26,
+        "column": 1,
+        "endLine": 26,
+        "endColumn": 1
+      }
+    },
+    {
+      "id": "docsify.directive",
+      "severity": "warning",
+      "message": "Docsify marker `{docsify-ignore}` is removed; the sidebar no longer excludes this content.",
+      "pos": {
+        "file": "README.md",
+        "line": 5,
+        "column": 15,
+        "endLine": 5,
+        "endColumn": 15
+      }
+    },
+    {
+      "id": "docsify.route",
+      "severity": "warning",
+      "message": "route `#/guide/missing` names no imported page; the link is left as written.",
+      "pos": {
+        "file": "README.md",
+        "line": 9,
+        "column": 17,
+        "endLine": 9,
+        "endColumn": 17
+      }
+    },
+    {
+      "id": "docsify.directive",
+      "severity": "warning",
+      "message": "Docsify marker `{docsify-ignore}` is removed; the sidebar no longer excludes this content.",
+      "pos": {
+        "file": "_coverpage.md",
+        "line": 9,
+        "column": 1,
+        "endLine": 9,
+        "endColumn": 1
+      }
+    },
+    {
+      "id": "docsify.cover",
+      "severity": "warning",
+      "message": "Docsify paints this image as the cover background; the import keeps it inline, so a person must restyle it.",
+      "pos": {
+        "file": "_coverpage.md",
+        "line": 5,
+        "column": 1,
+        "endLine": 5,
+        "endColumn": 1
+      }
+    },
+    {
+      "id": "docsify.vue",
+      "severity": "warning",
+      "message": "Vue interpolation runs in the browser; a person must render this value.",
+      "pos": {
+        "file": "guide/install.md",
+        "line": 5,
+        "column": 1,
+        "endLine": 5,
+        "endColumn": 1
+      }
+    },
+    {
+      "id": "docsify.vue",
+      "severity": "warning",
+      "message": "Vue directive `v-if` runs in the browser; a person must render this element.",
+      "pos": {
+        "file": "guide/install.md",
+        "line": 7,
+        "column": 5,
+        "endLine": 7,
+        "endColumn": 5
+      }
+    },
+    {
+      "id": "docsify.nav-link",
+      "severity": "warning",
+      "message": "`guide/api/` names no imported page; the entry is left out of the navigation.",
+      "pos": {
+        "file": "_sidebar.md",
+        "line": 4,
+        "column": 5,
+        "endLine": 4,
+        "endColumn": 5
+      }
+    },
+    {
+      "id": "docsify.nav-group",
+      "severity": "warning",
+      "message": "the group title `Guide` replaces the link's own target in the generated navigation.",
+      "pos": {
+        "file": "_sidebar.md",
+        "line": 2,
+        "column": 3,
+        "endLine": 2,
+        "endColumn": 3
+      }
+    },
+    {
+      "id": "docsify.sidebar-directive",
+      "severity": "warning",
+      "message": "the `:ignore` link title skips Docsify's router; the generated navigation keeps the entry with its target.",
+      "pos": {
+        "file": "_sidebar.md",
+        "line": 6,
+        "column": 3,
+        "endLine": 6,
+        "endColumn": 3
+      }
+    },
+    {
+      "id": "docsify.nav-link",
+      "severity": "warning",
+      "message": "`guide/missing` names no imported page; the entry is left out of the navigation.",
+      "pos": {
+        "file": "_sidebar.md",
+        "line": 7,
+        "column": 3,
+        "endLine": 7,
+        "endColumn": 3
+      }
+    }
+  ]
+}
