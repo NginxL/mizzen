@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "public-story",
+      "input": "input.json",
+      "report": true,
+      "counts": {
+        "predictions": 3,
+        "confirmed": 1,
+        "unverified": 1,
+        "unmatched": 1,
+        "differences": 1,
+        "observed": 4,
+        "withheld": 1
+      },
+      "impacts": [
+        { "kind": "page", "target": "api/greet", "status": "unverified", "change": "changed", "evidence": [{ "id": "ev-benchmark", "state": "stale" }] },
+        { "kind": "section", "target": "greet", "status": "confirmed", "change": "changed", "evidence": [{ "id": "ev-test", "state": "verified" }] }
+      ],
+      "unmatched": [{ "prediction": "consumer-studio", "kind": "consumer", "target": "studio", "evidence": [{ "id": "ev-consumer", "state": "missing" }] }],
+      "differences": [{ "kind": "record", "target": "changelog", "change": "added" }],
+      "withheldPrediction": "record-private",
+      "hidden": ["api/greet-private", "An internal record repeats the changed signature."],
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "invalid-story",
+      "input": "invalid-input.json",
+      "report": false,
+      "codes": [
+        "change-impact-story.duplicate-observation",
+        "change-impact-story.span",
+        "change-impact-story.out-of-scope",
+        "change-impact-story.duplicate-prediction",
+        "change-impact-story.unknown-evidence"
+      ],
+      "paths": [
+        "/observations/1",
+        "/observations/2/span",
+        "/predictions/0/target",
+        "/predictions/2/target",
+        "/predictions/3/evidence/0"
+      ],
+      "pos": {
+        "file": "docs/api/greet.md",
+        "line": 1,
+        "column": 1,
+        "endLine": 4,
+        "endColumn": 1
+      }
+    }
+  ]
+}
