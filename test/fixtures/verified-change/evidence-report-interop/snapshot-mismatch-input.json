@@ -1,0 +1,11 @@
+{
+  "id": "junit-other-snapshot",
+  "format": "junit",
+  "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites>\n  <testsuite name=\"unit\">\n    <testcase classname=\"a.B\" name=\"passes\" file=\"src/a.ts\" line=\"4\"/>\n    <testcase classname=\"a.B\" name=\"fails\"><failure message=\"boom\"/></testcase>\n    <testcase classname=\"a.B\" name=\"skips\"><skipped/></testcase>\n  </testsuite>\n</testsuites>\n",
+  "source": {
+    "kind": "test",
+    "origin": "https://ci.example.org/runs/44/tests"
+  },
+  "snapshot": "snap-2026-04-01",
+  "expectedSnapshot": "snap-2026-05-01"
+}

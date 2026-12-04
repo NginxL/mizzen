@@ -1,0 +1,12 @@
+{
+  "id": "sarif-run-42",
+  "format": "sarif",
+  "text": "{\n  \"version\": \"2.1.0\",\n  \"runs\": [\n    {\n      \"tool\": {\n        \"driver\": {\n          \"name\": \"eslint\"\n        }\n      },\n      \"results\": [\n        {\n          \"ruleId\": \"no-unused-vars\",\n          \"level\": \"error\",\n          \"message\": {\n            \"text\": \"unused variable\"\n          },\n          \"locations\": [\n            {\n              \"physicalLocation\": {\n                \"artifactLocation\": {\n                  \"uri\": \"src/a.ts\"\n                },\n                \"region\": {\n                  \"startLine\": 12,\n                  \"startColumn\": 3\n                }\n              }\n            }\n          ]\n        },\n        {\n          \"ruleId\": \"no-console\",\n          \"level\": \"warning\",\n          \"message\": {\n            \"text\": \"unexpected console\"\n          }\n        }\n      ]\n    },\n    {\n      \"tool\": {\n        \"driver\": {\n          \"name\": \"tsc\"\n        }\n      }\n    }\n  ]\n}\n",
+  "source": {
+    "kind": "ci",
+    "origin": "https://ci.example.org/runs/42"
+  },
+  "snapshot": "snap-2026-05-01",
+  "expectedSnapshot": "snap-2026-05-01",
+  "path": "reports/sarif.json"
+}

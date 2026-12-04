@@ -1,0 +1,12 @@
+{
+  "id": "sarif-broken",
+  "format": "sarif",
+  "text": "{\n  \"version\": \"2.1.0\",\n  bad\n}",
+  "source": {
+    "kind": "ci",
+    "origin": "https://ci.example.org/runs/43"
+  },
+  "snapshot": "snap-2026-05-01",
+  "expectedSnapshot": "snap-2026-05-01",
+  "path": "reports/sarif.json"
+}

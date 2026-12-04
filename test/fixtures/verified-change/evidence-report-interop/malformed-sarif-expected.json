@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "format": "sarif",
+  "id": "sarif-broken",
+  "snapshot": {
+    "id": "snap-2026-05-01",
+    "expected": "snap-2026-05-01",
+    "matches": true
+  },
+  "status": "invalid",
+  "reason": {
+    "code": "evidence-report.unreadable",
+    "message": "The SARIF report is not valid JSON: Expected double-quoted property name in JSON at position 26 (line 3 column 3)"
+  },
+  "records": [],
+  "problems": [
+    {
+      "code": "evidence-report.unreadable",
+      "severity": "error",
+      "message": "The SARIF report is not valid JSON: Expected double-quoted property name in JSON at position 26 (line 3 column 3)",
+      "pos": {
+        "file": "reports/sarif.json",
+        "line": 3,
+        "column": 3,
+        "endLine": 3,
+        "endColumn": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "format": "junit",
+  "id": "junit-broken",
+  "snapshot": {
+    "id": "snap-2026-05-01",
+    "expected": "snap-2026-05-01",
+    "matches": true
+  },
+  "status": "invalid",
+  "reason": {
+    "code": "evidence-report.unreadable",
+    "message": "The JUnit report is not valid XML: Missing end tag for element testcase (line 1, column 31)"
+  },
+  "records": [],
+  "problems": [
+    {
+      "code": "evidence-report.unreadable",
+      "severity": "error",
+      "message": "The JUnit report is not valid XML: Missing end tag for element testcase (line 1, column 31)",
+      "pos": {
+        "file": "reports/junit.xml",
+        "line": 1,
+        "column": 31,
+        "endLine": 1,
+        "endColumn": 31
+      }
+    }
+  ]
+}

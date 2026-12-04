@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "format": "sarif",
+  "id": "sarif-run-42",
+  "snapshot": {
+    "id": "snap-2026-05-01",
+    "expected": "snap-2026-05-01",
+    "matches": true
+  },
+  "status": "invalid",
+  "reason": {
+    "code": "evidence-report.failed",
+    "message": "The result records an error."
+  },
+  "records": [
+    {
+      "id": "sarif-run-42#eslint@run0:no-console@:0:0",
+      "status": "unknown",
+      "reason": {
+        "code": "evidence-report.unsettled",
+        "message": "The result is a warning finding, not a pass."
+      },
+      "source": {
+        "kind": "ci",
+        "origin": "https://ci.example.org/runs/42"
+      },
+      "snapshot": {
+        "id": "snap-2026-05-01",
+        "expected": "snap-2026-05-01",
+        "matches": true
+      }
+    },
+    {
+      "id": "sarif-run-42#eslint@run0:no-unused-vars@src/a.ts:12:3",
+      "status": "invalid",
+      "reason": {
+        "code": "evidence-report.failed",
+        "message": "The result records an error."
+      },
+      "source": {
+        "kind": "ci",
+        "origin": "https://ci.example.org/runs/42"
+      },
+      "snapshot": {
+        "id": "snap-2026-05-01",
+        "expected": "snap-2026-05-01",
+        "matches": true
+      },
+      "location": {
+        "path": "src/a.ts",
+        "line": 12,
+        "column": 3
+      },
+      "observation": {
+        "outcome": "failed"
+      }
+    },
+    {
+      "id": "sarif-run-42#tsc@run1:clean",
+      "status": "verified",
+      "reason": {
+        "code": "evidence-report.verified",
+        "message": "The run reported no result."
+      },
+      "source": {
+        "kind": "ci",
+        "origin": "https://ci.example.org/runs/42"
+      },
+      "snapshot": {
+        "id": "snap-2026-05-01",
+        "expected": "snap-2026-05-01",
+        "matches": true
+      },
+      "observation": {
+        "outcome": "passed"
+      }
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,12 @@
+{
+  "id": "coverage-broken",
+  "format": "coverage",
+  "text": "SF:src/a.ts\nDA:oops\nend_of_record",
+  "source": {
+    "kind": "benchmark",
+    "origin": "https://ci.example.org/runs/43/coverage"
+  },
+  "snapshot": "snap-2026-05-01",
+  "expectedSnapshot": "snap-2026-05-01",
+  "path": "reports/lcov.info"
+}
