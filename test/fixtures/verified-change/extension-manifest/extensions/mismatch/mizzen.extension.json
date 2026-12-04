@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "mismatch-extension",
+  "entry": "index.mjs",
+  "capabilities": ["content"],
+  "permissions": ["read"],
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "33b0ff20496158f9f20516f4af9061639748fd23ce01bc2b86488116125aa101"
+  }
+}
