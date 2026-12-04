@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "package": "0.3.0",
+  "entries": [
+    { "surface": "cli", "id": "conformance", "state": "active" },
+    { "surface": "cli", "id": "doctor", "state": "active" },
+    { "surface": "schema", "id": "change-envelope", "state": "active" },
+    { "surface": "schema", "id": "knowledge-bundle", "state": "active" },
+    { "surface": "sdk", "id": "diffKnowledgeSnapshots", "state": "active" },
+    { "surface": "sdk", "id": "legacyReadKnowledge", "state": "deprecated", "replacement": "readKnowledgeSnapshot", "removeIn": "0.4.0" },
+    { "surface": "sdk", "id": "readKnowledgeSnapshot", "state": "active" },
+    { "surface": "sdk", "id": "verifyKnowledgeSnapshot", "state": "active" }
+  ]
+}

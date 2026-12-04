@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "baseline": "0.2.8",
+  "candidate": "0.3.0",
+  "passed": true,
+  "changes": [
+    {
+      "surface": "sdk",
+      "id": "legacyReadKnowledge",
+      "change": "deprecated",
+      "breaking": false,
+      "announced": true,
+      "path": "/entries/5"
+    },
+    {
+      "surface": "sdk",
+      "id": "verifyKnowledgeSnapshot",
+      "change": "added",
+      "breaking": false,
+      "announced": true,
+      "path": "/entries/7"
+    }
+  ],
+  "problems": []
+}
