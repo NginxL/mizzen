@@ -81,10 +81,19 @@ test("an unknown key is an error, not a silent mapping", () => {
   assert.ok(parsed.config?.settings.some((setting) => setting.key === "sphinx.theme" && setting.state === "unsupported"));
 });
 
+test("an unknown top-level key and a sphinx value that is not a mapping are errors", () => {
+  const parsed = readTheDocsConfigurationOf(".readthedocs.yaml", "version: 2\nanalytics: true\nsphinx: docs/conf.py\n");
+  assert.deepEqual(positions(parsed.diagnostics), [
+    ["readthedocs.unknown", 2],
+    ["readthedocs.unknown", 3],
+  ]);
+  assert.ok(parsed.config?.settings.some((setting) => setting.key === "analytics" && setting.state === "unsupported"));
+});
+
 test("an unmapped builder and fail_on_warning are warnings, and the html builder stays the default", () => {
   const parsed = readTheDocsConfigurationOf(
     ".readthedocs.yaml",
-    "version: 2\nsphinx:\n  configuration: docs/conf.py\n  builder: singlehtml\n  fail_on_warning: true\n",
+    "version: 2\nsphinx:\n  configuration: docs/conf.py\n  builder: [singlehtml]\n  fail_on_warning: true\n",
   );
   assert.equal(parsed.config?.builder, "html");
   assert.deepEqual(positions(parsed.diagnostics), [

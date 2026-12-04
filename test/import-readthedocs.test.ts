@@ -137,6 +137,11 @@ test("a catalog names its language only when its path and page are readable", as
   assert.deepEqual(parse(outcome.config.contents).languages, undefined);
 });
 
+test("parseCatalog decodes tab and quote escapes and ignores an entry without msgstr", () => {
+  const messages = parseCatalog('msgid "A\\tB \\"quoted\\""\nmsgstr "A\\tB \\"نقل\\""\n\nmsgid "No translation"\n');
+  assert.deepEqual(messages, [{ msgid: 'A\tB "quoted"', msgstr: 'A\tB "نقل"', line: 1, msgstrLine: 2 }]);
+});
+
 test("parseCatalog reads multiline strings and skips the header and obsolete entries", () => {
   const messages = parseCatalog(
     [

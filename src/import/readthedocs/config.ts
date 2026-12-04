@@ -64,12 +64,6 @@ function lineOf(node: unknown, counter: LineCounter): number {
   return range === undefined ? 1 : counter.linePos(range[0]!).line;
 }
 
-/** The column of a YAML node. */
-function columnOf(node: unknown, counter: LineCounter): number {
-  const range = (node as { range?: readonly number[] } | null | undefined)?.range;
-  return range === undefined ? 1 : counter.linePos(range[0]!).col;
-}
-
 /** The scalar text of a node, or `undefined` for a map, a list, or nothing. */
 function scalarOf(node: unknown): string | undefined {
   return isScalar(node) && typeof node.value === "string" ? node.value : undefined;
@@ -81,11 +75,6 @@ function docsRootOf(configuration: string): string | undefined {
   const segments = path === "" ? [] : path.split("/");
   if (path.startsWith("/") || segments.includes("..")) return undefined;
   return segments.slice(0, -1).join("/");
-}
-
-/** Compares by code point, never by locale, so two runs order the same. */
-function byCodePoint(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /** Parses one config file. A missing or non-v2 `version` refuses the document, so the caller cannot guess keys. */
@@ -217,7 +206,7 @@ export function readTheDocsConfigurationOf(file: string, text: string): ReadTheD
     file,
     docsRoot,
     builder,
-    tools: [...tools].sort((a, b) => byCodePoint(a.tool, b.tool)),
+    tools: [...tools].sort((a, b) => (a.tool < b.tool ? -1 : a.tool > b.tool ? 1 : 0)),
     settings: [...settings].sort((a, b) => a.line - b.line),
   };
   return { config, diagnostics };
