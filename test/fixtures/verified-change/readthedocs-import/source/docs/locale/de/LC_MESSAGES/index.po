@@ -1,0 +1,6 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+
+msgid "# Read the Docs import"
+msgstr "# Read-the-Docs-Import"
