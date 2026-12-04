@@ -19,8 +19,8 @@ test("the 0.2.8 upgrade notes cover every changed config, schema, export, comman
 
 test("each acceptance case in the release scope appears next to its change in the notes and the changelog", () => {
   const changelog = read("CHANGELOG.md").split("\n## 0.2.7")[0]!;
-  const releaseFeatures = scope.features.filter((feature) => feature.release === undefined || feature.release === "0.2.8");
-  const cases = [...new Set(releaseFeatures.map((feature) => feature.case).filter((id): id is string => id?.startsWith("acc-") === true))];
+  const features = scope.features.filter((feature) => feature.release === undefined || feature.release === "0.2.8");
+  const cases = [...new Set(features.map((feature) => feature.case).filter((id): id is string => id?.startsWith("acc-") === true))];
   assert.equal(cases.length, 5);
   for (const id of cases) {
     assert.ok(guide.includes(`\`${id}\``), `the notes do not name ${id}`);
