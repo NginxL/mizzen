@@ -190,6 +190,8 @@ export interface Page {
   readonly blocks?: readonly Block[];
   /** Recorded test results keyed by the HTML code element’s `data-example-id`. Unrecorded fences have no entry. */
   readonly examples?: Readonly<Record<string, FenceExampleResult>>;
+  /** The page's interactive example, when its front matter declares one. */
+  readonly example?: import("./render.ts").InteractiveExample;
   /** The rendered body, with `data-source` on every block. */
   readonly html: string;
   /** The Markdown body without front matter, as the page's Markdown twin is written. */

@@ -1,6 +1,8 @@
 import type { Page, Site } from "./content.ts";
 import type { ListProps, RecordProps } from "./data.ts";
 import type { Pager, Trail } from "./nav.ts";
+import type { SandboxReceipt } from "./permissions.ts";
+import type { SourcePos } from "./source.ts";
 
 /** What a theme's component returns; the render host turns it into HTML. The engine does not look inside it. */
 export type RenderNode = unknown;
@@ -569,4 +571,126 @@ export interface PlaygroundView {
   readonly security: readonly PlaygroundSecurityChoice[];
   readonly status: PlaygroundStatus;
   readonly response?: PlaygroundResponseView;
+}
+
+/** One file an interactive example publishes. The URL is content-addressed, so its digest is part of its address. */
+export interface ExampleAsset {
+  /** The file's path inside the example folder, with `/` separators. */
+  readonly path: string;
+  /** Its public URL, including `base`, with the SHA-256 of its bytes in the path. */
+  readonly url: string;
+  /** SHA-256 of the file's bytes, as 64 lowercase hex characters. */
+  readonly sha256: string;
+  /** The file's byte length. */
+  readonly bytes: number;
+}
+
+/** One source file of an interactive example, published with its URL. */
+export interface ExampleSourceFile {
+  /** The file's path inside the example folder, with `/` separators. */
+  readonly path: string;
+  /** The language its fence or filename names, for a syntax highlighter. */
+  readonly language: string;
+  /** The file's text, byte-for-byte. */
+  readonly code: string;
+  readonly sha256: string;
+  readonly url: string;
+}
+
+/** A hosted provider an interactive example can open in. */
+export type ExampleProvider = "stackblitz" | "codesandbox";
+
+/** The four states a renderer shows for an interactive example. */
+export type ExampleState = "loading" | "ready" | "failed" | "unsupported";
+
+/** The pinned runtime of an example: its name and exact version. */
+export interface ExampleRuntime {
+  readonly name: string;
+  readonly version: string;
+}
+
+/**
+ * One provider payload, generated from the locked files and dependencies. A provider is active only when the example
+ * opted in: `active` is `false` and `url` is absent otherwise, so a theme never loads a third party without consent.
+ */
+export interface ExampleEmbed {
+  readonly version: 1;
+  readonly provider: ExampleProvider;
+  /** True only when the example listed the provider in its `embeds`. */
+  readonly active: boolean;
+  /** The endpoint a consumer submits, or opens when `url` is present. */
+  readonly action: string;
+  readonly method: "POST" | "GET";
+  /** The project's files in path order. */
+  readonly files: Readonly<Record<string, string>>;
+  /** The pinned dependency versions in name order. */
+  readonly dependencies: Readonly<Record<string, string>>;
+  readonly runtime: ExampleRuntime;
+  /** Flattened form fields, present for a provider whose endpoint takes a form post. */
+  readonly fields?: Readonly<Record<string, string>>;
+  /** The CodeSandbox `parameters` value, an unstable-format container a consumer passes through. */
+  readonly parameters?: string;
+  /** The URL an active embed or link opens; absent unless `active`. */
+  readonly url?: string;
+}
+
+/** The static fallback of an interactive example: usable without JavaScript or a provider. */
+export interface ExampleFallback {
+  /** The author's explanation, as written. */
+  readonly explanation: string;
+  /** The files' code, in path order, for a static listing. */
+  readonly files: readonly { readonly path: string; readonly language: string; readonly code: string }[];
+  /** A complete, escaped `<figure>` a theme prints when no script or provider is available. */
+  readonly html: string;
+}
+
+/** What a consumer needs to place and label an embed's frame accessibly. */
+export interface ExampleFrame {
+  /** The iframe `title`, which names the example. */
+  readonly title: string;
+  /** The iframe `tabindex`; `0` keeps the frame in the keyboard order. */
+  readonly tabIndex: 0;
+  /** The iframe `allow` value. */
+  readonly allow: "fullscreen";
+}
+
+/** A positioned runtime failure, so a reader can find the line that failed. */
+export interface ExampleError {
+  readonly code: string;
+  readonly message: string;
+  readonly pos: SourcePos;
+}
+
+/**
+ * One interactive example on a page: the public renderer payload. It carries the pinned runtime and dependencies, the
+ * content-addressed files, both provider payloads, and the static fallback. A theme renders it; the engine never loads
+ * a provider or a script for it.
+ */
+export interface InteractiveExample {
+  readonly version: 1;
+  readonly name: string;
+  readonly language: string;
+  /** The entry file's path inside the example folder. */
+  readonly entry: string;
+  /** The state this build can vouch for. `loading` is a renderer state before the first script runs. */
+  readonly state: ExampleState;
+  /** Every state the renderer may show, so a consumer handles the whole set. */
+  readonly states: readonly ExampleState[];
+  readonly runtime: ExampleRuntime;
+  /** Pinned dependency versions in name order. */
+  readonly dependencies: Readonly<Record<string, string>>;
+  /** The published files in path order. */
+  readonly files: readonly ExampleSourceFile[];
+  /** The file digests a host can check, in path order. */
+  readonly assets: readonly ExampleAsset[];
+  /** One payload per provider, in provider order. */
+  readonly embeds: readonly ExampleEmbed[];
+  readonly fallback: ExampleFallback;
+  readonly frame: ExampleFrame;
+  /** Where the page declared the example. */
+  readonly source: SourcePos;
+  /** Present when the last locked run failed, with the runtime's own source position when it printed one. */
+  readonly error?: ExampleError;
+  /** The sandbox receipt of the last locked run, when one was recorded. */
+  readonly receipt?: SandboxReceipt;
 }
