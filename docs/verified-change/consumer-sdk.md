@@ -143,3 +143,19 @@ verify, and diff from a clean project outside the repository, with no engine imp
 
 An absent or unexecuted case fails the release gate: this note and the acceptance test are the ledger evidence
 until the case is registered in `release/scope.json` with the release cut.
+
+## Acceptance evidence
+
+`acc-030-consumer-sdk` compiles with `tsc -p tsconfig.build.json` into a temporary folder and imports
+`dist/knowledge/public.js` from a clean project outside the repository, with no engine source import and no
+network. The observed result:
+
+- both checked-in snapshots verify with no problem and their ids match the fixtures;
+- `diffKnowledgeSnapshots` returns exactly `expected.json`: eight field changes and five entry changes in path
+  order, and the same report on a second call;
+- the tampered page returns `knowledge-bundle.content-mismatch` at `/entries/3/sha256`;
+- the missing graph returns `knowledge-bundle.missing-content` at `/entries/2`;
+- bundle version 2 returns `knowledge-bundle.version` at `/version`;
+- an absent manifest returns `consumer-sdk.missing` and non-JSON text returns `consumer-sdk.invalid-json`, both at
+  the empty pointer;
+- the directory contents are byte-identical after verify, so the SDK wrote nothing.
