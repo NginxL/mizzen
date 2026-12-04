@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "task": {
+    "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "goal": "Add the upgrade note to the install guide"
+  },
+  "snapshot": {
+    "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "data": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "config": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "tooling": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "id": "b57c9a8375ec215bec29b2ea7e96c0b7b5dffc36812812d8ccce77794a49d1ea"
+  },
+  "events": [
+    {
+      "sequence": 0,
+      "parent": null,
+      "stage": "context",
+      "kind": "context",
+      "capability": "pack",
+      "status": "ok",
+      "inputHash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "result": "packs/upgrade.json",
+      "subtask": "research",
+      "links": {
+        "pack": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    {
+      "sequence": 1,
+      "parent": 0,
+      "stage": "decision",
+      "kind": "decision",
+      "capability": "pack",
+      "status": "ok",
+      "inputHash": "3333333333333333333333333333333333333333333333333333333333333333",
+      "result": null,
+      "reason": "The install page is the source of truth.",
+      "policy": "policy.context-source"
+    },
+    {
+      "sequence": 2,
+      "parent": 1,
+      "stage": "edit",
+      "kind": "edit",
+      "capability": "edit.apply",
+      "status": "ok",
+      "inputHash": "4444444444444444444444444444444444444444444444444444444444444444",
+      "result": "upgrade.proof.json",
+      "file": "docs/install/upgrade.md",
+      "subtask": "write",
+      "links": {
+        "patch": "5555555555555555555555555555555555555555555555555555555555555555",
+        "span": { "line": 4, "column": 1, "endLine": 4, "endColumn": 9 },
+        "transaction": "6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": "7777777777777777777777777777777777777777777777777777777777777777"
+      }
+    },
+    {
+      "sequence": 3,
+      "parent": 2,
+      "stage": "verify",
+      "kind": "verify",
+      "capability": "edit.verify",
+      "status": "ok",
+      "inputHash": "8888888888888888888888888888888888888888888888888888888888888888",
+      "result": "checks/upgrade.txt",
+      "file": "docs/install/upgrade.md",
+      "subtask": "verify"
+    },
+    {
+      "sequence": 4,
+      "parent": 3,
+      "stage": "verify",
+      "kind": "verify",
+      "capability": "edit.verify",
+      "status": "failed",
+      "inputHash": "9999999999999999999999999999999999999999999999999999999999999999",
+      "result": "checks/staff-links.txt",
+      "file": "docs/internal/upgrade.md",
+      "subtask": "verify",
+      "reason": "The internal link check failed."
+    },
+    {
+      "sequence": 5,
+      "parent": 4,
+      "stage": "handoff",
+      "kind": "tool",
+      "capability": "handoff",
+      "status": "ok",
+      "inputHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": null
+    }
+  ],
+  "receipts": [
+    { "kind": "pack", "reference": "packs/upgrade.json" },
+    { "kind": "proof", "reference": "upgrade.proof.json" },
+    { "kind": "verification", "reference": "checks/upgrade.txt" },
+    { "kind": "diff", "reference": "diffs/internal-upgrade.diff" }
+  ]
+}

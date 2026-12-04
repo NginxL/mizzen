@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "trace": "trace.json",
+  "access": [
+    { "reference": "packs/upgrade.json", "visibility": "public" },
+    { "reference": "checks/upgrade.txt", "visibility": "public" },
+    { "reference": "checks/staff-links.txt", "visibility": ["staff"] },
+    { "reference": "docs/internal/upgrade.md", "visibility": ["staff"] },
+    { "reference": "diffs/internal-upgrade.diff", "visibility": "private" }
+  ],
+  "cases": [
+    {
+      "id": "public",
+      "audience": [],
+      "withheld": 3,
+      "state": "ok",
+      "change": ["upgrade.proof.json"],
+      "evidence": ["checks/upgrade.txt", "packs/upgrade.json", "upgrade.proof.json"],
+      "checks": [
+        { "sequence": 3, "capability": "edit.verify", "status": "ok", "result": "checks/upgrade.txt" },
+        { "sequence": 4, "capability": "edit.verify", "status": "failed" }
+      ],
+      "remaining": [
+        {
+          "sequence": 4,
+          "capability": "edit.verify",
+          "status": "failed",
+          "reason": "The internal link check failed."
+        }
+      ],
+      "receipts": ["packs/upgrade.json", "upgrade.proof.json", "checks/upgrade.txt"],
+      "withheldEvents": [4]
+    },
+    {
+      "id": "staff",
+      "audience": ["staff"],
+      "withheld": 1,
+      "state": "ok",
+      "change": ["upgrade.proof.json"],
+      "evidence": [
+        "checks/staff-links.txt",
+        "checks/upgrade.txt",
+        "packs/upgrade.json",
+        "upgrade.proof.json"
+      ],
+      "checks": [
+        { "sequence": 3, "capability": "edit.verify", "status": "ok", "result": "checks/upgrade.txt" },
+        { "sequence": 4, "capability": "edit.verify", "status": "failed", "result": "checks/staff-links.txt" }
+      ],
+      "remaining": [
+        {
+          "sequence": 4,
+          "capability": "edit.verify",
+          "status": "failed",
+          "reason": "The internal link check failed."
+        }
+      ],
+      "receipts": ["packs/upgrade.json", "upgrade.proof.json", "checks/upgrade.txt"],
+      "withheldEvents": []
+    }
+  ],
+  "failures": [
+    {
+      "id": "unsafe-reference",
+      "trace": "unsafe-trace.json",
+      "audience": [],
+      "codes": ["agent-handoff.trace"]
+    }
+  ]
+}
