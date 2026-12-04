@@ -1,4 +1,4 @@
-import type { Diagnostic } from "../contracts/index.ts";
+import type { Diagnostic, SourcePos } from "../contracts/index.ts";
 
 /** How the migration uses an input file. */
 export type ImportFileKind = "content" | "config" | "asset" | "unsupported";
@@ -54,6 +54,15 @@ export interface ImportedPage {
   readonly url?: string;
   /** The page's blocks, when the importer needs to report more than the whole page. */
   readonly blocks?: readonly ImportBlock[];
+  /** Assets decoded from this page's source, rather than copied from separate source files. */
+  readonly generatedAssets?: readonly GeneratedImportAsset[];
+  /** Generated Markdown lines whose origin is a structured value rather than a Markdown source line. */
+  readonly sourceRanges?: readonly { readonly firstLine: number; readonly lastLine: number; readonly pos: SourcePos }[];
+}
+
+export interface GeneratedImportAsset {
+  readonly destination: string;
+  readonly contents: Uint8Array;
 }
 
 /** One input file copied to the generated project unchanged. */

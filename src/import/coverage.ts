@@ -63,18 +63,19 @@ export function coverageReport(
   let totals: CoverageDelta = { before: ZERO, after: ZERO };
   for (const mapping of mappings) {
     const kept = mapping.destination !== undefined;
-    const blocks = mapping.kind === "content" ? (pageBySource.get(mapping.source)?.blocks?.length ?? 1) : 0;
+    const page = pageBySource.get(mapping.source);
+    const blocks = mapping.kind === "content" ? (page?.blocks?.length ?? 1) : 0;
     const pageLinks = linksBySource.get(mapping.source);
     const before: CoverageCounts = {
       blocks,
       links: pageLinks?.links ?? 0,
-      assets: mapping.kind === "asset" ? 1 : 0,
+      assets: mapping.kind === "asset" ? 1 : (page?.generatedAssets?.length ?? 0),
       unsupported: mapping.kind === "unsupported" ? 1 : 0,
     };
     const after: CoverageCounts = {
       blocks: kept ? before.blocks : 0,
       links: pageLinks?.rewritten ?? 0,
-      assets: mapping.kind === "asset" && kept ? 1 : 0,
+      assets: kept ? before.assets : 0,
       unsupported: 0,
     };
     files.push({

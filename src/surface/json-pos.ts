@@ -54,18 +54,20 @@ export function parseJsonWithPositions(text: string, file: string, rejectDuplica
   const whitespace = (): void => {
     while (index < text.length && " \t\r\n".includes(text[index] as string)) advance();
   };
-  const fail = (message: string): never => {
-    throw new JsonPositionError(message, { file, line, column, endLine: line, endColumn: column });
+  const fail = (message: string, at = point()): never => {
+    throw new JsonPositionError(message, { file, ...at, endLine: at.line, endColumn: at.column });
   };
   const string = (): string => {
     if (text[index] !== '"') fail("Expected a string");
     advance();
     let out = "";
     while (index < text.length) {
+      const start = point();
       const ch = advance();
       if (ch === '"') return out;
-      if (ch < " ") fail("Unescaped control character in string");
+      if (ch < " ") fail("Unescaped control character in string", start);
       if (ch === "\\") {
+        const escapeStart = point();
         const escape = advance();
         if (escape === "n") out += "\n";
         else if (escape === "t") out += "\t";
@@ -78,7 +80,7 @@ export function parseJsonWithPositions(text: string, file: string, rejectDuplica
           for (let i = 0; i < 4; i += 1) advance();
           out += String.fromCharCode(Number.parseInt(hex, 16));
         } else if (escape === '"' || escape === "\\" || escape === "/") out += escape;
-        else fail("Invalid string escape");
+        else fail("Invalid string escape", escapeStart);
         continue;
       }
       out += ch;
@@ -120,8 +122,7 @@ export function parseJsonWithPositions(text: string, file: string, rejectDuplica
         }
         fail("Expected a comma or a closing brace");
       }
-      const plain: Record<string, unknown> = {};
-      for (const [key, child] of members) plain[key] = child.value;
+      const plain = Object.fromEntries([...members].map(([key, child]) => [key, child.value]));
       return { value: plain, span: pos(start, point()), members };
     }
     if (ch === "[") {

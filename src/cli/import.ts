@@ -27,6 +27,7 @@ import { EXTERNAL_IMPORTERS } from "../import/external.ts";
 import { inventoryOf } from "../import/inventory.ts";
 import { readImportSource } from "../import/source.ts";
 import { docsifyImporter } from "../import/docsify/index.ts";
+import { jupyterImporter } from "../import/jupyter.ts";
 import { runAlgoliaImport } from "./import-algolia.ts";
 
 /** The importers `mizzen import <name>` can select. */
@@ -42,6 +43,7 @@ export const IMPORTERS: readonly Importer[] = [
   jekyllImporter,
   nextraImporter,
   docsifyImporter,
+  jupyterImporter,
   ...EXTERNAL_IMPORTERS,
 ];
 

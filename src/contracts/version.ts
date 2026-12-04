@@ -99,3 +99,6 @@ export const HUGO_IMPORT_VERSION = 1;
 
 /** The Docsify shell import: the parsed `window.$docsify` document and its positioned report. */
 export const DOCSIFY_IMPORT_VERSION = 1;
+
+/** The saved Jupyter notebook import and its positioned migration report. */
+export const JUPYTER_IMPORT_VERSION = 1;
