@@ -314,3 +314,58 @@ export interface KnowledgeBundleReadResult {
   readonly bundle?: PortableKnowledgeBundle;
   readonly problems: readonly KnowledgeBundleProblem[];
 }
+
+/**
+ * The Independent Read-only Consumer SDK (#1615, #1617, #1622): read one bundle directory, verify every byte it
+ * names, and compare two verified snapshots. Reading never writes, renders, or touches the network, and the diff
+ * keeps a fixed field and path order, so two consumers see the same report.
+ */
+
+/** How one manifest value or entry changed between two snapshots. */
+export type KnowledgeSnapshotChangeKind = "added" | "removed" | "changed";
+
+/** One scalar manifest field whose value differs between two snapshots. */
+export interface KnowledgeSnapshotFieldChange {
+  /** Stable field name, such as `source.snapshot`, `policy.public`, or `graph.sha256`. */
+  readonly path: string;
+  readonly change: KnowledgeSnapshotChangeKind;
+  /** The earlier value, absent for `added`. */
+  readonly from?: string;
+  /** The later value, absent for `removed`. */
+  readonly to?: string;
+}
+
+/** One bundle entry added, removed, or changed between two snapshots. */
+export interface KnowledgeSnapshotEntryChange {
+  /** The bundle-relative entry path. */
+  readonly path: string;
+  readonly change: KnowledgeSnapshotChangeKind;
+  /** The earlier entry, absent for `added`. */
+  readonly from?: KnowledgeBundleEntry;
+  /** The later entry, absent for `removed`. */
+  readonly to?: KnowledgeBundleEntry;
+}
+
+/** The deterministic comparison of two verified bundle snapshots. */
+export interface KnowledgeSnapshotDiff {
+  /** The consumer SDK format version. */
+  readonly version: 1;
+  /** The earlier snapshot id. */
+  readonly baseline: string;
+  /** The later snapshot id. */
+  readonly current: string;
+  /** True when no field and no entry differs. */
+  readonly identical: boolean;
+  /** Changed manifest fields, sorted by field name. */
+  readonly fields: readonly KnowledgeSnapshotFieldChange[];
+  /** Changed entries, sorted by path. */
+  readonly entries: readonly KnowledgeSnapshotEntryChange[];
+}
+
+/** The result of reading or verifying one bundle directory through the consumer SDK. */
+export interface KnowledgeSnapshotReadResult {
+  /** The consumer SDK format version. */
+  readonly version: 1;
+  readonly bundle?: PortableKnowledgeBundle;
+  readonly problems: readonly KnowledgeBundleProblem[];
+}
