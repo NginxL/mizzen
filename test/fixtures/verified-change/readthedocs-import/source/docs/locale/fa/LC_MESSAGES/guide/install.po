@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+
+msgid "# Install"
+msgstr "# نصب"
+
+msgid "Run the command."
+msgstr ""
