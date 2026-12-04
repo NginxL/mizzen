@@ -1,5 +1,6 @@
 import type { Page, Site } from "../../contracts/index.ts";
 import type {
+  OfflineExportBookmark,
   OfflineExportFormat,
   OfflineExportManifest,
   OfflineExportMetadata,
@@ -45,6 +46,27 @@ export function exportMetadata(site: Site, scopeVersion: string, locale: string)
   };
 }
 
+/**
+ * The document outline: each exported page at level 0, then the headings the page's table-of-contents setting lists,
+ * in document order. The anchors are the ids the print document gives the page section and each heading.
+ */
+export function exportBookmarks(site: Site, pages: readonly OfflineExportPage[]): OfflineExportBookmark[] {
+  const byUrl = new Map(site.pages.map((page) => [page.url, page]));
+  const bookmarks: OfflineExportBookmark[] = [];
+  pages.forEach((entry, index) => {
+    bookmarks.push({ level: 0, title: entry.title, url: entry.url, anchor: `doc-${index + 1}` });
+    const page = byUrl.get(entry.url);
+    if (page === undefined || page.toc === false) return;
+    const toc = page.toc ?? { min: 2, max: 3 };
+    for (const heading of page.headings) {
+      if (heading.toc === false) continue;
+      if (heading.depth < toc.min || heading.depth > toc.max) continue;
+      bookmarks.push({ level: heading.depth - 1, title: oneLine(heading.text), url: entry.url, anchor: heading.id });
+    }
+  });
+  return bookmarks;
+}
+
 /** The manifest's fields before its own snapshot hash is computed. */
 type ManifestBody = Omit<OfflineExportManifest, "snapshot">;
 
@@ -78,11 +100,13 @@ export function exportManifest(site: Site, options: OfflineExportOptions = {}): 
     formats,
     ...(options.asOf === undefined ? {} : { asOf: options.asOf }),
   };
+  const pages = exportPages(site, audience, locale);
   const body: ManifestBody = {
     version: 1,
     scope,
     metadata: exportMetadata(site, scopeVersion, locale),
-    pages: exportPages(site, audience, locale),
+    pages,
+    bookmarks: exportBookmarks(site, pages),
   };
   return { ...body, snapshot: digest(body) };
 }

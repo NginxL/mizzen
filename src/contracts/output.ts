@@ -414,6 +414,19 @@ export interface OfflineExportManifest {
   readonly metadata: OfflineExportMetadata;
   /** Every page, in the declared reading order. */
   readonly pages: readonly OfflineExportPage[];
+  /** The document outline: each page, then its listed headings, in reading order. */
+  readonly bookmarks: readonly OfflineExportBookmark[];
   /** SHA-256 of the manifest without this field. */
   readonly snapshot: string;
+}
+
+/** One entry of the document outline a PDF or a table of contents prints. */
+export interface OfflineExportBookmark {
+  /** 0 for a page, 1 for a top-level heading, and deeper for a nested one. */
+  readonly level: number;
+  readonly title: string;
+  /** The page the bookmark points into. */
+  readonly url: string;
+  /** The anchor inside the print document: a page section id or a heading id. */
+  readonly anchor: string;
 }

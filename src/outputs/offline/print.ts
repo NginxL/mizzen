@@ -25,12 +25,23 @@ export function printableBody(html: string): string {
     .replace(/\son[a-z]+="[^"]*"/gi, "");
 }
 
-/** The table of contents: one link per exported page, in the declared reading order. */
+/** The table of contents: one entry per exported page and its listed headings, in the declared reading order. */
 export function tableOfContents(manifest: OfflineExportManifest): string {
-  const items = manifest.pages.map(
-    (page, index) => `      <li><a href="#doc-${index + 1}">${escapeHtml(oneLine(page.title))}</a></li>`,
-  );
-  return ["  <nav class=\"export-toc\" aria-label=\"Contents\">", "    <h2>Contents</h2>", "    <ol>", ...items, "    </ol>", "  </nav>"].join("\n");
+  const lines: string[] = ['  <nav class="export-toc" aria-label="Contents">', "    <h2>Contents</h2>", "    <ol>"];
+  let insidePage = false;
+  for (const bookmark of manifest.bookmarks) {
+    if (bookmark.level === 0) {
+      if (insidePage) lines.push("      </ol></li>");
+      lines.push(`      <li><a href="#${escapeHtml(bookmark.anchor)}">${escapeHtml(oneLine(bookmark.title))}</a>`);
+      lines.push("      <ol>");
+      insidePage = true;
+    } else {
+      lines.push(`        <li><a href="#${escapeHtml(bookmark.anchor)}">${escapeHtml(oneLine(bookmark.title))}</a></li>`);
+    }
+  }
+  if (insidePage) lines.push("      </ol></li>");
+  lines.push("    </ol>", "  </nav>");
+  return lines.join("\n");
 }
 
 /** The print stylesheet: readable type, logical page breaks, and the printed destination of an external link. */
