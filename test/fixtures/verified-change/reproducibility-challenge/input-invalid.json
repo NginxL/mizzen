@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "builds": [
+    {
+      "id": "clean-a",
+      "inputs": {
+        "locks": {
+          "mizzen.lock.json": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+        },
+        "data": {
+          "data/authors.json": "47d74f783ea03c60b6baea49c37437065a1cdc7336f678fe564018b4d27a0626"
+        },
+        "content": {
+          "index.md": "8a6bb18a6e5c890a8e7705876631d5b592db54bf265d24a28876f2f9fb0700fe",
+          "plan.md": "66fc008bb6864306724f1c7c7bb1a11e0c6303c6a879e523cdc5370bcb25171a",
+          "../escape.md": "8a6bb18a6e5c890a8e7705876631d5b592db54bf265d24a28876f2f9fb0700fe"
+        }
+      },
+      "config": {
+        "sha256": "b79606fb3afea5bd1609ed40b622142f1c98125abcfe89a76a661b0e8e343910",
+        "referenceDate": "2026-1-1"
+      },
+      "tools": {
+        "mizzen": "0.2.8",
+        "node": "24.0.0",
+        "theme": {
+          "name": "lateen",
+          "version": "0.2.8"
+        }
+      },
+      "environment": {
+        "timezone": "UTC",
+        "locale": "en-US",
+        "lang": "en-US"
+      },
+      "outputs": {
+        "hash": "989af432752004be607d6d1d0e337f19ee006056137e7b27d391c1010850314a",
+        "files": {
+          "index.html": "NOT-A-DIGEST",
+          "assets/site.css": "097539e15b736fd24568622d4d5e3460d5261766b4eda30567868e63ef1c0f77",
+          "private/plan/index.html": "310fe7345d4473badcc2fd0f03d3ff2643d04ed055cda496a7a237912c99067d"
+        }
+      }
+    }
+  ],
+  "public": [
+    "index.html",
+    "index.html",
+    "../escape"
+  ]
+}

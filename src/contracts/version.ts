@@ -81,3 +81,6 @@ export const RELEASE_EVIDENCE_PACK_VERSION = 1;
 
 /** The Verification Timeline: the HTML and JSONL projection of a trace's task, change, check, approval, and publish proposal. */
 export const VERIFICATION_TIMELINE_VERSION = 1;
+
+/** The Public Reproducibility Comparison: the public input, JSON report, and HTML rendering of two isolated builds. */
+export const REPRODUCIBILITY_COMPARISON_VERSION = 1;
