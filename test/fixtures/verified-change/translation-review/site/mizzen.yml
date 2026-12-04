@@ -1,0 +1,12 @@
+title: Lantern Handbook
+lang: en
+languages:
+  - code: fr-CA
+    name: Canadian French
+    prefix: /fr-ca
+  - code: fr
+    name: French
+    prefix: /fr
+  - code: en
+    name: English
+    prefix: ""

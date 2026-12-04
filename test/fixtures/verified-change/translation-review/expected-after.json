@@ -1,0 +1,14 @@
+{
+  "records": [
+    [null,"/batteries/","en","source","en","/batteries/","source","source-page"],
+    [null,"/batteries/","fr","fallback","en","/batteries/","source","source-page"],
+    [null,"/batteries/","fr-CA","fallback","en","/batteries/","source","source-page"],
+    [null,"lantern","en","source","en","/lantern/","source","source-page"],
+    [null,"lantern","fr","translation","fr","/fr/lantern/","stale","source-changed"],
+    [null,"lantern","fr-CA","fallback","fr","/fr/lantern/","stale","source-changed"],
+    ["v1","lantern","en","source","en","/v1/lantern/","source","source-page"],
+    ["v1","lantern","fr","fallback","en","/v1/lantern/","source","source-page"],
+    ["v1","lantern","fr-CA","fallback","en","/v1/lantern/","source","source-page"]
+  ],
+  "problems": []
+}

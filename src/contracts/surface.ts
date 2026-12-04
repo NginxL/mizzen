@@ -8,6 +8,7 @@
  * apart from a gap, so a deliberately undocumented item is never counted as missing.
  */
 import type { SourcePos } from "./source.ts";
+import type { TranslationReviewReport } from "./translation.ts";
 
 /** The surface format this engine writes and reads. */
 export type SurfaceVersion = 1;
@@ -193,6 +194,8 @@ export interface SurfaceReport {
   readonly coverage: SurfaceCoverage;
   /** Findings the adapters made, sorted by code then message. */
   readonly findings: readonly SurfaceFinding[];
+  /** Source-bound localization status, when the site configures languages. */
+  readonly translationReview?: TranslationReviewReport;
 }
 
 /** What happened to one item between two reports. */

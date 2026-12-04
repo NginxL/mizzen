@@ -83,6 +83,7 @@ test("the packed entry points export version and the contracts, and nothing else
     "THEME_CONTRACT_MAJOR",
     "THEME_CONTRACT_MINOR",
     "TOOL_CONTRACT_VERSION",
+    "TRANSLATION_REVIEW_VERSION",
     "UNKNOWN_EVIDENCE_MAP_VERSION",
     "VERIFICATION_TIMELINE_VERSION",
     "VERIFIED_DIFF_SHARE_VERSION",

@@ -40,6 +40,7 @@ Front matter is a YAML block between two `---` lines at the top of a `.md` or `.
 | `toc` | `false` or object | keys `min`, `max` | `false` turns the table of contents off for this page; `{ min, max }` sets the heading levels it lists, 1 to 6. See [Table of contents control](/toc/). |
 | `tool` | string or object | keys `module`, `data`, `network`, `maxBytes`, `allowImpure` | A page tool. A string copies that one file under the same path. An object names a tool module the build compiles for the browser and checks. See [Tool island](/tool-island/). |
 | `translation_key` | string | not empty | Links a page to its translations. Use the same key on every translation. |
+| `translation_review` | object | `source_sha256`, `status` | Binds a translation to the source hash shown by `mizzen surface --json`. Use `status: reviewed` after reviewing that revision, or `status: pending` to record it without approval. |
 | `updated` | string | `^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?( ?(Z\|[+-]\d{2}:?\d{2}))?)?$` | The date the page was last substantially edited; `sitemap.xml` uses it as `lastmod`. |
 
 ## Folder defaults

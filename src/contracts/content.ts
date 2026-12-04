@@ -7,6 +7,7 @@ import type { SiteNetwork } from "./network.ts";
 import type { VisibilityValue, SiteAccess } from "./permissions.ts";
 import type { PreparedReport, ReportView } from "./report.ts";
 import type { SourcePos } from "./source.ts";
+import type { TranslationReviewInput, TranslationReviewSource } from "./translation.ts";
 
 /** What a page is: Markdown or HTML content (`doc`), a page with its own program (`app`), or a file copied as is (`asset`). */
 export type PageKind = "doc" | "app" | "asset";
@@ -62,6 +63,8 @@ export interface FrontMatter {
   readonly image?: string;
   /** Links translations of the same page. */
   readonly translation_key?: string;
+  /** Binds a translation's review to an explicitly recorded source revision. */
+  readonly translation_review?: TranslationReviewInput;
   /** An explicit statement of how certain this page is, and the scope that limits it. */
   readonly knowledge?: unknown;
   /** Product behaviors this page documents, with their public surface, tests, evidence, and versions. */
@@ -202,6 +205,8 @@ export interface Page {
   readonly html: string;
   /** The Markdown body without front matter, as the page's Markdown twin is written. */
   readonly markdown: string;
+  /** Source-fingerprint and explicit review metadata for a localized document. */
+  readonly translationReview?: TranslationReviewSource;
   /** What kind of page this is. */
   readonly kind: PageKind;
   /** The page's resolved visibility rule, after its collection and the site filled an absent value. */

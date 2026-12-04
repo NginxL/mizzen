@@ -1,0 +1,20 @@
+{
+  "records": [
+    [null,"/batteries/","en","source","en","/batteries/","source","source-page"],
+    [null,"/batteries/","fr","fallback","en","/batteries/","source","source-page"],
+    [null,"/batteries/","fr-CA","fallback","en","/batteries/","source","source-page"],
+    [null,"/static/","en","source","en","/static/","unknown","unsupported-page"],
+    [null,"/static/","fr","fallback","en","/static/","unknown","unsupported-page"],
+    [null,"/static/","fr-CA","fallback","en","/static/","unknown","unsupported-page"],
+    [null,"lantern","en","source","en","/lantern/","source","source-page"],
+    [null,"lantern","fr","translation","fr","/fr/lantern/","invalid","invalid-declaration"],
+    [null,"lantern","fr-CA","fallback","fr","/fr/lantern/","invalid","invalid-declaration"],
+    ["v1","lantern","en","source","en","/v1/lantern/","source","source-page"],
+    ["v1","lantern","fr","fallback","en","/v1/lantern/","source","source-page"],
+    ["v1","lantern","fr-CA","fallback","en","/v1/lantern/","source","source-page"]
+  ],
+  "problems": [
+    ["translation-review.invalid","warning","fr/lantern.md",3,1],
+    ["translation-review.unsupported","warning","static.html",4,1]
+  ]
+}

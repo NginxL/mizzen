@@ -39,6 +39,7 @@ const CATEGORY = /(^|\/)_category_\.(?:json|ya?ml)$/;
 const VERSION_FILE = /^versions\.json$/;
 const VERSIONED_DOCS = "versioned_docs/";
 const I18N_DOCS = /^i18n\/([^/]+)\/docusaurus-plugin-content-docs\/(current|version-[^/]+)\/(.+)$/;
+const I18N_CATALOG = /^i18n\/[^/]+\/(?:code\.json|docusaurus-[^/]+\/[^/]+\.json)$/;
 
 /** An error at the first line of `file`, the only position a missing-folder finding has. */
 function finding(id: string, message: string, file: string): Diagnostic {
@@ -95,11 +96,11 @@ function generatedConfig(lang: string, languages: readonly string[]): ImportedCo
   const lines = ["title: Imported site", `lang: ${JSON.stringify(lang)}`];
   if (languages.length > 0) {
     lines.push("languages:");
-    for (const code of languages) {
+    for (const code of [lang, ...languages]) {
       lines.push(
         `  - code: ${JSON.stringify(code)}`,
         `    name: ${JSON.stringify(code)}`,
-        `    prefix: ${JSON.stringify(`/${code}`)}`,
+        `    prefix: ${JSON.stringify(code === lang ? "" : `/${code}`)}`,
       );
     }
   }
@@ -279,12 +280,19 @@ export const docusaurusImporter: Importer = {
     }
 
     for (const path of source.files) {
+      if (I18N_CATALOG.test(path)) {
+        const reason = "Docusaurus UI message catalogs cannot be bound to a documentation source revision";
+        files.push({ path, kind: "unsupported", reason });
+        diagnostics.push(warning("import.translation-catalog-unsupported", reason, path));
+        continue;
+      }
       const match = I18N_DOCS.exec(path);
       if (match === null) continue;
       const locale = match[1]!;
       const scope = match[2]!;
       const rest = match[3]!;
-      const section = sections.find((entry) => rest.startsWith(`${entry.path}/`));
+      const namedSection = sections.find((entry) => rest.startsWith(`${entry.path}/`));
+      const section = namedSection ?? (sections.length === 1 ? sections[0] : undefined);
       if (section === undefined) {
         files.push({ path, kind: "unsupported", reason: "no docs section holds this translated page" });
         continue;
@@ -293,13 +301,15 @@ export const docusaurusImporter: Importer = {
         files.push({ path, kind: "unsupported", reason: "translated assets outside a docs page are not migrated" });
         continue;
       }
-      const inside = rest.slice(section.path.length + 1);
+      const inside = namedSection === undefined ? rest : rest.slice(section.path.length + 1);
       const archived = scope === "current" ? undefined : scope.slice("version-".length);
       const destination =
         archived === undefined
           ? `${locale}/${section.path}/${inside}`
           : `${locale}/${section.path}/${versionFolder(archived)}/${inside}`;
-      addPage(path, destination, section, rest, undefined, locale);
+      addPage(path, destination, section, `${section.path}/${inside}`, undefined, locale);
+      diagnostics.push(warning("import.translation-review-unverified",
+        "The localized page was migrated without evidence of which source revision was reviewed.", path));
     }
 
     const urlOwner = new Map<string, string>();

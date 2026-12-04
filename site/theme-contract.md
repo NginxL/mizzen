@@ -24,6 +24,7 @@ The numbers are plain integers. Read them as numbers; do not build them from, or
 | 1.6 | 0.2.9 | The interactive example payload on a page, after the deploy and playground additions. Additive. |
 | 1.7 | 0.2.9 | The editorial state on a page, the editorial queue entry, and the withheld page on the site. Additive. |
 | 1.8 | 0.2.9 | The offline export document, PDF, and receipt records. Additive. |
+| 1.9 | 0.3.0 | Optional source hash and translation review metadata on pages. Additive. |
 
 ## The deprecation rule
 
