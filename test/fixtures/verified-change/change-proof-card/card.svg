@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Change proof card: verified">
+  <rect width="1200" height="630" fill="#ffffff"/>
+  <g font-family="sans-serif" fill="#111111">
+      <text x="64" y="96" font-size="28" font-weight="bold">Change proof</text>
+      <text x="64" y="168" font-size="56" font-weight="bold">verified</text>
+      <text x="64" y="260" font-size="20">repository: mizzen @ abc1234</text>
+      <text x="64" y="294" font-size="20">change: a45e77fe93375db692f33557e9642e5f63f1ba972d0e716b69957e27ac306b3d</text>
+      <text x="64" y="328" font-size="20">base: 84be871f401f47730102a58464407fbde7c4aff5cb51b03192f7ad6ada8de19a (1 file)</text>
+      <text x="64" y="362" font-size="20">target: 724f3dba5776ec8a731e145a2ab18daea55b741fac8504883fd19b71debd826c (1 file)</text>
+      <text x="64" y="396" font-size="20">scope: pages /docs/install/; symbols build; files 1</text>
+      <text x="64" y="430" font-size="20">checks: 1 of 1 passed</text>
+      <text x="64" y="464" font-size="20">receipt: cd5a8ad320cdec654bffd791ec4894f56a485ac633e34dc526abd0bac7d3f4f8 https://evidence.example/mizzen/change-proof-card.json</text>
+  </g>
+</svg>
