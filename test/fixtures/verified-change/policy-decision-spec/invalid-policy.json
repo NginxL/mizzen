@@ -1,0 +1,16 @@
+{
+  "policy": {
+    "version": 1,
+    "task": "broken-maintenance",
+    "capabilities": { "write": true }
+  },
+  "snapshot": "snap-2026-05-01",
+  "requests": [
+    {
+      "capability": "write",
+      "actor": { "agent": "agent-writer", "client": "cli/1.0", "credential": "key-writer" },
+      "path": "docs/guide.md",
+      "scope": { "pages": ["docs/guide.md"], "blocks": [], "collections": [], "files": [] }
+    }
+  ]
+}

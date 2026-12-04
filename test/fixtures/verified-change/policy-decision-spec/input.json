@@ -1,0 +1,95 @@
+{
+  "policy": {
+    "version": 1,
+    "task": "docs-maintenance",
+    "capabilities": { "read": true, "write": true, "execute": true, "network": true, "publish": false },
+    "read": {
+      "public": true,
+      "audiences": ["staff"],
+      "pages": ["docs/**"],
+      "collections": ["guide"],
+      "fields": { "guide": ["title"] }
+    },
+    "write": {
+      "paths": ["docs/**"],
+      "scope": { "pages": ["docs/**"], "blocks": [], "collections": [], "files": [] }
+    },
+    "check": {
+      "runners": [{ "name": "unit", "inputs": ["src/**"], "resources": ["repo"] }]
+    },
+    "network": {
+      "destinations": ["https://api.example.org"],
+      "stages": ["verify"]
+    },
+    "approvals": { "read": false, "write": true, "execute": false, "network": false, "publish": false }
+  },
+  "snapshot": "snap-2026-05-01",
+  "requests": [
+    {
+      "capability": "read",
+      "actor": { "agent": "agent-reader", "client": "cli/1.0", "credential": "key-reader" },
+      "delegator": { "kind": "person", "id": "person-1", "grant": "grant-reader" },
+      "resource": { "kind": "page", "id": "docs/index.md" }
+    },
+    {
+      "capability": "read",
+      "actor": { "agent": "agent-reader", "client": "cli/1.0", "credential": "key-reader" },
+      "operation": "read",
+      "resource": { "kind": "page", "id": "staff/secrets.md", "classification": "secret" }
+    },
+    {
+      "capability": "read",
+      "actor": { "agent": "agent-reader", "client": "cli/1.0", "credential": "key-reader" },
+      "resource": { "kind": "page", "id": "docs/vendor.md", "audiences": ["vendors"] }
+    },
+    {
+      "capability": "write",
+      "actor": { "agent": "agent-writer", "client": "cli/1.0", "credential": "key-writer" },
+      "operation": "propose-edit",
+      "path": "docs/guide.md",
+      "scope": { "pages": ["docs/guide.md"], "blocks": [], "collections": [], "files": [] },
+      "approvals": [
+        {
+          "id": "approval-write-1",
+          "capability": "write",
+          "principal": "person-1",
+          "decision": "approved",
+          "reason": "The guide edit is approved for this snapshot.",
+          "snapshot": "snap-2026-05-01",
+          "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+          "files": ["docs/**"],
+          "actor": "agent-writer"
+        }
+      ]
+    },
+    {
+      "capability": "write",
+      "actor": { "agent": "agent-writer", "client": "cli/1.0", "credential": "key-writer" },
+      "path": "src/main.ts",
+      "scope": { "pages": ["src/main.ts"], "blocks": [], "collections": [], "files": [] }
+    },
+    {
+      "capability": "execute",
+      "actor": { "agent": "agent-runner", "client": "cli/1.0", "credential": "key-runner" },
+      "runner": "unit",
+      "inputs": ["src/a.ts"],
+      "resources": ["repo"]
+    },
+    {
+      "capability": "execute",
+      "actor": { "agent": "agent-runner", "client": "cli/1.0", "credential": "key-runner" },
+      "runner": "shell"
+    },
+    {
+      "capability": "network",
+      "actor": { "agent": "agent-runner", "client": "cli/1.0", "credential": "key-runner" },
+      "destination": "https://reports.internal.example/v1",
+      "stage": "verify"
+    },
+    {
+      "capability": "publish",
+      "actor": { "agent": "agent-publisher", "client": "cli/1.0", "credential": "key-publisher" },
+      "operation": "propose-publish"
+    }
+  ]
+}

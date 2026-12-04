@@ -386,6 +386,79 @@ export interface AccessOperationDecision extends AccessDecision {
   readonly risk: AccessRisk;
 }
 
+/** The Portable Policy Decision format this build writes and reads. Additive fields keep it. */
+export type PolicyDecisionFormat = 1;
+
+/** What a replay decided for one request. */
+export type PolicyDecisionOutcome = "allow" | "deny";
+
+/** The kind of resource a portable decision names: a read resource, or the path, runner, or destination it acts on. */
+export type PolicyDecisionResourceKind = AccessResourceKind | "path" | "runner" | "destination";
+
+/** The resource an allowed decision acted on; a denied decision never carries one. */
+export interface PolicyDecisionResource {
+  readonly kind: PolicyDecisionResourceKind;
+  readonly id: string;
+}
+
+/**
+ * One portable allow/deny decision: the actor, the resource (allowed only), the policy fingerprint, the snapshot, the
+ * approval reference, and the rule that decided it. A denial carries an {@link AccessDenial} and no resource, so the
+ * requester never learns a source, path, page, audience, or value it may not see. Authentication belongs to the host;
+ * replay only reads the identity the caller already verified.
+ */
+export interface PortablePolicyDecision {
+  readonly version: PolicyDecisionFormat;
+  readonly decision: PolicyDecisionOutcome;
+  readonly capability: AccessCapability;
+  /** The operation the request was made through, when it named one. */
+  readonly operation?: AccessOperation;
+  /** The verified agent that made the request; null for an unattributed build. */
+  readonly actor: AgentIdentity | null;
+  /** The identity the agent acted for, when the request named one. */
+  readonly delegator?: AgentDelegation;
+  /** The capability, path, runner, or destination of an allowed decision; absent for every denial. */
+  readonly resource?: PolicyDecisionResource;
+  /** The SHA-256 of the normalized policy the decision was made under. */
+  readonly policy: string;
+  readonly snapshot: string;
+  /** The approval id that covered the request; null when no approval was used. */
+  readonly approval: string | null;
+  readonly rule: string;
+  readonly reason: string;
+  /** The machine-readable denial; present exactly when `decision` is `deny`. */
+  readonly denial?: AccessDenial;
+}
+
+/** One request in a replay: the same shape an access decision takes, without the task and snapshot the replay fixes. */
+export interface PolicyDecisionRequest extends Omit<AccessRequest, "task" | "snapshot"> {}
+
+/** A fixed policy and snapshot, with the requests to replay against them. */
+export interface PolicyDecisionInput {
+  /** The version-1 access policy document; parsed before any decision. */
+  readonly policy: unknown;
+  /** The one snapshot every request is replayed against. */
+  readonly snapshot: string;
+  readonly requests: readonly PolicyDecisionRequest[];
+}
+
+/** Every decision one fixed policy and snapshot produced, sorted so replay order never changes the bytes. */
+export interface PolicyDecisionReport {
+  readonly version: PolicyDecisionFormat;
+  /** The task named by the fixed policy. */
+  readonly task: string;
+  readonly snapshot: string;
+  /** The SHA-256 of the normalized policy. */
+  readonly policy: string;
+  readonly decisions: readonly PortablePolicyDecision[];
+}
+
+/** A report, or every reason the replay was refused before it decided. */
+export interface PolicyDecisionReplayResult {
+  readonly report?: PolicyDecisionReport;
+  readonly problems: readonly AccessPolicyProblem[];
+}
+
 /** One audit line: the task, actor, capability, decision, rule, and approval, never the content. */
 export interface AccessAuditRecord {
   readonly version: 1;
