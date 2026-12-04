@@ -88,6 +88,14 @@ test("a fragment in the target wins over the old one, and a target query joins w
   assert.equal(landing(b, "?q=1", "#old"), "/new/?v=2&q=1#own");
 });
 
+test("a query on the base path stays on that path in HTML and is stripped with the base in _redirects", async () => {
+  const model = site([], { "/old.html": "/docs?v=2#top" });
+  const files = await redirects.run({ ...model, config: { ...model.config, base: "/docs" } }, ctx);
+  const html = String(files.find((f) => f.path === "old.html")?.contents);
+  assert.equal(landing(html, "?q=1", ""), "/docs?v=2&q=1#top");
+  assert.equal(files.find((f) => f.path === "_redirects")?.contents, "/old.html /?v=2#top 301\n");
+});
+
 test("a hostile query stays inert text", async () => {
   const files = await redirects.run(site([], { "/old.html": "/new/" }), ctx);
   const html = String(files.find((f) => f.path === "old.html")?.contents);

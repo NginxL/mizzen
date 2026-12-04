@@ -11,6 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { write as writeOrgPages } from "../../fixtures/org-pages/generate.ts";
+import { acceptRedirectFormats } from "./redirect-formats.ts";
 
 /** Runs one CLI command and returns its exit status and output. */
 export interface RunResult {
@@ -29,7 +30,7 @@ export interface CaseContext {
 export interface AcceptanceCase {
   readonly id: string;
   readonly title: string;
-  readonly run: (ctx: CaseContext) => void;
+  readonly run: (ctx: CaseContext) => void | string;
 }
 
 /** Writes `files` under `root`, creating parent folders. */
@@ -2074,6 +2075,7 @@ export const social = {
 
 /** Every required case, in the order a release runs them. */
 export const CASES: readonly AcceptanceCase[] = [
+  { id: "acc-030-redirect-formats", title: "Round-trip hosting redirect formats", run: acceptRedirectFormats },
   checkReports,
   externalEvidence,
   coverageDrivenAuthoring,

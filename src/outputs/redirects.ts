@@ -85,9 +85,15 @@ function originOf(site: Site): string | undefined {
 }
 
 /** The site-relative URL for a path written under `base`, adding `base` once. */
-function sitePath(path: string, base: string): string {
+export function sitePath(path: string, base: string): string {
   if (base === "" || path === base || path.startsWith(`${base}/`)) return path;
   return path === "/" ? `${base}/` : `${base}${path}`;
+}
+
+/** Split a root-relative target into its route and its untouched query/fragment. */
+export function splitRedirectTarget(target: string): [path: string, suffix: string] {
+  const end = target.search(/[?#]/);
+  return end === -1 ? [target, ""] : [target.slice(0, end), target.slice(end)];
 }
 
 /** Where a removed record's reader goes: the collection's list page when the site has one, else the home page. */
@@ -106,7 +112,8 @@ function configTarget(value: string, site: Site): string | undefined {
   if (/[\u0000-\u001f\u007f]/.test(target)) return undefined;
   if (/^https:\/\//i.test(target)) return target;
   if (!target.startsWith("/")) return undefined;
-  const path = sitePath(target, site.config.base);
+  const [route, suffix] = splitRedirectTarget(target);
+  const path = sitePath(route, site.config.base) + suffix;
   const origin = originOf(site);
   return origin === undefined ? path : `${origin}${path}`;
 }
@@ -284,7 +291,9 @@ function chainMessage(entry: Entry, target: string, path: readonly Entry[]): str
 
 /** The target written to `_redirects`: a site path is relative to the output folder, so `base` is stripped; an absolute URL is kept. */
 function redirectsTarget(target: string, base: string): string {
-  return target.startsWith("/") ? underBase(target, base) : target;
+  if (!target.startsWith("/")) return target;
+  const [path, suffix] = splitRedirectTarget(target);
+  return underBase(path, base) + suffix;
 }
 
 /**

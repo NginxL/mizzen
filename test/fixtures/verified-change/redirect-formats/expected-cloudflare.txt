@@ -1,0 +1,2 @@
+/docs/z-last /docs/final#top 301
+/docs/old /docs/new 302

@@ -125,13 +125,20 @@ test("a shipped library feature needs an existing test file, not a guess", () =>
   assert.deepEqual(validateScope(present, [], "## Unreleased\n", known), []);
 });
 
-test("the committed scope records all 290 release issues with a proof", () => {
+test("the committed scope records all 290 issues through 0.2.8 with a proof", () => {
   const parsed = parseScope(readFileSync(join(ROOT, "release/scope.json"), "utf8"));
   assert.ok(parsed.scope);
-  const mapped = parsed.scope.features.filter((feature) => feature.issue !== undefined);
+  const mapped = parsed.scope.features.filter((feature) =>
+    feature.issue !== undefined && (feature.release === undefined || /^0\.2\.[0-8]$/.test(feature.release)));
   assert.equal(mapped.length, 290);
   const files = new Set(readdirSync(join(ROOT, "test")).filter((name) => name.endsWith(".test.ts")).map((name) => `test/${name}`));
   assert.deepEqual(validateScope(parsed.scope, CASE_IDS, CHANGELOG, files), []);
+});
+
+test("the release gate schedules the redirect formats scenario", () => {
+  const { scope } = parseScope(readFileSync(join(ROOT, "release/scope.json"), "utf8"));
+  assert.ok(scope?.features.some((feature) => feature.case === "acc-030-redirect-formats" && feature.status === "shipped"));
+  assert.ok(CASE_IDS.includes("acc-030-redirect-formats"));
 });
 
 test("the 0.2.7 matrix has exactly 100 features: each epic ships its roadmap count, each with a public case and a test", () => {

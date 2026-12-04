@@ -1,0 +1,12 @@
+# Keep file order, including the two competing rules for /old.
+/z-last /docs/final#top 301!
+/old /new 302!
+/old /ignored 302!
+/with-query /docs?lang=en#top 301!
+/cycle-a /cycle-b?step=1 301!
+/cycle-b https://docs.example.test/docs/cycle-a#top 301!
+/into-cycle /cycle-a 301!
+/wild/* /new/:splat 301!
+/search q=:q /new 302!
+/rewrite /new 200
+/asset /new 301

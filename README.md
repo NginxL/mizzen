@@ -54,6 +54,8 @@ Many tests build the fixtures in `fixtures/` with the theme, so check out [Latee
 
 ## CLI
 
+See [Redirect format interoperability](docs/verified-change/redirect-formats.md) for `mizzen import redirects`.
+
 The package installs one command, `mizzen`, from `bin/mizzen.js`, which runs the built `dist/cli/index.js`. Its help is the source of truth for the flags:
 
 ```text
@@ -123,6 +125,7 @@ Commands:
   propagate verify <id>     Mark a receipt verified after its downstream task passes
   graph [dir]               Query the knowledge graph: neighbors and the shortest path (--from, --to)
   import <name> <dir>         Preview a migration; --out <dir> writes it, --fail-on-manual gates on manual items
+  import redirects <file>    Preview or convert Netlify, Vercel, and Cloudflare Pages redirect rules
   init [dir]                Start a site from a theme starter: --starter <name> copies it, --list names them
   knowledge [dir]           Report explicit unknowns, documentation gaps, and unsupported cases (--json, --baseline)
   decisions [dir]           Report versioned decisions and answer why a behavior or page exists (why <subject>, --json)

@@ -29,7 +29,7 @@ export class JsonPositionError extends Error {
 }
 
 /** Reads `text` into a positioned tree. Throws {@link JsonPositionError} on malformed input. */
-export function parseJsonWithPositions(text: string, file: string): JsonNode {
+export function parseJsonWithPositions(text: string, file: string, rejectDuplicates = false): JsonNode {
   let index = 0;
   let line = 1;
   let column = 1;
@@ -64,6 +64,7 @@ export function parseJsonWithPositions(text: string, file: string): JsonNode {
     while (index < text.length) {
       const ch = advance();
       if (ch === '"') return out;
+      if (ch < " ") fail("Unescaped control character in string");
       if (ch === "\\") {
         const escape = advance();
         if (escape === "n") out += "\n";
@@ -76,7 +77,8 @@ export function parseJsonWithPositions(text: string, file: string): JsonNode {
           if (!/^[0-9a-fA-F]{4}$/.test(hex)) fail("Invalid unicode escape");
           for (let i = 0; i < 4; i += 1) advance();
           out += String.fromCharCode(Number.parseInt(hex, 16));
-        } else out += escape;
+        } else if (escape === '"' || escape === "\\" || escape === "/") out += escape;
+        else fail("Invalid string escape");
         continue;
       }
       out += ch;
@@ -101,6 +103,7 @@ export function parseJsonWithPositions(text: string, file: string): JsonNode {
         const keyStart = point();
         const key = string();
         const keySpan = pos(keyStart, point());
+        if (rejectDuplicates && members.has(key)) throw new JsonPositionError(`Duplicate key ${JSON.stringify(key)}`, keySpan);
         whitespace();
         if (text[index] !== ":") fail("Expected a colon");
         advance();
@@ -160,7 +163,7 @@ export function parseJsonWithPositions(text: string, file: string): JsonNode {
       for (let i = 0; i < 4; i += 1) advance();
       return { value: null, span: pos(start, point()) };
     }
-    const number = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(index));
+    const number = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(index));
     if (number === null) return fail("Expected a value");
     for (let i = 0; i < number[0].length; i += 1) advance();
     return { value: Number(number[0]), span: pos(start, point()) };

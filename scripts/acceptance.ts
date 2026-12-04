@@ -254,8 +254,8 @@ export async function run(argv: readonly string[]): Promise<number> {
         const dir = join(base, id);
         mkdirSync(dir, { recursive: true });
         try {
-          entry.run({ dir, mizzen: runner(bin) });
-          results.push({ id, ok: true });
+          const detail = entry.run({ dir, mizzen: runner(bin) });
+          results.push({ id, ok: true, ...(detail === undefined ? {} : { detail }) });
         } catch (error) {
           results.push({ id, ok: false, detail: error instanceof Error ? error.message.split("\n")[0] : String(error) });
         }
@@ -264,6 +264,8 @@ export async function run(argv: readonly string[]): Promise<number> {
       rmSync(base, { recursive: true, force: true });
     }
     for (const result of results) if (!result.ok) problems.push(`case ${result.id} failed: ${result.detail ?? ""}`);
+    const executed = new Set(results.map(({ id }) => id));
+    for (const id of selected) if (!executed.has(id)) problems.push(`case ${id} did not run`);
   }
 
   const text = summaryOf({

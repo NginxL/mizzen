@@ -64,3 +64,4 @@ export type { NextraComponent, NextraComponentState, NextraFolder, NextraSite, N
 export type { ProofExplainer, ProofExplainerAssertionInput, ProofExplainerClaim, ProofExplainerClaimStatus, ProofExplainerCounts, ProofExplainerInput, ProofExplainerLimitation, ProofExplainerLimitationInput, ProofExplainerProblem, ProofExplainerReceipt, ProofExplainerResult, ProofExplainerVersion } from "./proof-explainer.ts";
 export type { HugoConfiguration, HugoConfigurationResult, HugoPage, HugoSetting, HugoSettingState, HugoShortcode, HugoShortcodeState, HugoTaxonomy } from "./hugo.ts";
 export type { DocsifyAlias, DocsifyConfiguration, DocsifyConfigurationResult, DocsifyPlugin, DocsifyRouterMode, DocsifySetting, DocsifySettingState } from "./docsify.ts";
+export type { RedirectFormat, RedirectFormatInput, RedirectFormatResult, RedirectRule } from "./redirect-formats.ts";

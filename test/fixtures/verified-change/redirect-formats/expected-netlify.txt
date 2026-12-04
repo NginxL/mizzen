@@ -1,0 +1,4 @@
+/docs/z-last /docs/final#top 301!
+/docs/old /docs/new 302!
+/docs/with-query /docs?lang=en#top 301!
+/docs/asset /docs/new 301
