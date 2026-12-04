@@ -125,10 +125,12 @@ test("a shipped library feature needs an existing test file, not a guess", () =>
   assert.deepEqual(validateScope(present, [], "## Unreleased\n", known), []);
 });
 
-test("the committed scope records all 290 release issues with a proof", () => {
+test("the committed scope preserves all 290 issues from the 0.2.x release ledger", () => {
   const parsed = parseScope(readFileSync(join(ROOT, "release/scope.json"), "utf8"));
   assert.ok(parsed.scope);
-  const mapped = parsed.scope.features.filter((feature) => feature.issue !== undefined);
+  const mapped = parsed.scope.features.filter((feature) =>
+    feature.issue !== undefined && (feature.release === undefined || feature.release === "0.2.5"),
+  );
   assert.equal(mapped.length, 290);
   const files = new Set(readdirSync(join(ROOT, "test")).filter((name) => name.endsWith(".test.ts")).map((name) => `test/${name}`));
   assert.deepEqual(validateScope(parsed.scope, CASE_IDS, CHANGELOG, files), []);
