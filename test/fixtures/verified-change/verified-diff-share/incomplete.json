@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "change": {
+    "version": 1,
+    "source": {
+      "repository": {
+        "id": "velella-sh-mizzen",
+        "commit": "0123456789abcdef0123456789abcdef01234567",
+        "build": "5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "path": "docs/guide/install.md",
+      "span": {
+        "file": "docs/guide/install.md",
+        "line": 3,
+        "column": 1,
+        "endLine": 9,
+        "endColumn": 1
+      }
+    },
+    "base": {
+      "id": "3f9bd286240f4250b025e9158a7d6951102d0ba8e5c5aa1d26995fe64fceada6",
+      "files": {
+        "assets/logo.svg": "4c3bf7b9071f9cb9d554eee02b660dde5a386cb39342ea351f969c3e463b5775",
+        "docs/guide/install.md": "96420eb445686608404984745985c9ea4f69e5d18dda40db1d26dc9be3fef925",
+        "docs/guide/legacy.md": "67830ad79db08b3cfdcae3c586fd99ad87901d2daca1fb504f56fd8854e930d8",
+        "docs/guide/usage.md": "f98304061255cae8a7523468bed3d99f94c36d1a4740a3b9c81ad6cdfa9b68c9",
+        "docs/private/notes.md": "2ce48a8a5f7d0c54f538dc84d175768bd6562606aa1807e176bad7125070587b"
+      }
+    },
+    "target": {
+      "id": "d65ac65e754a8c4cd05b6304fd3cb3d5e779e9300d04b5f41fba45b35eb4cadb",
+      "files": {
+        "assets/logo.svg": "e306f0b6edbf4de1aeae78b6e6ea039805c27dd00d1c9b64a2c6f1d405bf45e0",
+        "docs/guide/install.md": "4293a8540862be5b62ea2e710c2f64dc8e44277941adb38af5f41761f8d6a29a",
+        "docs/guide/new.md": "5aeb693e1ac593bdfb4b16e9ecc74b9e71070098b799b3e14fe9bfd8b70ad904",
+        "docs/guide/usage.md": "f98304061255cae8a7523468bed3d99f94c36d1a4740a3b9c81ad6cdfa9b68c9",
+        "docs/private/notes.md": "6b79031a6f59cee8b758a24bc33a1f3fed7c93dd06f34f7caa293bfcc671e0f5"
+      }
+    },
+    "scope": {
+      "pages": [
+        "/guide/install/"
+      ],
+      "blocks": [
+        "install-options"
+      ],
+      "symbols": [],
+      "records": [],
+      "files": [
+        "assets/logo.svg",
+        "docs/guide/install.md",
+        "docs/guide/legacy.md",
+        "docs/guide/new.md"
+      ]
+    },
+    "evidence": [
+      {
+        "id": "ev-asset",
+        "ref": "assets/logo.svg",
+        "snapshot": "d65ac65e754a8c4cd05b6304fd3cb3d5e779e9300d04b5f41fba45b35eb4cadb"
+      },
+      {
+        "id": "ev-install",
+        "ref": "docs/guide/install.md",
+        "snapshot": "d65ac65e754a8c4cd05b6304fd3cb3d5e779e9300d04b5f41fba45b35eb4cadb"
+      },
+      {
+        "id": "ev-legacy",
+        "ref": "docs/guide/legacy.md",
+        "snapshot": "d65ac65e754a8c4cd05b6304fd3cb3d5e779e9300d04b5f41fba45b35eb4cadb"
+      },
+      {
+        "id": "ev-new",
+        "ref": "docs/guide/new.md",
+        "snapshot": "d65ac65e754a8c4cd05b6304fd3cb3d5e779e9300d04b5f41fba45b35eb4cadb"
+      },
+      {
+        "id": "ev-private",
+        "ref": "docs/private/notes.md",
+        "snapshot": "d65ac65e754a8c4cd05b6304fd3cb3d5e779e9300d04b5f41fba45b35eb4cadb"
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "install-check",
+        "statement": "The install page still passes its check.",
+        "check": "installed-package",
+        "evidence": [
+          "ev-install"
+        ]
+      }
+    ],
+    "id": "7048c9e6c584397103f8248420e1d687aea3200e17b282fd3d95c6af3c976aed"
+  },
+  "base": {
+    "docs/guide/install.md": "# Install\n\nMizzen installs with npm.\n\n## Options\n\nUse the --strict flag.\n",
+    "docs/guide/usage.md": "# Usage\n\nRun mizzen build.\n",
+    "docs/guide/legacy.md": "# Legacy\n\nOld page.\n",
+    "docs/private/notes.md": "# Notes\n\nPrivate plan.\n",
+    "assets/logo.svg": "<svg viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\"/></svg>\n"
+  },
+  "target": {
+    "docs/guide/install.md": "# Install\n\nMizzen installs with npm.\n\n## Options\n\nUse the --strict and --offline flags.\n\n## Upgrade\n\nRun npm update mizzen.\n",
+    "docs/guide/usage.md": "# Usage\n\nRun mizzen build.\n",
+    "docs/guide/new.md": "# New\n\nNew page.\n",
+    "docs/private/notes.md": "# Notes\n\nPrivate plan changed.\n",
+    "assets/logo.svg": "<svg viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"3\"/></svg>\n"
+  },
+  "receipts": [
+    {
+      "version": 1,
+      "subject": {
+        "kind": "check",
+        "id": "change-check",
+        "snapshot": "d65ac65e754a8c4cd05b6304fd3cb3d5e779e9300d04b5f41fba45b35eb4cadb"
+      },
+      "proofs": [
+        {
+          "id": "check-report",
+          "kind": "check",
+          "ref": "proofs/check.json",
+          "sha256": "b215ff190a08ad5dcf98fbe6ee599c5a3a2b5b7034c6b526eeeaa887f67ae648"
+        }
+      ],
+      "checks": [
+        {
+          "id": "installed-package",
+          "status": "passed",
+          "output": "576610dbdb52644303ca663cd4712bde15d8b426e7aa2862b6db722697b5f64c"
+        }
+      ],
+      "artifacts": [],
+      "required": [
+        "installed-package"
+      ],
+      "id": "9c242d32685c8625a99466ff298cb2fe9a01457432ca18d61f6988f82f77fe82"
+    }
+  ],
+  "links": [
+    {
+      "path": "docs/guide/install.md",
+      "evidence": [],
+      "receipts": [
+        "9c242d32685c8625a99466ff298cb2fe9a01457432ca18d61f6988f82f77fe82"
+      ]
+    },
+    {
+      "path": "assets/logo.svg",
+      "evidence": [
+        "ev-asset"
+      ],
+      "receipts": [
+        "9c242d32685c8625a99466ff298cb2fe9a01457432ca18d61f6988f82f77fe82"
+      ]
+    },
+    {
+      "path": "docs/guide/new.md",
+      "evidence": [
+        "ev-new"
+      ],
+      "receipts": [
+        "9c242d32685c8625a99466ff298cb2fe9a01457432ca18d61f6988f82f77fe82"
+      ]
+    },
+    {
+      "path": "docs/guide/legacy.md",
+      "evidence": [
+        "ev-legacy"
+      ],
+      "receipts": [
+        "9c242d32685c8625a99466ff298cb2fe9a01457432ca18d61f6988f82f77fe82"
+      ]
+    },
+    {
+      "path": "docs/private/notes.md",
+      "evidence": [
+        "ev-private"
+      ],
+      "receipts": [
+        "9c242d32685c8625a99466ff298cb2fe9a01457432ca18d61f6988f82f77fe82"
+      ]
+    }
+  ],
+  "public": [
+    "docs/guide/install.md",
+    "docs/guide/usage.md",
+    "assets/logo.svg",
+    "docs/guide/new.md",
+    "docs/guide/legacy.md"
+  ]
+}

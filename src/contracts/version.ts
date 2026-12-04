@@ -54,3 +54,6 @@ export const DECISION_PROVENANCE_VERSION = 1;
 
 /** The Source-guided Documentation Tour: the public docs-to-source tour, its JSON document, and its HTML page. */
 export const SOURCE_TOUR_VERSION = 1;
+
+/** The Shareable Verified Semantic Diff: the public input, JSON report, and HTML rendering of a verified change. */
+export const VERIFIED_DIFF_SHARE_VERSION = 1;

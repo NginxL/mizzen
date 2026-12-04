@@ -1,0 +1,117 @@
+{
+  "envelopeId": "7048c9e6c584397103f8248420e1d687aea3200e17b282fd3d95c6af3c976aed",
+  "envelopeCanonical": "change.canonical.json",
+  "receiptId": "9c242d32685c8625a99466ff298cb2fe9a01457432ca18d61f6988f82f77fe82",
+  "reportId": "f598c7d28200ce01e2d5f0c22abfb439cc79e7c20d4c8496332a73d411ff32e2",
+  "report": "report.json",
+  "html": "report.html",
+  "incomplete": {
+    "fixture": "incomplete.json",
+    "reportId": "40cf63cb87ba525a1c39e8a128f62568830dc7ef43addf6922a0c99dbf4e4526",
+    "report": "incomplete.report.json",
+    "missing": [
+      "evidence"
+    ]
+  },
+  "problems": {
+    "version": [
+      {
+        "path": "",
+        "code": "verified-diff-share.version"
+      }
+    ],
+    "unknownKey": [
+      {
+        "path": "/extra",
+        "code": "verified-diff-share.unknown-key"
+      }
+    ],
+    "snapshot": [
+      {
+        "path": "/base",
+        "code": "verified-diff-share.snapshot"
+      }
+    ],
+    "type": [
+      {
+        "path": "/links",
+        "code": "verified-diff-share.type"
+      }
+    ],
+    "change": [
+      {
+        "path": "/change",
+        "code": "verified-diff-share.change"
+      }
+    ],
+    "snapshotHash": [
+      {
+        "path": "/base/docs/guide/install.md",
+        "code": "verified-diff-share.snapshot-hash"
+      }
+    ],
+    "missingContent": [
+      {
+        "path": "/base/docs/guide/install.md",
+        "code": "verified-diff-share.missing-content"
+      }
+    ],
+    "unexpectedContent": [
+      {
+        "path": "/base/README.md",
+        "code": "verified-diff-share.unexpected-content"
+      }
+    ],
+    "invalidPath": [
+      {
+        "path": "/public/0",
+        "code": "verified-diff-share.invalid-path"
+      }
+    ],
+    "duplicatePath": [
+      {
+        "path": "/public/1",
+        "code": "verified-diff-share.duplicate-path"
+      }
+    ],
+    "duplicateLink": [
+      {
+        "path": "/links/1/path",
+        "code": "verified-diff-share.duplicate-link"
+      }
+    ],
+    "unknownPath": [
+      {
+        "path": "/public/0",
+        "code": "verified-diff-share.invalid-path"
+      }
+    ],
+    "unknownEvidence": [
+      {
+        "path": "/links/0/evidence/0",
+        "code": "verified-diff-share.unknown-evidence"
+      }
+    ],
+    "unknownReceipt": [
+      {
+        "path": "/links/0/receipts/0",
+        "code": "verified-diff-share.unknown-receipt"
+      }
+    ],
+    "receipt": [
+      {
+        "path": "/receipts/0",
+        "code": "verified-diff-share.receipt"
+      }
+    ],
+    "duplicateReceipt": [
+      {
+        "path": "/receipts/1",
+        "code": "verified-diff-share.duplicate-receipt"
+      }
+    ],
+    "unsafeEvidence": [
+      "ev-absolute"
+    ]
+  }
+}

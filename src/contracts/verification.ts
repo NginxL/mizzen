@@ -14,7 +14,8 @@
  * hash in `proofHash` is the SHA-256 of the canonical record without that field, so two
  * identical runs produce the same bytes and the same hash (#1190).
  */
-import type { RepositorySnapshot } from "./source.ts";
+import type { ChangeEnvelope } from "./edit-transaction.ts";
+import type { RepositoryIdentity, RepositorySnapshot, SourcePos } from "./source.ts";
 
 /** The proof format this module writes. Version 1 remains readable through the edit proof path. */
 export const VERIFICATION_PROOF_VERSION = 2;
@@ -614,4 +615,137 @@ export interface VerificationReceiptReadResult {
 /** The result of verifying a receipt and its artifact bytes offline. */
 export interface VerificationReceiptVerification extends VerificationReceiptReadResult {
   readonly ok: boolean;
+}
+
+/** One changed path and the evidence and receipts a public report may cite for it (#1629). */
+export interface VerifiedDiffShareLink {
+  /** The changed path, relative to the repository root. */
+  readonly path: string;
+  /** Evidence ids from the change envelope; an absent id marks the change incomplete. */
+  readonly evidence: readonly string[];
+  /** Verification receipt ids; an absent id marks the change incomplete. */
+  readonly receipts: readonly string[];
+}
+
+/**
+ * Everything a producer hands to the Shareable Verified Semantic Diff: the verified change, the actual snapshot
+ * bytes it names, the receipts, the evidence links, and the paths that may appear in public output.
+ *
+ * `base` and `target` are the content of every file in the change's snapshots that a report needs to read, keyed by
+ * the same repository-relative path. A changed path must have content on the side it exists; an unchanged path may
+ * omit it. Every supplied content hashes to the value its snapshot records, so the report is built against the bytes
+ * the change attests, not a second copy of them.
+ */
+export interface VerifiedDiffShareInput {
+  /** `VERIFIED_DIFF_SHARE_VERSION`; this release reads only 1. */
+  readonly version: 1;
+  /** The verified change the report describes. */
+  readonly change: ChangeEnvelope;
+  /** Actual before bytes, path to text content. */
+  readonly base: Readonly<Record<string, string>>;
+  /** Actual after bytes, path to text content. */
+  readonly target: Readonly<Record<string, string>>;
+  /** The receipts a public report may link. */
+  readonly receipts: readonly VerificationReceipt[];
+  /** The evidence and receipts that back each changed path. */
+  readonly links: readonly VerifiedDiffShareLink[];
+  /** The changed paths a public report may name; every other path is withheld. */
+  readonly public: readonly string[];
+}
+
+/** One semantic section difference in a changed Markdown file. */
+export interface VerifiedDiffShareSection {
+  readonly kind: "added" | "removed" | "changed" | "moved";
+  /** The heading as written, without a trailing custom id. */
+  readonly heading: string;
+  /** The explicit or slugged section id. */
+  readonly id: string;
+  /** The 1-based line where the section starts on the side it appears. */
+  readonly line: number;
+  /** The section text before the change, for removed, changed, and moved sections. */
+  readonly before?: string;
+  /** The section text after the change, for added, changed, and moved sections. */
+  readonly after?: string;
+}
+
+/** One evidence record a public report may link. */
+export interface VerifiedDiffShareEvidence {
+  readonly id: string;
+  /** A repository-relative path or an `https:` URL; never an absolute path or a URL with credentials. */
+  readonly ref: string;
+  /** The snapshot id the evidence was produced against. */
+  readonly snapshot: string;
+}
+
+/** One changed path in the public report. */
+export interface VerifiedDiffShareChange {
+  readonly path: string;
+  readonly kind: "added" | "removed" | "changed";
+  /** Where to read the change; the span is present only for the envelope's own source path. */
+  readonly source: {
+    readonly path: string;
+    readonly span?: SourcePos;
+  };
+  /** The SHA-256 before the change, absent when the path is added. */
+  readonly before?: string;
+  /** The SHA-256 after the change, absent when the path is removed. */
+  readonly after?: string;
+  /** The Markdown section differences, in `added`, `removed`, `changed`, `moved` order; empty for other files. */
+  readonly sections: readonly VerifiedDiffShareSection[];
+  /** Target headings that did not change, in document order. */
+  readonly unchangedSections: readonly string[];
+  readonly evidence: readonly VerifiedDiffShareEvidence[];
+  /** The receipt ids a reader may open; unknown ids are in `missing` instead. */
+  readonly receipts: readonly string[];
+  /** Whether every cited evidence and receipt resolved. */
+  readonly complete: boolean;
+  /** What the report could not resolve, such as `evidence:test-install`; empty only when complete. */
+  readonly missing: readonly string[];
+}
+
+/** One path the report carries over unchanged, with the hash both snapshots agree on. */
+export interface VerifiedDiffShareUnchanged {
+  readonly path: string;
+  readonly hash: string;
+}
+
+/** The public report: deterministic, free of timestamps, absolute paths, and private paths. */
+export interface VerifiedDiffShareReport {
+  /** `VERIFIED_DIFF_SHARE_VERSION`; this release writes only 1. */
+  readonly version: 1;
+  /** SHA-256 of the canonical report without `id`. */
+  readonly id: string;
+  /** The repository the report describes; `path` is present only when the envelope's source path is public. */
+  readonly source: {
+    readonly repository: RepositoryIdentity;
+    readonly path?: string;
+  };
+  /** The change's base snapshot id. */
+  readonly base: string;
+  /** The change's target snapshot id. */
+  readonly target: string;
+  /** Whether every public change resolved its evidence and receipts. */
+  readonly complete: boolean;
+  /** Changed public paths, sorted by path. */
+  readonly changes: readonly VerifiedDiffShareChange[];
+  /** Unchanged public paths, sorted by path. */
+  readonly unchanged: readonly VerifiedDiffShareUnchanged[];
+  /** How many snapshot paths were left out because they are not public. */
+  readonly withheld: number;
+}
+
+/** One reason a shareable diff was refused. */
+export interface VerifiedDiffShareProblem {
+  /** JSON Pointer to the offending value, such as `/links/0/path`; `""` is the whole input. */
+  readonly path: string;
+  /** Stable identifier, such as `verified-diff-share.missing-content`. */
+  readonly code: string;
+  /** What is wrong and what to write instead, in one sentence. */
+  readonly message: string;
+}
+
+/** The result of building: the report only when every input value passed. */
+export interface VerifiedDiffShareResult {
+  readonly report?: VerifiedDiffShareReport;
+  readonly problems: readonly VerifiedDiffShareProblem[];
 }
