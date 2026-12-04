@@ -42,6 +42,10 @@
       "types": "./dist/reports/doctor.d.ts",
       "default": "./dist/reports/doctor.js"
     },
+    "./redirect-formats": {
+      "types": "./dist/import/redirect-formats.d.ts",
+      "default": "./dist/import/redirect-formats.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

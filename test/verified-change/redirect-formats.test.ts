@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { acceptRedirectFormats } from "../../scripts/acceptance/redirect-formats.ts";
-import { previewRedirectFormats } from "../../src/index.ts";
+import { previewRedirectFormats } from "../../src/import/redirect-formats.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -28,7 +28,7 @@ test("acc-030-redirect-formats: the installed entry points preserve destinations
   assert.match(detail, /2 destinations preserved.*9 positioned manual findings/);
 
   const consumer = join(dir, "consumer.mjs");
-  writeFileSync(consumer, `import { previewRedirectFormats } from '@velella/mizzen';
+  writeFileSync(consumer, `import { previewRedirectFormats } from '@velella/mizzen/redirect-formats';
     const report = previewRedirectFormats({ from: 'cloudflare', to: 'cloudflare', file: '_redirects', text: '/old /new' });
     process.stdout.write(report.output.contents);\n`);
   assert.equal(execFileSync(process.execPath, [consumer], { encoding: "utf8" }), "/old /new 302\n");
