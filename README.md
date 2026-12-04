@@ -74,6 +74,7 @@ Commands:
   build [dir]               Build the site into --out (default: dist)
   check [dir]               Build to a temp folder and print diagnostics only
   compare <a> <b>           Compare two build diagnostic reports
+  conformance <manifest>    Run the public change conformance cases a manifest names (--format markdown|json)
   data extract [dir]        Lock local SQLite and NDJSON collection results (--check verifies only)
   data fetch [dir]          Fetch and pin HTTPS collection sources (--check verifies only)
   data refresh [dir]        Fetch selected sources, validate, and write a review report (--collections, --report)
@@ -165,7 +166,7 @@ Options:
   --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
   --theme <dir>        Theme root folder (layouts/, chrome/, components/); author preview, verify, propose, and write build with it
   --diagnose           For build: write .mizzen/build-report.json after the build
-  --format <format>    text, json, or sarif (check and doctor; default: text); html, pdf, or both for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack
+  --format <format>    text, json, or sarif (check and doctor; default: text); html, pdf, or both for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack and conformance
   --sitemap <url>      Sitemap or sitemap index URL for published-site check
   --domain <host>      The one host published-site check may request (default: the sitemap's host)
   --redirects <file>   Redirect map for published-site check: a JSON object from a source address to its final address
@@ -270,6 +271,7 @@ From this repository, run it as `node bin/mizzen.ts`; from a site that installed
 | `mizzen build [dir] --out <dir> --theme <dir>` | Builds `dir` (default `.`) into `--out` (default `dist`). Prints diagnostics as text. A build with an error still writes the site and exits `1`. |
 | `mizzen build [dir] --diagnose` | Writes `.mizzen/build-report.json`: a versioned record of the lock, data, and content inputs, the effective config hash, rules, and reference date, the Mizzen, Node, and theme versions, the time zone and locale, and every publishable output file with its relative path and SHA-256. Moving the checkout changes nothing. See [docs/reproduce.md](docs/reproduce.md). |
 | `mizzen compare <a> <b> --format text\|json` | Compares two build reports and groups every difference under inputs, config, tools, environment, or outputs. A changed output with every other category equal is flagged `unexplained`. |
+| `mizzen conformance <manifest> --format markdown\|json` | Runs every public conformance case a versioned manifest names: a valid, invalid, tampered, visibility-restricted, or version-mismatched fixture must produce its declared outcome. A missing fixture or a case this build cannot execute fails the run; the report is Markdown or canonical JSON and copies no fixture content. See [Public change conformance](docs/verified-change/change-conformance.md). |
 | `mizzen reproduce <report> [dir] --check --out <dir> --theme <dir>` | Checks the report's inputs and tool versions before building; a missing input or incompatible Mizzen, Node, or theme version stops with the reason. Then builds without the cache, writes a fresh report to `.mizzen/build-report.json`, and compares it with the recorded one. `--check` stops after preflight; exits `1` when the output hashes differ. |
 | `mizzen check [dir] --format text\|json\|sarif --theme <dir>` | Builds into a temporary folder, prints only the diagnostics in the chosen format, and removes the folder. Exits `1` on an error. |
 | `mizzen data changes [name] [dir] --write --check` | Lists what changed in a collection since the state in `data-changes/`; `--write` appends the events, and `--check` fails when the data changed without an entry. |

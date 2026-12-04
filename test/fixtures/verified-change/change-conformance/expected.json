@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "passed": true,
+  "cases": [
+    {
+      "id": "invalid-envelope",
+      "status": "passed",
+      "codes": ["change-envelope.missing-base"]
+    },
+    {
+      "id": "restricted-bundle",
+      "status": "passed",
+      "codes": []
+    },
+    {
+      "id": "tampered-envelope",
+      "status": "passed",
+      "codes": ["change-envelope.snapshot-id"]
+    },
+    {
+      "id": "valid-envelope",
+      "status": "passed",
+      "codes": []
+    },
+    {
+      "id": "version-mismatch",
+      "status": "passed",
+      "codes": ["change-envelope.version"]
+    }
+  ]
+}

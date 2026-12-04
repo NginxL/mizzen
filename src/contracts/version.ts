@@ -21,3 +21,6 @@ export const EVIDENCE_VOCABULARY_VERSION = 1;
 
 /** The Portable Policy Decision format: one allow/deny with actor, resource, policy fingerprint, and approval. */
 export const POLICY_DECISION_VERSION = 1;
+
+/** The change conformance manifest and report format: cases, their public expectation, and an explicit outcome. */
+export const CHANGE_CONFORMANCE_VERSION = 1;

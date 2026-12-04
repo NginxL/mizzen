@@ -19,6 +19,7 @@ import { dataMigrate } from "../data/schema-migrate.ts";
 import { verifyData } from "../data/verify.ts";
 import { checkQuality } from "../data/quality.ts";
 import { dataChanges } from "../data/changes/write.ts";
+import { conformanceCommand, type ChangeConformanceOptions } from "../verification/conformance.ts";
 import { runEvidence } from "./evidence.ts";
 import { runExamplesRecord } from "./examples.ts";
 import { runNetwork } from "./network.ts";
@@ -80,7 +81,7 @@ import type { OfflineExportFormat } from "../contracts/output.ts";
 export const NAME = "mizzen";
 
 /** Every command the parser registers, in the order the help lists them. */
-export const COMMANDS = ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "decisions", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "export", "federation", "graph", "import", "init", "knowledge", "mcp", "network", "pack", "propagate", "published-site", "readiness", "references", "reproduce", "stale", "surface", "trace", "urls", "verify", "versions", "watch", "workflow", "inputs", "tool"] as const;
+export const COMMANDS = ["agent", "api", "author", "behavior", "build", "check", "compare", "conformance", "data", "decisions", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "export", "federation", "graph", "import", "init", "knowledge", "mcp", "network", "pack", "propagate", "published-site", "readiness", "references", "reproduce", "stale", "surface", "trace", "urls", "verify", "versions", "watch", "workflow", "inputs", "tool"] as const;
 
 const FORMATS = ["text", "json", "sarif"] as const;
 type Format = (typeof FORMATS)[number];
@@ -132,6 +133,7 @@ Commands:
   build [dir]               Build the site into --out (default: dist)
   check [dir]               Build to a temp folder and print diagnostics only
   compare <a> <b>           Compare two build diagnostic reports
+  conformance <manifest>    Run the public change conformance cases a manifest names (--format markdown|json)
   data extract [dir]        Lock local SQLite and NDJSON collection results (--check verifies only)
   data fetch [dir]          Fetch and pin HTTPS collection sources (--check verifies only)
   data refresh [dir]        Fetch selected sources, validate, and write a review report (--collections, --report)
@@ -223,7 +225,7 @@ Options:
   --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
   --theme <dir>        Theme root folder (layouts/, chrome/, components/); author preview, verify, propose, and write build with it
   --diagnose           For build: write .mizzen/build-report.json after the build
-  --format <format>    text, json, or sarif (check and doctor; default: text); html, pdf, or both for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack
+  --format <format>    text, json, or sarif (check and doctor; default: text); html, pdf, or both for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack and conformance
   --sitemap <url>      Sitemap or sitemap index URL for published-site check
   --domain <host>      The one host published-site check may request (default: the sitemap's host)
   --redirects <file>   Redirect map for published-site check: a JSON object from a source address to its final address
@@ -713,6 +715,8 @@ type ImportOpts = {
   readonly allow?: readonly string[];
 };
 
+type ConformanceOpts = ChangeConformanceOptions & { readonly command: "conformance" };
+
 type Parsed =
   | { readonly help: true }
   | { readonly error: string }
@@ -732,6 +736,7 @@ type Parsed =
         | DiffOpts
         | ReproduceOpts
         | CompareOpts
+        | ConformanceOpts
         | ApiCheckOpts
         | VerifyOpts
         | WatchOpts
@@ -1714,6 +1719,27 @@ export function parseArgs(args: readonly string[]): Parsed {
     if (subcommand === "rollback") return parseEditRollback(rest);
     return parseEditApply(rest);
   }
+  if (command === "conformance") {
+    let manifest: string | undefined;
+    let format: "markdown" | "json" = "markdown";
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i]!;
+      if (arg === "-h" || arg === "--help") return { help: true };
+      if (arg === "--format") {
+        const raw = rest[++i];
+        if (raw !== "markdown" && raw !== "json") return { error: `--format for conformance must be markdown or json, not ${raw ?? ""}` };
+        format = raw;
+      } else if (arg.startsWith("-")) {
+        return { error: `unknown option: ${arg}` };
+      } else if (manifest === undefined) {
+        manifest = arg;
+      } else {
+        return { error: `unexpected argument: ${arg}` };
+      }
+    }
+    if (manifest === undefined) return { error: "conformance needs a manifest: conformance <manifest.json>" };
+    return { options: { command: "conformance", manifest, format } };
+  }
   if (command === "evidence") {
     if (rest[0] === "-h" || rest[0] === "--help") return { help: true };
     return { options: { command, args: rest } };
@@ -2687,6 +2713,15 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
       if (result.output !== "") write(result.output);
       for (const problem of result.problems) error(`${NAME}: ${problem}`);
       return result.code;
+    } catch (err) {
+      error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
+      return 2;
+    }
+  }
+
+  if (options.command === "conformance") {
+    try {
+      return await conformanceCommand(options, { write, error });
     } catch (err) {
       error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
       return 2;

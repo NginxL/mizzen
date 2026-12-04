@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "invalid-envelope",
+      "kind": "envelope",
+      "expectation": "invalid",
+      "fixture": "invalid-envelope.json",
+      "codes": ["change-envelope.missing-base"]
+    },
+    {
+      "id": "restricted-bundle",
+      "kind": "bundle",
+      "expectation": "visibility-restricted",
+      "fixture": "restricted-bundle.json"
+    },
+    {
+      "id": "tampered-envelope",
+      "kind": "envelope",
+      "expectation": "tampered",
+      "fixture": "tampered-envelope.json",
+      "codes": ["change-envelope.snapshot-id"]
+    },
+    {
+      "id": "valid-envelope",
+      "kind": "envelope",
+      "expectation": "valid",
+      "fixture": "valid-envelope.json"
+    },
+    {
+      "id": "version-mismatch",
+      "kind": "envelope",
+      "expectation": "version-mismatch",
+      "fixture": "version-mismatch.json",
+      "codes": ["change-envelope.version"]
+    }
+  ]
+}

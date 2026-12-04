@@ -320,3 +320,72 @@ export interface ReceiptVerification {
   readonly tarballSha256: string;
   readonly failures: readonly VerificationFailure[];
 }
+
+/** The public contract check one conformance case runs. */
+export type ChangeConformanceKind = "envelope" | "bundle";
+
+/** The outcome one fixture must produce. An unknown value runs nothing and fails as unexecuted. */
+export type ChangeConformanceExpectation =
+  | "valid"
+  | "invalid"
+  | "tampered"
+  | "visibility-restricted"
+  | "version-mismatch";
+
+/** How one conformance case ended. `missing` and `unexecuted` are failures, never a silent pass. */
+export type ChangeConformanceStatus = "passed" | "failed" | "missing" | "unexecuted";
+
+/** One reason a manifest or a fixture was refused. */
+export interface ChangeConformanceProblem {
+  /** JSON Pointer into the manifest, or `""` for the case as a whole. */
+  readonly path: string;
+  /** Stable identifier, such as `change-conformance.missing`. */
+  readonly code: string;
+  /** What is wrong and what to do next, in one sentence. */
+  readonly message: string;
+}
+
+/** One case the runner must execute. */
+export interface ChangeConformanceCase {
+  /** Stable id, unique in the manifest. */
+  readonly id: string;
+  readonly kind: ChangeConformanceKind | string;
+  readonly expectation: ChangeConformanceExpectation | string;
+  /** Fixture path relative to the manifest, with forward slashes and no `..` segment. */
+  readonly fixture: string;
+  /** Stable codes the fixture must report, when the case names them. */
+  readonly codes?: readonly string[];
+}
+
+/** The versioned fixture manifest a project checks in. */
+export interface ChangeConformanceManifest {
+  readonly version: 1;
+  readonly cases: readonly ChangeConformanceCase[];
+}
+
+/** One case's result, with the public path, codes, and positioned problems and no fixture content. */
+export interface ChangeConformanceCaseResult {
+  readonly id: string;
+  readonly kind: string;
+  readonly expectation: string;
+  readonly fixture: string;
+  readonly status: ChangeConformanceStatus;
+  /** Sorted, unique diagnostic codes the check reported. */
+  readonly codes: readonly string[];
+  readonly problems: readonly ChangeConformanceProblem[];
+}
+
+/** The report a run writes as canonical JSON or as a Markdown table. */
+export interface ChangeConformanceReport {
+  readonly version: 1;
+  /** Every case, sorted by id. */
+  readonly cases: readonly ChangeConformanceCaseResult[];
+  /** True only when every case passed. */
+  readonly passed: boolean;
+}
+
+/** A run either has a report or the manifest problems that stopped it. */
+export interface ChangeConformanceRunResult {
+  readonly report?: ChangeConformanceReport;
+  readonly problems: readonly ChangeConformanceProblem[];
+}

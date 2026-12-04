@@ -1,0 +1,71 @@
+{
+  "document": {
+    "version": 1,
+    "source": {
+      "identity": {
+        "id": "velella-sh-mizzen",
+        "commit": "0123456789abcdef0123456789abcdef01234567",
+        "build": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "snapshot": "snapshot-2026-05-01"
+    },
+    "policy": {
+      "public": false,
+      "audiences": [
+        "staff"
+      ]
+    },
+    "graph": {
+      "path": "graph.json",
+      "sha256": "c227edb6cc53308e9c0b2c461a91dbc72ee6aa9f2e8e45eab2879720f45ff283"
+    },
+    "evidence": {
+      "path": "evidence.json",
+      "sha256": "7c345bae25befbe24787a31639231c9d136dd6a0726e87225358d0c4c1bad0a0"
+    },
+    "artifacts": [
+      {
+        "path": "pages/index.html",
+        "sha256": "e8012bc08c1c99d4dc2d2ec7b5adef5443790f54b870c247c94bf0474012407a"
+      }
+    ],
+    "entries": [
+      {
+        "path": "data/install.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "f84760c2341ce99fcf0531dc41e16c2dca77f7d8c37e4c63b7a6591379a34d87",
+        "bytes": 12
+      },
+      {
+        "path": "evidence.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "7c345bae25befbe24787a31639231c9d136dd6a0726e87225358d0c4c1bad0a0",
+        "bytes": 133
+      },
+      {
+        "path": "graph.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "c227edb6cc53308e9c0b2c461a91dbc72ee6aa9f2e8e45eab2879720f45ff283",
+        "bytes": 242
+      },
+      {
+        "path": "pages/index.html",
+        "mediaType": "text/html",
+        "visibility": "restricted",
+        "sha256": "e8012bc08c1c99d4dc2d2ec7b5adef5443790f54b870c247c94bf0474012407a",
+        "bytes": 54
+      }
+    ],
+    "id": "c181692ce9260296178261fd637bbc7c0e919d3787f631323a055c23f18b139d"
+  },
+  "files": {
+    "knowledge-bundle.json": "{\"artifacts\":[{\"path\":\"pages/index.html\",\"sha256\":\"e8012bc08c1c99d4dc2d2ec7b5adef5443790f54b870c247c94bf0474012407a\"}],\"entries\":[{\"bytes\":12,\"mediaType\":\"application/json\",\"path\":\"data/install.json\",\"sha256\":\"f84760c2341ce99fcf0531dc41e16c2dca77f7d8c37e4c63b7a6591379a34d87\",\"visibility\":\"restricted\"},{\"bytes\":133,\"mediaType\":\"application/json\",\"path\":\"evidence.json\",\"sha256\":\"7c345bae25befbe24787a31639231c9d136dd6a0726e87225358d0c4c1bad0a0\",\"visibility\":\"restricted\"},{\"bytes\":242,\"mediaType\":\"application/json\",\"path\":\"graph.json\",\"sha256\":\"c227edb6cc53308e9c0b2c461a91dbc72ee6aa9f2e8e45eab2879720f45ff283\",\"visibility\":\"restricted\"},{\"bytes\":54,\"mediaType\":\"text/html\",\"path\":\"pages/index.html\",\"sha256\":\"e8012bc08c1c99d4dc2d2ec7b5adef5443790f54b870c247c94bf0474012407a\",\"visibility\":\"restricted\"}],\"evidence\":{\"path\":\"evidence.json\",\"sha256\":\"7c345bae25befbe24787a31639231c9d136dd6a0726e87225358d0c4c1bad0a0\"},\"graph\":{\"path\":\"graph.json\",\"sha256\":\"c227edb6cc53308e9c0b2c461a91dbc72ee6aa9f2e8e45eab2879720f45ff283\"},\"id\":\"c181692ce9260296178261fd637bbc7c0e919d3787f631323a055c23f18b139d\",\"policy\":{\"audiences\":[\"staff\"],\"public\":false},\"source\":{\"identity\":{\"build\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"commit\":\"0123456789abcdef0123456789abcdef01234567\",\"id\":\"velella-sh-mizzen\"},\"snapshot\":\"snapshot-2026-05-01\"},\"version\":1}\n",
+    "data/install.json": "{\"steps\":3}\n",
+    "evidence.json": "{\"records\":[{\"id\":\"test-install\",\"snapshot\":\"snapshot-2026-05-01\",\"status\":\"verified\"}],\"snapshot\":\"snapshot-2026-05-01\",\"version\":1}",
+    "graph.json": "{\"nodes\":[{\"id\":\"velella-sh-mizzen/snapshot-2026-05-01:/guide/install/\",\"kind\":\"page\",\"label\":\"Install\"},{\"id\":\"velella-sh-mizzen/snapshot-2026-05-01:/guide/setup/\",\"kind\":\"page\",\"label\":\"Setup\"}],\"snapshot\":\"snapshot-2026-05-01\",\"version\":1}",
+    "pages/index.html": "<!doctype html>\n<title>Guide</title>\n<h1>Install</h1>\n"
+  }
+}

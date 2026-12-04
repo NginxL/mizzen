@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://velella.sh/mizzen/schema/change-conformance.schema.json",
+  "title": "Mizzen change conformance manifest",
+  "description": "The cases one conformance run must execute. Every case names a public contract check, the fixture it reads, and the outcome that fixture must produce. A case that is absent or that no runner can execute is a failure, never a silent pass.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "cases"],
+  "properties": {
+    "version": { "const": 1, "description": "The contract version." },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).*\\S.*$"
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "expectation", "fixture"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "Stable case id, unique in the manifest."
+        },
+        "kind": {
+          "$ref": "#/$defs/text",
+          "description": "The public contract check: `envelope` or `bundle` in version 1. An unknown kind runs nothing and fails as unexecuted."
+        },
+        "expectation": {
+          "$ref": "#/$defs/text",
+          "description": "`valid`, `invalid`, `tampered`, `visibility-restricted`, or `version-mismatch` in version 1. An unknown expectation runs nothing and fails as unexecuted."
+        },
+        "fixture": {
+          "$ref": "#/$defs/path",
+          "description": "The fixture path relative to the manifest."
+        },
+        "codes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" },
+          "uniqueItems": true,
+          "description": "Stable diagnostic codes the fixture must report, in addition to its expectation."
+        }
+      }
+    }
+  }
+}

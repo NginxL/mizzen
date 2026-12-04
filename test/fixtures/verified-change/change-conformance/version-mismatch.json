@@ -1,0 +1,76 @@
+{
+  "version": 2,
+  "source": {
+    "repository": {
+      "id": "velella-sh-mizzen",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "build": "5555555555555555555555555555555555555555555555555555555555555555"
+    },
+    "path": "docs/guide/install.md",
+    "span": {
+      "file": "docs/guide/install.md",
+      "line": 3,
+      "column": 1,
+      "endLine": 9,
+      "endColumn": 1
+    }
+  },
+  "base": {
+    "files": {
+      "mizzen.yml": "2222222222222222222222222222222222222222222222222222222222222222",
+      "docs/guide/install.md": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "target": {
+    "files": {
+      "docs/guide/install.md": "3333333333333333333333333333333333333333333333333333333333333333",
+      "mizzen.yml": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  },
+  "scope": {
+    "pages": [
+      "/guide/setup/",
+      "/guide/install/"
+    ],
+    "blocks": [
+      "install-steps"
+    ],
+    "symbols": [
+      "build"
+    ],
+    "records": [],
+    "files": [
+      "docs/guide/install.md"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "test-install",
+      "ref": "test/install.test.ts",
+      "snapshot": "0f2a42dda2ea02ba2f666112504eafd08e8b6320f7761469037398f820d4c713"
+    },
+    {
+      "id": "build-2026",
+      "ref": "receipts/build-2026.json",
+      "snapshot": "0f2a42dda2ea02ba2f666112504eafd08e8b6320f7761469037398f820d4c713"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "install-tests",
+      "statement": "The install page still builds and its tests pass.",
+      "check": "test/install.test.ts",
+      "evidence": [
+        "test-install"
+      ]
+    },
+    {
+      "id": "build-receipt",
+      "statement": "The target snapshot has a build receipt.",
+      "check": "receipts/build-2026.json",
+      "evidence": [
+        "build-2026"
+      ]
+    }
+  ]
+}
