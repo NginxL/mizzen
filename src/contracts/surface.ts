@@ -200,7 +200,7 @@ export interface SurfaceReport {
   /** The documented exclusions, sorted by id. */
   readonly exclusions: readonly SurfaceExclusion[];
   readonly coverage: SurfaceCoverage;
-  /** Findings the adapters made, sorted by code then message. */
+  /** Findings from adapters and any MDX validation errors in a source preview. */
   readonly findings: readonly SurfaceFinding[];
   /** Source-bound localization status, when the site configures languages. */
   readonly translationReview?: TranslationReviewReport;

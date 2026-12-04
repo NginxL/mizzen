@@ -37,7 +37,7 @@ import { permalink } from "../content/permalink.ts";
 const EXTERNAL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
 
 /** A link to a page's Markdown source, which resolves through the pretty-URL rules. */
-const PAGE_LINK = /\.(?:md|markdown)$/i;
+const PAGE_LINK = /\.(?:md|mdx|markdown)$/i;
 
 /** A page file whose folder it stands for: `guide/index.md` answers for `guide/`. */
 const FOLDER_PAGE = /^(?:index|README)$/i;

@@ -15,7 +15,7 @@ import { generateProject } from "../import/generate.ts";
 import { rewriteLinks } from "../import/links.ts";
 import { mkdocsImporter } from "../import/mkdocs/index.ts";
 import { sphinxImporter } from "../import/sphinx/index.ts";
-import { plainImporter } from "../import/plain.ts";
+import { mdxImporter, plainImporter } from "../import/plain.ts";
 import { docusaurusImporter } from "../import/docusaurus/index.ts";
 import { jekyllImporter } from "../import/jekyll/index.ts";
 import { starlightImporter } from "../import/starlight/importer.ts";
@@ -33,6 +33,7 @@ import { runAlgoliaImport } from "./import-algolia.ts";
 /** The importers `mizzen import <name>` can select. */
 export const IMPORTERS: readonly Importer[] = [
   plainImporter,
+  mdxImporter,
   mkdocsImporter,
   sphinxImporter,
   starlightImporter,

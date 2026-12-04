@@ -9,7 +9,7 @@ export interface PermalinkOptions {
   readonly base?: string;
 }
 
-const PAGE_EXT = /\.(md|markdown|html|htm)$/i;
+const PAGE_EXT = /\.(md|mdx|markdown|html|htm)$/i;
 
 /** Normalizes a site base: `/docs/` and `docs` both become `/docs`; `""`, `/`, and whitespace become `""`. */
 export function normalizeBase(base: string): string {

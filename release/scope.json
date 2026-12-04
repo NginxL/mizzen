@@ -2,6 +2,15 @@
   "version": "0.2.8",
   "features": [
     {
+      "id": "mdx-runtime-subset",
+      "title": "Safe MDX subset",
+      "status": "shipped",
+      "case": "acc-030-mdx-runtime-subset",
+      "test": "test/mdx.test.ts",
+      "epic": 1568,
+      "release": "0.3.0"
+    },
+    {
       "id": "translation-review",
       "title": "Translation review status and fallback provenance",
       "status": "shipped",

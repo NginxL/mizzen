@@ -7,6 +7,12 @@
  * configuration excludes is never in scope: it is counted in `excluded`, left out of `documented`, `partial`,
  * `undocumented`, and `total`, and never appears in `gaps`, so a documented exclusion is not a gap.
  */
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { MDX } from "../content/discover.ts";
+import { parseFrontMatter } from "../content/frontmatter.ts";
+import { lowerMdx } from "../markdown/mdx.ts";
+import { repositoryFolder } from "../model/build.ts";
 import type { SurfaceConfig } from "../contracts/config.ts";
 import type { Diagnostic } from "../contracts/diagnostic.ts";
 import type { Page, Site } from "../contracts/content.ts";
@@ -178,7 +184,21 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
   const items = sortItems(dedupe(results.flatMap((result) => result.items)));
 
   const pages = documentationPages(site.pages, config?.docs ?? ["."]);
-  const matched = await matchDocumentation({ pages, items });
+  const prefix = repositoryFolder(site.config.repository?.dir);
+  const matched = await matchDocumentation({
+    pages,
+    items,
+    async sourceTree(page) {
+      if (!MDX.test(page.source.file)) return undefined;
+      const file = page.source.file;
+      const local = prefix !== "" && file.startsWith(`${prefix}/`) ? file.slice(prefix.length + 1) : file;
+      const text = await readFile(resolve(root, local), "utf8");
+      const front = parseFrontMatter(text, file);
+      const mdx = lowerMdx(front.body, file, front.bodyLine);
+      if (mdx.tree === undefined) throw new Error(mdx.diagnostics[0]?.message ?? "Cannot read MDX.");
+      return mdx.tree;
+    },
+  });
   diagnostics.push(...matched.diagnostics);
 
   const counts = emptyCounts();
