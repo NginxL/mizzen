@@ -1,5 +1,2 @@
-/**
- * The package entry: `version` is the whole runtime surface. Contract types live in `./contracts/index.ts` and are
- * type-only, so an internal module cannot become public by landing beside it.
- */
+/** The package entry: the installed version. Feature APIs live behind their own modules. */
 export const version = "0.2.8";

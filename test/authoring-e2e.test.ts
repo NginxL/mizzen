@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { authoringExportOf } from "../src/authoring/export.ts";
@@ -9,6 +9,9 @@ import { authoringProposalOf } from "../src/authoring/proposal.ts";
 import { authoringVerify } from "../src/authoring/verify.ts";
 import { writeAuthoringDraft } from "../src/authoring/write.ts";
 import { build } from "../src/pipeline/build.ts";
+import { createHash } from "node:crypto";
+import { editStudioBlock, listStudio, previewStudioPage, readStudioBlock, startStudioSession } from "../src/authoring/studio.ts";
+import { cleanupStudio, copyStudioFixture, STUDIO_IDENTITY, studioPolicy } from "./authoring-studio-fixture.ts";
 import { approvalFor, cleanup, copyFixture, fixtureDraft, onlyTask, reportOf, tasksOf, themeRootOf, writePolicy } from "./authoring-fixture.ts";
 
 test("#1416 an undocumented API goes from gap to citation, example, proposal, and closed coverage", async () => {
@@ -77,5 +80,65 @@ test("#1416 an undocumented API goes from gap to citation, example, proposal, an
     assert.ok(afterSite.pages.some((entry) => entry.source.file === "docs/reference/parse-widget.md"));
   } finally {
     cleanup(root);
+  }
+});
+
+// acc-029-authoring-studio: one fixture reads a page, edits a block, previews the page, and rejects a stale and an unauthorized write through the package entry.
+test("#1913 the same authorized fixture preserves source, proves exact spans, and rejects stale or unauthorized writes", async () => {
+  const root = copyStudioFixture();
+  try {
+    const session = await startStudioSession({ root, identity: STUDIO_IDENTITY, policy: studioPolicy() });
+    const listing = await listStudio(session);
+    const page = listing.pages.find((candidate) => candidate.source === "docs/index.md");
+    assert.ok(page !== undefined);
+    assert.equal(page.blocks.find((block) => block.id === "edit-me")?.span.file, "docs/index.md");
+
+    const read = await readStudioBlock(session, { page: "/docs/", block: "edit-me" });
+    assert.equal(read.context?.markdown, "This paragraph is edited by the studio.");
+    const file = join(root, read.context!.source);
+    const before = readFileSync(file, "utf8");
+    const saved = await editStudioBlock(session, {
+      page: "/docs/",
+      block: "edit-me",
+      snapshot: read.snapshot,
+      sourceHash: createHash("sha256").update(before).digest("hex"),
+      expected: read.context!.markdown,
+      replacement: "The end-to-end fixture changed this paragraph.",
+    });
+    assert.equal(saved.status, "saved", saved.reason);
+    assert.equal(readFileSync(file, "utf8"), before.replace(read.context!.markdown, "The end-to-end fixture changed this paragraph."));
+
+    const preview = await previewStudioPage(session, { page: "/docs/" });
+    assert.equal(preview.status, "built", JSON.stringify(preview.diagnostics));
+    assert.match(preview.preview?.html ?? "", /The end-to-end fixture changed this paragraph\./);
+
+    writeFileSync(file, readFileSync(file, "utf8").replace("The end-to-end fixture changed this paragraph.", "Another process wrote here."));
+    const stale = await editStudioBlock(session, {
+      page: "/docs/",
+      block: "edit-me",
+      snapshot: read.snapshot,
+      sourceHash: createHash("sha256").update(before.replace(read.context!.markdown, "The end-to-end fixture changed this paragraph.")).digest("hex"),
+      expected: "The end-to-end fixture changed this paragraph.",
+      replacement: "Stale must not write.",
+    });
+    assert.equal(stale.status, "stale");
+
+    const deniedSession = await startStudioSession({
+      root,
+      identity: STUDIO_IDENTITY,
+      policy: studioPolicy({ capabilities: { read: true, write: false, execute: false, network: false, publish: false } }),
+    });
+    const denied = await editStudioBlock(deniedSession, {
+      page: "/docs/",
+      block: "edit-me",
+      snapshot: read.snapshot,
+      sourceHash: createHash("sha256").update(readFileSync(file, "utf8")).digest("hex"),
+      expected: "Another process wrote here.",
+      replacement: "Unauthorized must not write.",
+    });
+    assert.equal(denied.status, "denied");
+    assert.equal(readFileSync(file, "utf8").includes("Unauthorized must not write."), false);
+  } finally {
+    cleanupStudio(root);
   }
 });
