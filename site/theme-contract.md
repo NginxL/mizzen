@@ -22,6 +22,7 @@ The numbers are plain integers. Read them as numbers; do not build them from, or
 | 1.1 | 0.2.8 | The tool island description for layouts, the page table-of-contents range, and the social image template. All additive. |
 | 1.2 | 0.2.9 | Page visibility and the site access state. All additive. |
 | 1.6 | 0.2.9 | The interactive example payload on a page, after the deploy and playground additions. Additive. |
+| 1.7 | 0.2.9 | The editorial state on a page, the editorial queue entry, and the withheld page on the site. Additive. |
 
 ## The deprecation rule
 

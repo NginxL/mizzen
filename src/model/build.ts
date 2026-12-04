@@ -32,6 +32,7 @@ import { buildInteractiveExample, readInteractiveLock } from "../examples/intera
 import { frontMatterKeySpan } from "../knowledge/span.ts";
 import { DEFAULT_TOC, resolveSiteToc, resolveToc } from "./toc.ts";
 import { BEHAVIOR_KEY, parseBehaviors } from "../behavior/parse.ts";
+import { applyEditorial, editorialPolicyValue, readEditorialLock, resolveEditorialPolicy } from "../editorial/index.ts";
 import { sourceSpanOf, type IncludeSpan } from "../content/include-spans.ts";
 import { expandIncludes } from "../content/includes.ts";
 import { pageLang } from "../content/lang.ts";
@@ -268,6 +269,15 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
 
   const data = await loadData(sourceDir, files);
   for (const d of data.diagnostics) diagnostics.report(d);
+
+  // The editorial policy and lock shape which pages this build publishes, so both are read before any page is added to
+  // the model. A missing lock leaves every page outside the workflow, and the site builds exactly as it did before.
+  const editorialPolicy = resolveEditorialPolicy(editorialPolicyValue(data.data));
+  for (const d of editorialPolicy.diagnostics) {
+    diagnostics.error(d.code, d.message, { pos: posOf("_data/editorial-policy.yml", 1) });
+  }
+  const editorialLock = await readEditorialLock(siteRoot);
+  for (const d of editorialLock.diagnostics) diagnostics.report(d);
 
   const reportPos = { file: fileOf(REPORT_SOURCE), line: 1, column: 1, endLine: 1, endColumn: 1 };
   let checkReport: Site["checkReport"];
@@ -888,10 +898,22 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
   }
 
   const audience = options.audience ?? [];
+  // The editorial workflow decides first whether a page publishes at all: a draft leaves a public build, a scheduled
+  // page waits for the as-of date, and an expired page leaves every artifact while its destination still redirects.
+  // The URL lock and the block lock above still saw every page, so a withheld page keeps its address and its blocks.
+  const editorial = applyEditorial({
+    pages,
+    ...(editorialLock.lock === undefined ? {} : { lock: editorialLock.lock }),
+    policy: editorialPolicy,
+    ...(config.asOf === undefined ? {} : { asOf: config.asOf }),
+    preview: options.preview !== undefined,
+  });
+  for (const d of editorial.diagnostics) diagnostics.report(d);
+  const editorialPages = editorial.pages;
   // The variant's site model contains only what the audience may read. The URL lock above still saw every page, so a
   // page that becomes private keeps its address and its redirects; it simply leaves this build's output.
-  const hiddenUrls = new Set(pages.filter((page) => !visibleTo(page.visibility, audience)).map((page) => page.url));
-  const visiblePages = pages
+  const hiddenUrls = new Set(editorialPages.filter((page) => !visibleTo(page.visibility, audience)).map((page) => page.url));
+  const visiblePages = editorialPages
     .filter((page) => visibleTo(page.visibility, audience))
     .map((page) => redactPageLinks(page, hiddenUrls));
   const visibleUrls = new Set(visiblePages.map((page) => page.url));
@@ -907,8 +929,8 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     }),
   );
   const access =
-    visibilityConfigured(config, pages) || visibilityBlocks || audience.length > 0
-      ? siteAccessOf(config, pages, audience, options.preview)
+    visibilityConfigured(config, editorialPages) || visibilityBlocks || audience.length > 0
+      ? siteAccessOf(config, editorialPages, audience, options.preview)
       : undefined;
   const publishedConfig = { ...config, collections: publishedCollectionsConfig };
 
@@ -1010,7 +1032,8 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     if (loaded.records.length > 0) decisions = [...loaded.records];
   }
   const withDecisions = decisions === undefined ? settled : { ...settled, decisions };
-  const site = options.preview === undefined ? withDecisions : { ...withDecisions, preview: options.preview };
+  const withEditorial = editorial.site === undefined ? withDecisions : { ...withDecisions, editorial: editorial.site };
+  const site = options.preview === undefined ? withEditorial : { ...withEditorial, preview: options.preview };
   return {
     site,
     diagnostics: sortDiagnostics(diagnostics.all),

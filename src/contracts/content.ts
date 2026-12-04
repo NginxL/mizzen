@@ -1,5 +1,6 @@
 import type { FenceExampleResult } from "./code.ts";
 import type { Direction, SiteConfig } from "./config.ts";
+import type { EditorialFrontMatter, PageEditorial, SiteEditorial } from "./editorial.ts";
 import type { Collection, ListProps, PageRecord } from "./data.ts";
 import type { NavTree } from "./nav.ts";
 import type { SiteNetwork } from "./network.ts";
@@ -70,6 +71,11 @@ export interface FrontMatter {
    * range, `min`, `max`, or both. An invalid range is reported as `toc.range`. Resolved into `Page.toc`.
    */
   readonly toc?: false | { readonly min?: number; readonly max?: number };
+  /**
+   * The page's editorial schedule, expiry, destination, and preview request. The state, approvals, and review comments
+   * stay in `editorial.lock.json`; a page cannot approve itself. Resolved into `Page.editorial`.
+   */
+  readonly editorial?: EditorialFrontMatter;
   /** Any other key, kept for the layout. */
   readonly [key: string]: unknown;
 }
@@ -229,6 +235,11 @@ export interface Page {
    * public surface it describes, its tests and expected outcomes, its evidence, versions, status, and environment.
    */
   readonly behaviors?: readonly import("./behavior.ts").BehaviorDeclaration[];
+  /**
+   * The page's editorial state, resolved from `editorial.lock.json` and the site's policy. Absent on a page the
+   * workflow does not track; a tracked page that did not publish is not in `Site.pages` at all.
+   */
+  readonly editorial?: PageEditorial;
 }
 
 /** A record the URL lock published that its collection no longer holds. */
@@ -292,4 +303,6 @@ export interface Site {
   readonly decisions?: import("./decisions.ts").DecisionRecord[];
   /** The audience this variant was restricted to, and its policy and cache boundary; unset when no visibility is declared. */
   readonly access?: SiteAccess;
+  /** The editorial workflow's queue and withheld pages; unset when no page is under editorial review. */
+  readonly editorial?: SiteEditorial;
 }

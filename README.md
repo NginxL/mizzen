@@ -501,6 +501,7 @@ Each `*.ts` file in an outputs folder is one unit. The pipeline finds them by li
 | `redirects` | One HTML redirect page per old path, and `_redirects` for hosts that read it. A redirect page forwards the old address's query string and fragment to the target. |
 | `related` | `related.json`, the few pages each doc page is most related to. |
 | `review-coverage` | `review-coverage.json`, each doc page's review policy, reviewers, last review, and coverage state. |
+| `editorial` | `editorial-queue.json` and, when the policy sets `html`, `editorial-queue.html`: each page under editorial review with its owner, state, approval count, comment counts, and schedule, and never a review comment's text or author. A site with no editorial lock writes nothing. |
 | `origin-report` | No files: lists every outside origin a site with `analytics` contacts and warns about unlisted ones. |
 | `blocks` | `blocks.json`, every recorded block's id, page URL, source file, and line, for a stable deep link. |
 | `verification` | `BingSiteAuth.xml` and Google's verification file, when `verify` asks for them. |

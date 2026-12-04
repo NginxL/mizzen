@@ -50,6 +50,7 @@ Each `*.ts` file in an outputs folder is one unit. The pipeline finds them by li
 | `redirects` | One HTML redirect page per old path, and `_redirects` for hosts that read it. A redirect page forwards the old address's query string and fragment to the target. |
 | `related` | `related.json`, the few pages each doc page is most related to. |
 | `review-coverage` | `review-coverage.json`, each doc page's review policy, reviewers, last review, and coverage state. |
+| `editorial` | `editorial-queue.json` and, when the policy sets `html`, `editorial-queue.html`: each page under editorial review with its owner, state, approval count, comment counts, and schedule, and never a review comment's text or author. A site with no editorial lock writes nothing. |
 | `robots` | `robots.txt`, with the sitemap address when the config has `url`. |
 | `search` | `pagefind/`, a static search index; record pages carry the fields their collection declares. |
 | `search-merge` | `pagefind-network.json`, the other public projects' search indexes, for a site with a `network` key. |

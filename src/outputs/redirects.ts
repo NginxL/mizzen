@@ -477,6 +477,25 @@ export const redirects: Output = {
       }
     }
 
+    for (const expired of site.editorial?.withheld ?? []) {
+      if (expired.reason !== "expired") continue;
+      const from = `the expiry of ${expired.source}`;
+      const target =
+        expired.destination === undefined ? urlTarget(sitePath("/", base), site) : configTarget(expired.destination, site);
+      if (target === undefined) {
+        ctx.report({
+          id: "redirects.invalid-target",
+          severity: "error",
+          message: `The expired page ${quote(expired.source)} redirects to ${quote(expired.destination ?? "")}, which is not a site path.`,
+          help: "Use a path starting with `/` for the page's `destination`.",
+        });
+        continue;
+      }
+      const normalized = normalizeOldPath(underBase(expired.url, base));
+      if (normalized === undefined) continue;
+      add({ oldPath: normalized, target, from, ...(expired.destination === undefined ? { gone: true as const } : {}) });
+    }
+
     for (const retired of site.retired ?? []) {
       const from = `the retirement of ${retired.collection}.${retired.id}`;
       const target = urlTarget(retired.target, site);
