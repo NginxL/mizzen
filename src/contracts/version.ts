@@ -96,3 +96,6 @@ export const PROOF_EXPLAINER_VERSION = 1;
 
 /** The Hugo site import: the parsed configuration, the converted page documents, and their positioned report. */
 export const HUGO_IMPORT_VERSION = 1;
+
+/** The Docsify shell import: the parsed `window.$docsify` document and its positioned report. */
+export const DOCSIFY_IMPORT_VERSION = 1;

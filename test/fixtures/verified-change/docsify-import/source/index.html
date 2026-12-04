@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Orbit Handbook</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      window.$docsify = {
+        name: 'Orbit Handbook',
+        homepage: 'README.md',
+        loadSidebar: true,
+        coverpage: true,
+        loadNavbar: true,
+        routerMode: 'hash',
+        alias: {
+          '/start': '/guide/install',
+          '/old/(.*)': '/guide/install'
+        },
+        plugins: [DocsifySearch, DocsifyCopyCode],
+        repo: 'https://github.com/velella-sh/orbit'
+      }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/docsify/lib/docsify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docsify/lib/plugins/search.min.js"></script>
+  </body>
+</html>
