@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "explained",
+      "input": "input.json",
+      "report": true,
+      "counts": {
+        "claims": 5,
+        "proved": 1,
+        "failed": 1,
+        "missing": 2,
+        "unexecuted": 1,
+        "limitations": 1,
+        "withheldClaims": 1,
+        "withheldLimitations": 1
+      },
+      "claims": [
+        {
+          "id": "bundle-size",
+          "status": "unexecuted",
+          "check": "check-bundle",
+          "observed": "skipped"
+        },
+        {
+          "id": "docs-example",
+          "status": "missing"
+        },
+        {
+          "id": "install-offline",
+          "status": "proved",
+          "check": "check-tests",
+          "observed": "passed"
+        },
+        {
+          "id": "telemetry-default",
+          "status": "missing",
+          "check": "check-telemetry"
+        },
+        {
+          "id": "windows-supported",
+          "status": "failed",
+          "check": "check-windows",
+          "observed": "failed"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "node-22",
+          "needs": "an install check on Node 22."
+        }
+      ],
+      "withheld": {
+        "claims": 1,
+        "limitations": 1
+      },
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "invalid-receipt",
+      "input": "invalid-receipt-input.json",
+      "report": false,
+      "codes": [
+        "proof-explainer.receipt"
+      ],
+      "paths": [
+        "/receipt"
+      ]
+    },
+    {
+      "id": "unknown-public",
+      "input": "unknown-public-input.json",
+      "report": false,
+      "codes": [
+        "proof-explainer.unknown-public"
+      ],
+      "paths": [
+        "/public/6"
+      ]
+    },
+    {
+      "id": "duplicate-id",
+      "input": "duplicate-id-input.json",
+      "report": false,
+      "codes": [
+        "proof-explainer.duplicate-id"
+      ],
+      "paths": [
+        "/limitations/0/id"
+      ]
+    }
+  ]
+}

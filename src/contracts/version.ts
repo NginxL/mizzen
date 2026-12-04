@@ -87,3 +87,6 @@ export const REPRODUCIBILITY_COMPARISON_VERSION = 1;
 
 /** The Read the Docs host configuration import: the parsed setting document and its positioned report. */
 export const READTHEDOCS_CONFIG_VERSION = 1;
+
+/** The Public Proof Explainer: the claim, limitation, and skipped-or-unexecuted explanation of a verification receipt, its JSON, and its Markdown. */
+export const PROOF_EXPLAINER_VERSION = 1;
