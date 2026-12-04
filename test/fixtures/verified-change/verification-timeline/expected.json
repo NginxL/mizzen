@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "trace": "trace.json",
+  "cleanTrace": "clean-trace.json",
+  "access": [
+    { "reference": "checks/staff-links.txt", "visibility": ["staff"] },
+    { "reference": "docs/internal/release.md", "visibility": ["staff"] },
+    { "reference": "publish/staff.json", "visibility": "private" }
+  ],
+  "cases": [
+    {
+      "id": "public",
+      "trace": "trace.json",
+      "audience": [],
+      "withheld": 3,
+      "complete": false,
+      "entries": [
+        { "sequence": 0, "kind": "event", "status": "ok", "result": "packs/release.json" },
+        { "sequence": 1, "kind": "event", "status": "ok" },
+        { "sequence": 2, "kind": "change", "status": "ok", "result": "changes/release.proof.json" },
+        { "sequence": 3, "kind": "check", "status": "ok", "result": "checks/link.txt" },
+        { "sequence": 4, "kind": "check", "status": "failed" },
+        { "sequence": 5, "kind": "check", "status": "failed", "result": "checks/missing.txt" },
+        { "sequence": 6, "kind": "approval", "status": "refused" },
+        { "sequence": 7, "kind": "approval", "status": "ok" },
+        { "sequence": 8, "kind": "publish", "status": "ok", "result": "publish/release.json" },
+        { "sequence": 9, "kind": "publish", "status": "skipped" },
+        { "sequence": 10, "kind": "event", "status": "refused" },
+        { "sequence": 11, "kind": "event", "status": "ok" }
+      ],
+      "gaps": [
+        { "sequence": 5, "code": "verification-timeline.missing-receipt" },
+        { "sequence": 6, "code": "verification-timeline.invalid-approval" }
+      ]
+    },
+    {
+      "id": "staff",
+      "trace": "trace.json",
+      "audience": ["staff"],
+      "withheld": 1,
+      "complete": false,
+      "entries": [
+        { "sequence": 0, "kind": "event", "status": "ok", "result": "packs/release.json" },
+        { "sequence": 1, "kind": "event", "status": "ok" },
+        { "sequence": 2, "kind": "change", "status": "ok", "result": "changes/release.proof.json" },
+        { "sequence": 3, "kind": "check", "status": "ok", "result": "checks/link.txt" },
+        { "sequence": 4, "kind": "check", "status": "failed", "result": "checks/staff-links.txt" },
+        { "sequence": 5, "kind": "check", "status": "failed", "result": "checks/missing.txt" },
+        { "sequence": 6, "kind": "approval", "status": "refused" },
+        { "sequence": 7, "kind": "approval", "status": "ok" },
+        { "sequence": 8, "kind": "publish", "status": "ok", "result": "publish/release.json" },
+        { "sequence": 9, "kind": "publish", "status": "skipped" },
+        { "sequence": 10, "kind": "event", "status": "refused" },
+        { "sequence": 11, "kind": "event", "status": "ok" }
+      ],
+      "gaps": [
+        { "sequence": 4, "code": "verification-timeline.missing-receipt" },
+        { "sequence": 5, "code": "verification-timeline.missing-receipt" },
+        { "sequence": 6, "code": "verification-timeline.invalid-approval" }
+      ]
+    },
+    {
+      "id": "clean",
+      "trace": "clean-trace.json",
+      "audience": [],
+      "withheld": 0,
+      "complete": true,
+      "entries": [
+        { "sequence": 0, "kind": "event", "status": "ok", "result": "packs/release.json" },
+        { "sequence": 1, "kind": "event", "status": "ok" },
+        { "sequence": 2, "kind": "change", "status": "ok", "result": "changes/release.proof.json" },
+        { "sequence": 3, "kind": "check", "status": "ok", "result": "checks/link.txt" },
+        { "sequence": 4, "kind": "approval", "status": "ok" },
+        { "sequence": 5, "kind": "publish", "status": "ok", "result": "publish/release.json" }
+      ],
+      "gaps": []
+    }
+  ],
+  "failures": [
+    {
+      "id": "unsafe-reference",
+      "trace": "unsafe-trace.json",
+      "audience": [],
+      "codes": ["verification-timeline.trace"]
+    }
+  ]
+}

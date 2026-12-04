@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": "31f2ad6825a7a9d4d2a3f8c519f2a77d6631bb2c5e0fce96eaf5189ebaa4588b",
+  "task": {
+    "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "goal": "Publish the release note with evidence"
+  },
+  "snapshot": {
+    "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "data": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "config": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "tooling": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "id": "b57c9a8375ec215bec29b2ea7e96c0b7b5dffc36812812d8ccce77794a49d1ea"
+  },
+  "events": [
+    {
+      "sequence": 0,
+      "parent": null,
+      "stage": "context",
+      "kind": "context",
+      "capability": "pack",
+      "status": "ok",
+      "inputHash": "f136b9354e1360bf4273df450851f5589cdfda45b8bf0b4d9b03ae136104a6eb",
+      "result": "packs/release.json"
+    },
+    {
+      "sequence": 1,
+      "parent": 0,
+      "stage": "decision",
+      "kind": "decision",
+      "capability": "pack",
+      "status": "ok",
+      "inputHash": "f136b9354e1360bf4273df450851f5589cdfda45b8bf0b4d9b03ae136104a6eb",
+      "result": null,
+      "reason": "The release page is the source of truth.",
+      "policy": "policy.context-source"
+    },
+    {
+      "sequence": 2,
+      "parent": 1,
+      "stage": "edit",
+      "kind": "edit",
+      "capability": "edit.apply",
+      "status": "ok",
+      "inputHash": "fe0b3c4da0abf5c03ebf27a921fc3b0fda6e5a402fefeb41879d3b8b15a51d62",
+      "result": "changes/release.proof.json",
+      "file": "docs/release.md"
+    },
+    {
+      "sequence": 3,
+      "parent": 2,
+      "stage": "verify",
+      "kind": "verify",
+      "capability": "edit.verify",
+      "status": "ok",
+      "inputHash": "c1359d04b5dee4a34f9941c6f3bd4f50d977c79a1aa5eb853bd144af85e123c8",
+      "result": "checks/link.txt",
+      "file": "docs/release.md"
+    },
+    {
+      "sequence": 4,
+      "parent": 3,
+      "stage": "decision",
+      "kind": "approval",
+      "capability": "publish.approve",
+      "status": "ok",
+      "inputHash": "caac71b44421648a62117f4cc250f10c1fc4f668411ae2deffb799c45c447d99",
+      "result": null,
+      "reason": "The release note is approved for publication.",
+      "policy": "policy.publish-requires-approval"
+    },
+    {
+      "sequence": 5,
+      "parent": 4,
+      "stage": "handoff",
+      "kind": "tool",
+      "capability": "publish.propose",
+      "status": "ok",
+      "inputHash": "caac71b44421648a62117f4cc250f10c1fc4f668411ae2deffb799c45c447d99",
+      "result": "publish/release.json"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "6e77b82caa861854a4b14773688a568add26bd48e18268a1d651a6a07e7e6453",
+      "kind": "pack",
+      "reference": "packs/release.json"
+    },
+    {
+      "id": "4e82d1ea528ce07edd9a3e10065fa44820d4be67772ec7a5c947b8f6ee0ece24",
+      "kind": "proof",
+      "reference": "changes/release.proof.json"
+    },
+    {
+      "id": "2b574e6da48d0a0ffd296e6f90fd20501b4e835b37274df6d9a3198ed3d84f4c",
+      "kind": "verification",
+      "reference": "checks/link.txt"
+    },
+    {
+      "id": "e95a74770fb3100f60686592cfcc7e601f7df6123c96ae3d9f4c81f77b61bce2",
+      "kind": "proof",
+      "reference": "publish/release.json"
+    }
+  ],
+  "nondeterministic": []
+}

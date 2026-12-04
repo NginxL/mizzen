@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Verification timeline</title>
+</head>
+<body>
+<main>
+<h1>Verification timeline</h1>
+<p class="task"><code>eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee</code> Publish the release note with evidence</p>
+<p class="snapshot">Snapshot <code>b57c9a8375ec215bec29b2ea7e96c0b7b5dffc36812812d8ccce77794a49d1ea</code>; source trace <code>4324f0615bf6a74bac85b2e80830d65a2a1212fa7099b03f31329e19f1e209c6</code>.</p>
+<p class="audience">Audience: public.</p>
+<p class="state incomplete">2 gaps.</p>
+<p class="withheld">3 references withheld.</p>
+<ol class="timeline">
+<li class="entry event ok" id="event-0">
+<p class="meta"><span class="kind">event</span> <code>pack</code> <span class="status">ok</span></p>
+<p class="result">result <code>packs/release.json</code> receipt <code>6e77b82caa861854a4b14773688a568add26bd48e18268a1d651a6a07e7e6453</code></p>
+<p class="links"><span class="link pack"><code>pack</code> 1111111111111111111111111111111111111111111111111111111111111111</span></p>
+</li>
+<li class="entry event ok" id="event-1">
+<p class="meta"><span class="kind">event</span> <code>pack</code> <span class="status">ok</span></p>
+<p class="reason">The release page is the source of truth.</p>
+<p class="policy"><code>policy.context-source</code></p>
+</li>
+<li class="entry change ok" id="event-2">
+<p class="meta"><span class="kind">change</span> <code>edit.apply</code> <span class="status">ok</span></p>
+<p class="file"><code>docs/release.md</code></p>
+<p class="result">result <code>changes/release.proof.json</code> receipt <code>4e82d1ea528ce07edd9a3e10065fa44820d4be67772ec7a5c947b8f6ee0ece24</code></p>
+<p class="links"><span class="link patch"><code>patch</code> 2222222222222222222222222222222222222222222222222222222222222222</span> <span class="link span"><code>span</code> L4:1-4:9</span> <span class="link transaction"><code>transaction</code> 3333333333333333333333333333333333333333333333333333333333333333</span> <span class="link diff"><code>diff</code> 4444444444444444444444444444444444444444444444444444444444444444</span></p>
+</li>
+<li class="entry check ok" id="event-3">
+<p class="meta"><span class="kind">check</span> <code>edit.verify</code> <span class="status">ok</span></p>
+<p class="file"><code>docs/release.md</code></p>
+<p class="result">result <code>checks/link.txt</code> receipt <code>2b574e6da48d0a0ffd296e6f90fd20501b4e835b37274df6d9a3198ed3d84f4c</code></p>
+</li>
+<li class="entry check failed" id="event-4">
+<p class="meta"><span class="kind">check</span> <code>edit.verify</code> <span class="status">failed</span></p>
+<p class="reason">The internal link check failed.</p>
+</li>
+<li class="entry check failed" id="event-5">
+<p class="meta"><span class="kind">check</span> <code>edit.verify</code> <span class="status">failed</span></p>
+<p class="file"><code>docs/release.md</code></p>
+<p class="result">result <code>checks/missing.txt</code></p>
+<p class="reason">The link check produced no receipt.</p>
+<p class="gap" data-code="verification-timeline.missing-receipt">The result &quot;checks/missing.txt&quot; has no trace receipt; record the receipt that backs it instead of publishing an unbacked result.</p>
+</li>
+<li class="entry approval refused" id="event-6">
+<p class="meta"><span class="kind">approval</span> <code>publish.approve</code> <span class="status">refused</span></p>
+<p class="reason">The reviewer did not approve the draft.</p>
+<p class="policy"><code>policy.publish-requires-approval</code></p>
+<p class="gap" data-code="verification-timeline.invalid-approval">The approval at sequence 6 ended &quot;refused&quot;; a valid approval has status &quot;ok&quot;.</p>
+</li>
+<li class="entry approval ok" id="event-7">
+<p class="meta"><span class="kind">approval</span> <code>publish.approve</code> <span class="status">ok</span></p>
+<p class="reason">The release note is approved for publication.</p>
+<p class="policy"><code>policy.publish-requires-approval</code></p>
+</li>
+<li class="entry publish ok" id="event-8">
+<p class="meta"><span class="kind">publish</span> <code>publish.propose</code> <span class="status">ok</span></p>
+<p class="result">result <code>publish/release.json</code> receipt <code>e95a74770fb3100f60686592cfcc7e601f7df6123c96ae3d9f4c81f77b61bce2</code></p>
+</li>
+<li class="entry publish skipped" id="event-9">
+<p class="meta"><span class="kind">publish</span> <code>publish.propose</code> <span class="status">skipped</span></p>
+</li>
+<li class="entry event refused" id="event-10">
+<p class="meta"><span class="kind">event</span> <code>publish.refuse</code> <span class="status">refused</span></p>
+<p class="reason">The internal page may not be published.</p>
+<p class="policy"><code>policy.public-only</code></p>
+</li>
+<li class="entry event ok" id="event-11">
+<p class="meta"><span class="kind">event</span> <code>handoff</code> <span class="status">ok</span></p>
+</li>
+</ol>
+</main>
+</body>
+</html>
