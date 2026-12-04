@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "input": "input.json",
+  "card": "card.json",
+  "manual": {
+    "source": "archive/legacy.doc",
+    "line": 1,
+    "note": "not a Markdown page, a static file, or mizzen.yml"
+  },
+  "coverage": {
+    "before": { "blocks": 2, "links": 1, "assets": 1, "unsupported": 1 },
+    "after": { "blocks": 2, "links": 1, "assets": 1, "unsupported": 0 }
+  },
+  "refused": {
+    "fixture": "refused.json",
+    "codes": ["migration-proof-card.report"]
+  },
+  "withheld": {
+    "source": "archive/legacy.doc"
+  }
+}

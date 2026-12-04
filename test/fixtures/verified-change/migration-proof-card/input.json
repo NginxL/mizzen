@@ -1,0 +1,144 @@
+{
+  "accuracy": {
+    "files": [
+      {
+        "source": "archive/legacy.doc",
+        "status": "manual",
+        "blocks": [
+          {
+            "line": 1,
+            "status": "manual",
+            "note": "not a Markdown page, a static file, or mizzen.yml"
+          }
+        ]
+      },
+      {
+        "source": "guide/intro.md",
+        "destination": "guide/intro.md",
+        "status": "full",
+        "blocks": [
+          {
+            "line": 1,
+            "status": "full"
+          }
+        ]
+      },
+      {
+        "source": "index.md",
+        "destination": "index.md",
+        "status": "full",
+        "blocks": [
+          {
+            "line": 1,
+            "status": "full"
+          }
+        ]
+      },
+      {
+        "source": "logo.png",
+        "destination": "logo.png",
+        "status": "full",
+        "blocks": [
+          {
+            "line": 1,
+            "status": "full"
+          }
+        ]
+      }
+    ],
+    "counts": {
+      "files": {
+        "full": 3,
+        "approximate": 0,
+        "manual": 1
+      },
+      "blocks": {
+        "full": 3,
+        "approximate": 0,
+        "manual": 1
+      }
+    }
+  },
+  "coverage": {
+    "files": [
+      {
+        "source": "archive/legacy.doc",
+        "before": {
+          "blocks": 0,
+          "links": 0,
+          "assets": 0,
+          "unsupported": 1
+        },
+        "after": {
+          "blocks": 0,
+          "links": 0,
+          "assets": 0,
+          "unsupported": 0
+        }
+      },
+      {
+        "source": "guide/intro.md",
+        "destination": "guide/intro.md",
+        "before": {
+          "blocks": 1,
+          "links": 0,
+          "assets": 0,
+          "unsupported": 0
+        },
+        "after": {
+          "blocks": 1,
+          "links": 0,
+          "assets": 0,
+          "unsupported": 0
+        }
+      },
+      {
+        "source": "index.md",
+        "destination": "index.md",
+        "before": {
+          "blocks": 1,
+          "links": 1,
+          "assets": 0,
+          "unsupported": 0
+        },
+        "after": {
+          "blocks": 1,
+          "links": 1,
+          "assets": 0,
+          "unsupported": 0
+        }
+      },
+      {
+        "source": "logo.png",
+        "destination": "logo.png",
+        "before": {
+          "blocks": 0,
+          "links": 0,
+          "assets": 1,
+          "unsupported": 0
+        },
+        "after": {
+          "blocks": 0,
+          "links": 0,
+          "assets": 1,
+          "unsupported": 0
+        }
+      }
+    ],
+    "totals": {
+      "before": {
+        "blocks": 2,
+        "links": 1,
+        "assets": 1,
+        "unsupported": 1
+      },
+      "after": {
+        "blocks": 2,
+        "links": 1,
+        "assets": 1,
+        "unsupported": 0
+      }
+    }
+  },
+  "public": ["archive/legacy.doc", "guide/intro.md", "index.md", "logo.png"]
+}

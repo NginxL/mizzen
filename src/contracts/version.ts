@@ -64,6 +64,9 @@ export const CITATION_QUALITY_VERSION = 1;
 /** The Shareable Verified Semantic Diff: the public input, JSON report, and HTML rendering of a verified change. */
 export const VERIFIED_DIFF_SHARE_VERSION = 1;
 
+/** The Shareable Migration Proof Card: the public migration fidelity card built from an import's accuracy and coverage. */
+export const MIGRATION_PROOF_CARD_VERSION = 1;
+
 /** The local extension manifest format: capabilities, the requested permissions, and the entry digest. */
 export const EXTENSION_MANIFEST_VERSION = 1;
 
