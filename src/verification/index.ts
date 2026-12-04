@@ -46,4 +46,10 @@ export {
 export { inputHashOf, reproductionEvidence, type ReproductionInput } from "./reproduce.ts";
 export { exampleChecks, type ExampleProofInput } from "../examples/proof.ts";
 export { changeOf, scopeAllows, scopeHash, scopeMessage, scopeProof, type ScopeInput } from "./scope.ts";
+export {
+  createVerifiedDiffShare,
+  verifiedDiffShareHtml,
+  verifiedDiffShareJson,
+  VERIFIED_DIFF_SHARE_VERSION,
+} from "../diff/verified-share.ts";
 export { independentlyVerify, type IndependentVerifyOptions } from "./verify.ts";
