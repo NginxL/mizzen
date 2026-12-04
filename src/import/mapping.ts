@@ -39,6 +39,7 @@ export const MAPPING_VERSION = 1;
 export interface ImportRecordSections {
   readonly accuracy?: unknown;
   readonly coverage?: unknown;
+  readonly generatedAssets?: readonly { readonly destination: string; readonly url: string }[];
 }
 
 /** The mapping record as the generated file's exact text: every input path, sorted by source. */
@@ -52,6 +53,7 @@ export function mappingRecord(mappings: readonly ImportMapping[], sections: Impo
       files,
       ...(sections.accuracy === undefined ? {} : { accuracy: sections.accuracy }),
       ...(sections.coverage === undefined ? {} : { coverage: sections.coverage }),
+      ...(sections.generatedAssets === undefined ? {} : { generatedAssets: sections.generatedAssets }),
     },
     null,
     2,

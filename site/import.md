@@ -8,9 +8,13 @@ permalink: /import/
 # Import external docs
 
 `mizzen import <format> <dir>` reads a locked export named by a `bundle.json` manifest. The four external formats are
-`notion`, `confluence`, `gitbook`, and `readme`; `plain`, `mkdocs`, `sphinx`, `starlight`, `docusaurus`, `vitepress`, `readthedocs`, `hugo`, `jekyll`, `nextra`, and `docsify` read a source project instead. An import reads only the folder, never the
+`notion`, `confluence`, `gitbook`, and `readme`; `plain`, `mkdocs`, `sphinx`, `starlight`, `docusaurus`, `vitepress`, `readthedocs`, `hugo`, `jekyll`, `nextra`, `docsify`, and `jupyter` read a source project instead. An import reads only the folder, never the
 network, and writes nothing unless `--out` names an
 empty folder outside the source.
+
+For saved Jupyter notebooks, run `mizzen import jupyter <dir>` to preview the conversion, or add `--out <dir>`
+to generate a project. The importer reads nbformat 4 files, renders saved code and text without a kernel,
+and extracts raster images. It reports unsupported or invalid stored output at its location in the notebook.
 
 ## The bundle
 

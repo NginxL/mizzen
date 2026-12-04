@@ -4,7 +4,7 @@
  * LF and in code-point order, so two runs produce the same folder.
  */
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import type { Diagnostic } from "../contracts/index.ts";
 import type { ImportedAsset, ImportedConfig, ImportedPage, ImportSource } from "./contract.ts";
 import { CONFIG_DESTINATION, MAPPING_DESTINATION, NAVIGATION_DESTINATION, mappingRecord, safeDestination, type ImportMapping, type ImportRecordSections } from "./mapping.ts";
@@ -55,6 +55,18 @@ function byCodePoint(a: string, b: string): number {
 function targetsOf(request: GenerateRequest): Target[] {
   const pageBySource = new Map(request.pages.map((page) => [page.source, page]));
   const assetBySource = new Map(request.assets.map((asset) => [asset.source, asset]));
+  const embedded = new Map<string, Uint8Array>();
+  const generatedAssets: Extract<Target, { kind: "bytes" }>[] = [];
+  for (const page of request.pages) {
+    for (const asset of page.generatedAssets ?? []) {
+      const first = embedded.get(asset.destination);
+      if (first !== undefined && Buffer.from(first).equals(asset.contents)) continue;
+      // A conflicting target must reach the shared duplicate-destination check.
+      embedded.set(asset.destination, asset.contents);
+      generatedAssets.push({ ...asset, kind: "bytes", source: page.source });
+    }
+  }
+  generatedAssets.sort((a, b) => byCodePoint(a.destination, b.destination));
   const targets: Target[] = [
     {
       kind: "text",
@@ -72,7 +84,13 @@ function targetsOf(request: GenerateRequest): Target[] {
             ...(request.navigation.source === undefined ? {} : { source: request.navigation.source }),
           },
         ]),
-    { kind: "text", destination: MAPPING_DESTINATION, contents: mappingRecord(request.mappings, request.sections) },
+    { kind: "text", destination: MAPPING_DESTINATION, contents: mappingRecord(request.mappings, {
+      ...request.sections,
+      ...(generatedAssets.length === 0 ? {} : {
+        generatedAssets: generatedAssets.map(({ destination }) => ({ destination, url: `/${destination}` })),
+      }),
+    }) },
+    ...generatedAssets,
   ];
   for (const mapping of request.mappings) {
     const { destination } = mapping;
@@ -99,7 +117,9 @@ function firstEntry(root: string): string | undefined {
 /** Why `destination` cannot receive this migration, if it cannot. */
 function destinationProblem(sourceRoot: string, destination: string): Diagnostic | undefined {
   const realSource = realpathSync(sourceRoot);
-  const realDestination = existsSync(destination) ? realpathSync(destination) : destination;
+  let ancestor = destination;
+  while (!existsSync(ancestor) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor);
+  const realDestination = resolve(realpathSync(ancestor), relative(ancestor, destination));
   if (realDestination === realSource || realDestination.startsWith(`${realSource}${sep}`)) {
     return finding("import.destination-in-source", `\`${destination}\` is inside the source folder; choose a folder outside \`${sourceRoot}\`.`);
   }

@@ -30,7 +30,7 @@ export interface CaseContext {
 export interface AcceptanceCase {
   readonly id: string;
   readonly title: string;
-  readonly run: (ctx: CaseContext) => void;
+  readonly run: (ctx: CaseContext) => void | string;
 }
 
 /** Writes `files` under `root`, creating parent folders. */
@@ -2074,6 +2074,55 @@ export const social = {
 };
 
 /** Every required case, in the order a release runs them. */
+const jupyterNotebooks: AcceptanceCase = {
+  id: "acc-030-jupyter-notebooks",
+  title: "Build an imported notebook using only saved outputs",
+  run(ctx) {
+    const fixture = fileURLToPath(new URL("../../test/fixtures/verified-change/jupyter-notebooks/", import.meta.url));
+    const expected = JSON.parse(read(fixture, "expected.json")) as {
+      page: string; url: string; image: string; diagnostics: string[]; error: string;
+    };
+    const source = join(ctx.dir, "source");
+    const invalid = join(ctx.dir, "invalid");
+    cpSync(join(fixture, "source"), source, { recursive: true });
+    cpSync(join(fixture, "invalid"), invalid, { recursive: true });
+    const bytes = readFileSync(join(source, "index.ipynb"));
+    const args = ["import", "jupyter", source];
+    const preview = output(ctx.mizzen(args, ctx.dir), "notebook preview");
+    check(preview.includes("preview; nothing is written"), "preview was not read-only");
+    check(preview.includes(`index.ipynb -> ${expected.page}  ${expected.url}`), "preview did not map the notebook");
+    const items = preview.split("Manual items:\n")[1]?.split("\n").slice(0, -3).map((line) => line.trim());
+    check(JSON.stringify(items) === JSON.stringify(expected.diagnostics), `unexpected notebook diagnostics: ${items?.join("; ")}`);
+
+    const project = join(ctx.dir, "project");
+    const repeat = join(ctx.dir, "repeat");
+    for (const dest of [project, repeat]) ok(ctx.mizzen([...args, "--out", dest], ctx.dir), "notebook import");
+    const paths = filesUnder(project);
+    check(JSON.stringify(paths) === JSON.stringify(filesUnder(repeat)), "repeated imports wrote different files");
+    for (const path of paths) {
+      check(readFileSync(join(project, path)).equals(readFileSync(join(repeat, path))), `repeated imports changed ${path}`);
+    }
+    check(filesUnder(source).join() === "index.ipynb" && readFileSync(join(source, "index.ipynb")).equals(bytes), "import changed the source");
+    const mapping = JSON.parse(read(project, ".mizzen-import.json"));
+    check(mapping.accuracy.files[0]?.status === "approximate", "discarded output was not reported in the migration record");
+    check(mapping.generatedAssets[0]?.destination === expected.image, "migration record omitted the stored image");
+    check(read(project, expected.page).includes("kernel: python3"), "notebook metadata was not imported");
+    const built = build(ctx, project, theme(ctx.dir));
+    const html = read(built, "index.html");
+    check(html.includes("A pixel from a saved calculation.") && html.includes("This cell must never run"), "stored cells did not render");
+    check(html.includes("cached &lt;script&gt;inert()&lt;/script&gt;") && html.includes("saved pixel"), "cached text did not render as inert text");
+    check(!html.includes("neverPublish") && !html.includes("<script>inert()"), "active stored output reached the page");
+    check(html.includes(`src="/${expected.image}"`), "page did not link the decoded image");
+    const digest = createHash("sha256").update(readFileSync(join(built, expected.image))).digest("hex");
+    check(expected.image.endsWith(`/${digest}.png`), "built image bytes did not match the saved image");
+
+    const refused = join(ctx.dir, "refused");
+    const bad = ctx.mizzen(["import", "jupyter", invalid, "--out", refused], ctx.dir);
+    check(bad.status === 1 && bad.stdout.includes(expected.error) && !existsSync(refused), "invalid JSON did not block project generation at the expected position");
+    return "Built index.html with a byte-verified PNG; omitted HTML/SVG and invalid JPEG at index.ipynb:29–31; refused malformed JSON at malformed.ipynb:5:15.";
+  },
+};
+
 export const CASES: readonly AcceptanceCase[] = [
   checkReports,
   externalEvidence,
@@ -2121,4 +2170,5 @@ export const CASES: readonly AcceptanceCase[] = [
   toolIsland,
   socialThemeTemplate,
   contractVersion,
+  jupyterNotebooks,
 ];
