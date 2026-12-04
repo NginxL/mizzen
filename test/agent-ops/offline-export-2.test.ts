@@ -55,7 +55,7 @@ test("#1955 print HTML follows the reading order and drops interactive controls"
       assert.ok(!html.toLowerCase().includes(`<${tag}`), `print output has no <${tag}>`);
     }
     assert.ok(!html.includes("onclick"), "inline handlers are removed");
-    assert.match(html, /Media: <a href="https:\/\/example\.test\/demo\.mp4">/, "embedded media becomes a link");
+    assert.match(html, /Media: <a href="https:\/\/example\.test\/demo\.mp4"[^>]*>/, "embedded media becomes a link");
     assert.match(html, /Run the installer/, "the readable body stays");
     assert.match(html, /<h1 class="export-page-title">Install<\/h1>/);
     assert.ok(!html.includes(parent), "no local path enters the document");
