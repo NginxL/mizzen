@@ -1,0 +1,16 @@
+baseURL = "https://docs.example.com/handbook/"
+title = "Hugo Handbook"
+languageCode = "en-us"
+contentDir = "content"
+staticDir = "static"
+theme = "docs-theme"
+
+[taxonomies]
+tag = "tags"
+category = "categories"
+
+[params]
+description = "A small Hugo handbook."
+
+[markup.goldmark.renderer]
+unsafe = true
