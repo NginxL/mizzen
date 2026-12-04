@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "asOf": "2026-12-04",
+  "maxAgeDays": 30,
+  "public": ["atlas/a", "atlas/a", "beacon/c", "missing/x"],
+  "repositories": [
+    {
+      "namespace": "atlas",
+      "title": "Atlas Documentation",
+      "snapshot": "atlas-9f2c",
+      "public": true,
+      "entries": [
+        {
+          "id": "a",
+          "title": "First entry",
+          "source": { "file": "/absolute/a.md", "line": 1, "column": 1, "endLine": 2, "endColumn": 2 },
+          "knowledge": "trusted",
+          "scope": [],
+          "evidence": []
+        },
+        {
+          "id": "a",
+          "title": "Repeated entry",
+          "source": { "file": "docs/a.md", "line": 3, "column": 1, "endLine": 4, "endColumn": 2 },
+          "knowledge": "unknown",
+          "scope": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "namespace": "beacon",
+      "title": "Beacon Trust Bundle",
+      "snapshot": "",
+      "public": false,
+      "entries": [
+        {
+          "id": "c",
+          "title": "Private entry",
+          "source": { "file": "docs/c.md", "line": 1, "column": 1, "endLine": 2, "endColumn": 2 },
+          "knowledge": "unverified",
+          "scope": [],
+          "evidence": [],
+          "verification": { "check": "check-c", "status": "maybe" }
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/1" },
+      "snapshot": "atlas-9f2c",
+      "executedAt": "2026-12-01T08:00:00Z",
+      "observation": { "outcome": "passed" },
+      "pos": { "file": "docs/a.md", "line": 3, "column": 1, "endLine": 4, "endColumn": 2 }
+    },
+    {
+      "id": "ev",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/2" },
+      "snapshot": "atlas-9f2c",
+      "executedAt": "2026-12-02T08:00:00Z",
+      "observation": { "outcome": "passed" },
+      "pos": { "file": "docs/a.md", "line": 3, "column": 1, "endLine": 4, "endColumn": 2 }
+    }
+  ]
+}

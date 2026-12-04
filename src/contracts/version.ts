@@ -69,3 +69,6 @@ export const EXTENSION_MANIFEST_VERSION = 1;
 
 /** The Agent Handoff Proof: the shareable bundle of task, change, evidence, checks, remaining work, and replayable trace. */
 export const AGENT_HANDOFF_VERSION = 1;
+
+/** The Multi-repository Trust Map: the combined map of knowledge, evidence, verification, and unknowns, its JSON, and its HTML. */
+export const ORGANIZATION_TRUST_MAP_VERSION = 1;

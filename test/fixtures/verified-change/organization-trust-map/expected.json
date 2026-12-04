@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "private-map",
+      "input": "input.json",
+      "variant": "private",
+      "report": true,
+      "counts": {
+        "repositories": 2,
+        "entries": 6,
+        "verified": 2,
+        "unverified": 1,
+        "failed": 1,
+        "unknown": 2,
+        "evidenceVerified": 4,
+        "evidenceTotal": 5,
+        "unknowns": 3,
+        "unknownsOpen": 2,
+        "unknownsResolved": 1,
+        "withheldRepositories": 0,
+        "withheldEntries": 0
+      },
+      "entries": [
+        { "id": "atlas/api-errors", "status": "unverified", "knowledge": "unverified", "evidence": [{ "id": "ev-api-bench", "state": "stale" }], "unknown": "resolved" },
+        { "id": "atlas/billing", "status": "unknown", "knowledge": "unknown", "evidence": [{ "id": "ev-billing-test", "state": "verified" }], "unknown": "open" },
+        { "id": "atlas/docs-home", "status": "verified", "knowledge": "not-applicable", "evidence": [{ "id": "ev-site-test", "state": "verified" }] },
+        { "id": "atlas/pricing", "status": "failed", "knowledge": "not-applicable", "evidence": [{ "id": "ev-price-test", "state": "verified" }] },
+        { "id": "beacon/pricing", "status": "verified", "knowledge": "not-applicable", "evidence": [{ "id": "ev-beacon-test", "state": "verified" }] },
+        { "id": "beacon/security", "status": "unknown", "knowledge": "unknown", "evidence": [], "unknown": "open" }
+      ],
+      "hidden": []
+    },
+    {
+      "id": "public-map",
+      "input": "input.json",
+      "variant": "public",
+      "report": true,
+      "counts": {
+        "repositories": 1,
+        "entries": 3,
+        "verified": 1,
+        "unverified": 1,
+        "failed": 1,
+        "unknown": 0,
+        "evidenceVerified": 2,
+        "evidenceTotal": 3,
+        "unknowns": 1,
+        "unknownsOpen": 0,
+        "unknownsResolved": 1,
+        "withheldRepositories": 1,
+        "withheldEntries": 3
+      },
+      "entries": [
+        { "id": "atlas/api-errors", "status": "unverified", "knowledge": "unverified", "evidence": [{ "id": "ev-api-bench", "state": "stale" }], "unknown": "resolved" },
+        { "id": "atlas/docs-home", "status": "verified", "knowledge": "not-applicable", "evidence": [{ "id": "ev-site-test", "state": "verified" }] },
+        { "id": "atlas/pricing", "status": "failed", "knowledge": "not-applicable", "evidence": [{ "id": "ev-price-test", "state": "verified" }] }
+      ],
+      "hidden": [
+        "atlas/billing",
+        "Billing and refunds",
+        "docs/billing.md",
+        "Refund rules are undecided.",
+        "ev-billing-test",
+        "ev-refund-test",
+        "beacon",
+        "Beacon Trust Bundle",
+        "Beacon pricing record",
+        "security/model.md",
+        "Threat model is unpublished.",
+        "ev-beacon-test"
+      ]
+    },
+    {
+      "id": "invalid-map",
+      "input": "invalid-input.json",
+      "report": false,
+      "codes": [
+        "organization-trust-map.evidence",
+        "organization-trust-map.duplicate-public",
+        "organization-trust-map.restricted-public",
+        "organization-trust-map.unknown-public",
+        "organization-trust-map.knowledge",
+        "organization-trust-map.source",
+        "organization-trust-map.duplicate-entry",
+        "organization-trust-map.verification",
+        "organization-trust-map.snapshot"
+      ],
+      "paths": [
+        "/evidence/1/id",
+        "/public/1",
+        "/public/2",
+        "/public/3",
+        "/repositories/0/entries/0/knowledge",
+        "/repositories/0/entries/0/source",
+        "/repositories/0/entries/1/id",
+        "/repositories/1/entries/0/verification/status",
+        "/repositories/1/snapshot"
+      ],
+      "pos": { "file": "docs/a.md", "line": 3, "column": 1, "endLine": 4, "endColumn": 2 }
+    }
+  ]
+}

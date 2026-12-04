@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "asOf": "2026-12-04",
+  "maxAgeDays": 30,
+  "public": ["atlas/pricing", "atlas/docs-home", "atlas/api-errors"],
+  "repositories": [
+    {
+      "namespace": "beacon",
+      "title": "Beacon Trust Bundle",
+      "snapshot": "beacon-4a1d",
+      "public": false,
+      "entries": [
+        {
+          "id": "security",
+          "title": "Security model",
+          "source": { "file": "security/model.md", "line": 1, "column": 1, "endLine": 5, "endColumn": 11 },
+          "knowledge": "unknown",
+          "scope": [{ "kind": "platform", "value": "beacon" }],
+          "evidence": [],
+          "unknown": { "reason": "Threat model is unpublished.", "neededEvidence": "ev-threat-test" }
+        },
+        {
+          "id": "pricing",
+          "title": "Beacon pricing record",
+          "source": { "file": "pricing/records.md", "line": 1, "column": 1, "endLine": 4, "endColumn": 9 },
+          "knowledge": "not-applicable",
+          "scope": [],
+          "evidence": ["ev-beacon-test"],
+          "verification": { "check": "check-beacon-pricing", "status": "passed" }
+        }
+      ]
+    },
+    {
+      "namespace": "atlas",
+      "title": "Atlas Documentation",
+      "snapshot": "atlas-9f2c",
+      "public": true,
+      "entries": [
+        {
+          "id": "pricing",
+          "title": "Pricing policy",
+          "source": { "file": "docs/pricing.md", "line": 2, "column": 1, "endLine": 8, "endColumn": 14 },
+          "knowledge": "not-applicable",
+          "scope": [{ "kind": "version", "value": "v2" }],
+          "evidence": ["ev-price-test"],
+          "verification": { "check": "check-pricing", "status": "failed" }
+        },
+        {
+          "id": "docs-home",
+          "title": "Documentation home",
+          "source": { "file": "docs/index.md", "line": 1, "column": 1, "endLine": 3, "endColumn": 12 },
+          "knowledge": "not-applicable",
+          "scope": [],
+          "evidence": ["ev-site-test"],
+          "verification": { "check": "check-site", "status": "passed" }
+        },
+        {
+          "id": "billing",
+          "title": "Billing and refunds",
+          "source": { "file": "docs/billing.md", "line": 1, "column": 1, "endLine": 6, "endColumn": 30 },
+          "knowledge": "unknown",
+          "scope": [],
+          "evidence": ["ev-billing-test"],
+          "verification": { "check": "check-billing", "status": "passed" },
+          "unknown": { "reason": "Refund rules are undecided.", "neededEvidence": "ev-refund-test" }
+        },
+        {
+          "id": "api-errors",
+          "title": "API error catalogue",
+          "source": { "file": "docs/api/errors.md", "line": 4, "column": 1, "endLine": 9, "endColumn": 20 },
+          "knowledge": "unverified",
+          "scope": [{ "kind": "surface", "value": "http" }],
+          "evidence": ["ev-api-bench"],
+          "verification": { "check": "bench-api", "status": "passed" },
+          "unknown": { "reason": "The error catalogue is not documented.", "neededEvidence": "ev-api-test" }
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-site-test",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/101" },
+      "snapshot": "atlas-9f2c",
+      "executedAt": "2026-11-30T09:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "ev-api-bench",
+      "source": { "kind": "benchmark", "origin": "https://bench.example.org/runs/44" },
+      "snapshot": "atlas-9f2c",
+      "executedAt": "2026-10-01T09:00:00Z",
+      "observation": { "metric": "latency", "unit": "ms", "value": 12 }
+    },
+    {
+      "id": "ev-billing-test",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/102" },
+      "snapshot": "atlas-9f2c",
+      "executedAt": "2026-12-01T08:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "ev-price-test",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/103" },
+      "snapshot": "atlas-9f2c",
+      "executedAt": "2026-12-02T08:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "ev-api-test",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/104" },
+      "snapshot": "atlas-9f2c",
+      "executedAt": "2026-12-03T08:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "ev-beacon-test",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/201" },
+      "snapshot": "beacon-4a1d",
+      "executedAt": "2026-12-01T10:00:00Z",
+      "observation": { "outcome": "passed" }
+    }
+  ]
+}

@@ -23,6 +23,7 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 | `claim-coverage.ts` | `ClaimCoverageInput`, `ClaimCoverageReport`, `ClaimCoverageClaim`, `ClaimCoverageCitation`, `ClaimCoverageCounts`, `ClaimCoverageProblem` |
 | `source-tour.ts` | `SourceTourInput`, `SourceTourReport`, `SourceTourStop`, `SourceTourSource`, `SourceTourProblem` |
 | `unknown-evidence.ts` | `UnknownEvidenceInput`, `UnknownEvidenceReport`, `UnknownEvidenceEntry`, `UnknownEvidenceCitation`, `UnknownEvidenceCounts`, `UnknownEvidenceProblem`, `UnknownEvidenceComparison` |
+| `organization-trust-map.ts` | `OrganizationTrustMapInput`, `OrganizationTrustMap`, `TrustMapRepository`, `TrustMapEntry`, `TrustMapCitation`, `TrustMapUnknown`, `TrustMapVerification`, `TrustMapCounts`, `OrganizationTrustMapProblem` |
 | `change-impact-story.ts` | `ChangeImpactStoryInput`, `ChangeImpactStory`, `ChangeImpactPrediction`, `ChangeImpactObservation`, `ChangeImpactNode`, `ChangeImpactCitation`, `ChangeImpactUnmatched`, `ChangeImpactDifference`, `ChangeImpactCounts`, `ChangeImpactStoryProblem` |
 | `permissions.ts` | `AccessPolicy` and its parts, `PortablePolicyDecision`, `PolicyDecisionInput`, `PolicyDecisionReport` |
 | `diagnostic.ts` | `Diagnostic`, `Severity` |
@@ -33,7 +34,7 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 | `render.ts` | `Layout`, `Chrome`, `Component` and their props, `Island`, `Head` |
 | `plugin.ts` | `Plugin` and its hooks, `ExtensionManifest` and its preflight result |
 | `plugin.ts` | `Plugin` and its hooks |
-| `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, `TOOL_CONTRACT_VERSION`, `EVIDENCE_VOCABULARY_VERSION`, `EVIDENCE_REPORT_INTEROP_VERSION`, `POLICY_DECISION_VERSION`, `CHANGE_CONFORMANCE_VERSION`, `CONSUMER_SDK_VERSION`, `PRODUCER_SDK_VERSION`, `STABILITY_CONTRACT_VERSION`, `CHANGE_PROOF_CARD_VERSION`, `CLAIM_COVERAGE_VERSION`, `SOURCE_TOUR_VERSION`, `UNKNOWN_EVIDENCE_MAP_VERSION`, `CHANGE_IMPACT_STORY_VERSION`, `DECISION_PROVENANCE_VERSION`, `EXTENSION_MANIFEST_VERSION`, `VERIFIED_DIFF_SHARE_VERSION`, `AGENT_HANDOFF_VERSION`, `CITATION_QUALITY_VERSION` |
+| `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, `TOOL_CONTRACT_VERSION`, `EVIDENCE_VOCABULARY_VERSION`, `EVIDENCE_REPORT_INTEROP_VERSION`, `POLICY_DECISION_VERSION`, `CHANGE_CONFORMANCE_VERSION`, `CONSUMER_SDK_VERSION`, `PRODUCER_SDK_VERSION`, `STABILITY_CONTRACT_VERSION`, `CHANGE_PROOF_CARD_VERSION`, `CLAIM_COVERAGE_VERSION`, `SOURCE_TOUR_VERSION`, `UNKNOWN_EVIDENCE_MAP_VERSION`, `CHANGE_IMPACT_STORY_VERSION`, `DECISION_PROVENANCE_VERSION`, `EXTENSION_MANIFEST_VERSION`, `ORGANIZATION_TRUST_MAP_VERSION`, `VERIFIED_DIFF_SHARE_VERSION`, `AGENT_HANDOFF_VERSION`, `CITATION_QUALITY_VERSION` |
 | `agent-handoff.ts` | `AgentHandoffInput`, `AgentHandoffProof`, `AgentHandoffAccess`, `AgentHandoffCheck`, `AgentHandoffRemaining`, `AgentHandoffProblem`, `AgentHandoffResult`, `AgentHandoffVerification`, `AgentHandoffVerifyOptions`, `AgentHandoffReplay` |
 | `theme.ts` | `ThemeSocial`, `ThemeSocialResolved` (the theme's social card templates, tokens, and fonts) |
 | `tool.ts` | `ToolModule`, `ToolInput`, `ToolContext`, `ToolResult` and their parts |
