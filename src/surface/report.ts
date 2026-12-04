@@ -9,7 +9,8 @@
  */
 import type { SurfaceConfig } from "../contracts/config.ts";
 import type { Diagnostic } from "../contracts/diagnostic.ts";
-import type { Site } from "../contracts/content.ts";
+import type { Page, Site } from "../contracts/content.ts";
+import { translationReviewOf } from "../stale/translations.ts";
 import type {
   SurfaceArea,
   SurfaceAreaCoverage,
@@ -36,6 +37,8 @@ export interface SurfaceReportOptions {
   readonly root: string;
   /** The built site model, for the data pages and the config. */
   readonly site: Site;
+  /** The published routes used for the localization inventory during a source preview. */
+  readonly translationPages?: readonly Page[];
   /** The product version the surface is inventoried at, when known. */
   readonly version?: string;
   /** The config file's site-relative path, default `mizzen.yml`. */
@@ -198,6 +201,7 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
     }
   }
 
+  const translationReview = translationReviewOf(options.translationPages === undefined ? site : { ...site, pages: options.translationPages });
   const report: SurfaceReport = {
     version: 1,
     source: version === undefined ? {} : { version },
@@ -207,6 +211,7 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
     exclusions,
     coverage: coverageFrom(counts, byArea),
     findings: findings.sort((a, b) => byCodePoint(a.code, b.code) || byCodePoint(a.message, b.message)),
+    ...(translationReview === undefined ? {} : { translationReview }),
   };
 
   for (const finding of report.findings) {

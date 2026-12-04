@@ -3,7 +3,9 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Page, Site } from "../contracts/content.ts";
 import type { Output, OutputFile } from "../contracts/output.ts";
+import type { TranslationReviewReport } from "../contracts/translation.ts";
 import { fallbackChain, languageGroups } from "../content/lang-fallback.ts";
+import { TRANSLATION_REVIEW_FILE, translationReviewOf } from "../stale/translations.ts";
 
 /** The file this output writes, relative to the output folder. */
 const FILE = "translations.json";
@@ -187,12 +189,15 @@ function isStale(page: Page, source: Page, site: Site, git: GitDates): boolean {
 }
 
 /** The status of one configured language in one group. */
-function statusOf(group: readonly Page[], lang: string, site: Site, source: Page, git: GitDates): TranslationStatus {
+function statusOf(
+  group: readonly Page[], lang: string, site: Site, source: Page, git: GitDates,
+  reviewed: ReadonlyMap<string, TranslationStatus>,
+): TranslationStatus {
   for (const tag of tagChain(lang)) {
     const found = findTag(group, tag);
     if (found !== undefined) {
       if (normalizeTag(found.lang) !== normalizeTag(lang)) return "fallback";
-      return isStale(found, source, site, git) ? "stale" : "translated";
+      return reviewed.get(found.aliasOf ?? found.url) ?? (isStale(found, source, site, git) ? "stale" : "translated");
     }
   }
 
@@ -211,8 +216,8 @@ function statusOf(group: readonly Page[], lang: string, site: Site, source: Page
  * page in `_data/languages.yml`'s fallback chain, else the group's first page. A language's status is:
  *
  * - `translated`: the group has a real page exactly in that language;
- * - `stale`: like `translated`, but the page's source date is strictly older than the source page's (see
- *   {@link dateOfPage}, which reads git history first and `last_modified_at` second);
+ * - `stale`: like `translated`, but its bound source hash differs or, without a conclusive hash review, the
+ *   page's date is older than the source page's (see {@link dateOfPage});
  * - `fallback`: no page in that language, but N37's fallback rules find one in another (a shorter tag such as
  *   `pt-BR` → `pt`, or a `_data/languages.yml` chain entry);
  * - `missing`: N37 finds no page at all.
@@ -220,7 +225,9 @@ function statusOf(group: readonly Page[], lang: string, site: Site, source: Page
  * App pages and assets are not translations and are left out. A site with no configured `languages` writes no file:
  * the output returns no files rather than an empty array, so `translations.json` exists only for a multilingual site.
  */
-export async function translationsFile(site: Site, root: string = process.cwd()): Promise<readonly OutputFile[]> {
+export async function translationsFile(
+  site: Site, root: string = process.cwd(), review: TranslationReviewReport | undefined = translationReviewOf(site),
+): Promise<readonly OutputFile[]> {
   const docs = site.pages.filter((page) => page.kind === "doc");
   const languages = [...new Set(site.config.languages.map((language) => language.code))];
   if (languages.length === 0 || docs.length === 0) return [];
@@ -228,11 +235,17 @@ export async function translationsFile(site: Site, root: string = process.cwd())
   const git = gitDatesAt(root);
   const records: TranslationRecord[] = [];
   const groups = languageGroups({ ...site, pages: docs });
+  const reviewed = new Map<string, TranslationStatus>();
+  for (const row of review?.records ?? []) {
+    if (row.status !== "translation" || row.resolved === undefined) continue;
+    if (row.review.state === "stale") reviewed.set(row.resolved.url, "stale");
+    if (row.review.state === "verified") reviewed.set(row.resolved.url, "translated");
+  }
 
   for (const group of groups.values()) {
     const source = sourceOf(group, site);
     for (const lang of languages) {
-      records.push({ url: source.url, lang, status: statusOf(group, lang, site, source, git) });
+      records.push({ url: source.url, lang, status: statusOf(group, lang, site, source, git, reviewed) });
     }
   }
 
@@ -243,7 +256,11 @@ export async function translationsFile(site: Site, root: string = process.cwd())
 /** The `translations` output: translation status per page and configured language. */
 export const translations: Output = {
   name: "translations",
-  async run(site: Site): Promise<readonly OutputFile[]> {
-    return translationsFile(site);
+  async run(site: Site, ctx): Promise<readonly OutputFile[]> {
+    const review = translationReviewOf(site);
+    const files = await translationsFile(site, ctx.build?.root, review);
+    if (review === undefined) return files;
+    for (const problem of review.problems) ctx.report(problem);
+    return [...files, { path: TRANSLATION_REVIEW_FILE, contents: `${JSON.stringify(review, null, 2)}\n` }];
   },
 };

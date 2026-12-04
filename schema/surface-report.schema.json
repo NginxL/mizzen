@@ -8,6 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "version": { "const": 1, "description": "The report version." },
+    "translationReview": { "$ref": "#/$defs/translationReview" },
     "source": {
       "type": "object",
       "additionalProperties": false,
@@ -52,6 +53,73 @@
     }
   },
   "$defs": {
+    "translationReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "records", "problems"],
+      "properties": {
+        "format": { "const": 1 },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "version", "lang", "status", "review"],
+            "properties": {
+              "id": { "type": "string" },
+              "version": { "type": ["string", "null"] },
+              "lang": { "type": "string" },
+              "status": { "enum": ["source", "translation", "fallback", "missing"] },
+              "source": { "$ref": "#/$defs/translationPage" },
+              "resolved": { "$ref": "#/$defs/translationPage" },
+              "review": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["state", "reason"],
+                "properties": {
+                  "state": { "enum": ["source", "verified", "stale", "missing", "unknown", "invalid"] },
+                  "reason": { "enum": ["no-page", "invalid-declaration", "unsupported-page", "source-page", "no-source", "unsupported-source", "no-review", "source-changed", "pending", "source-matches"] },
+                  "declared": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["source_sha256", "status"],
+                    "properties": {
+                      "source_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+                      "status": { "enum": ["pending", "reviewed"] }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "severity", "message", "pos"],
+            "properties": {
+              "id": { "enum": ["translation-review.invalid", "translation-review.unsupported"] },
+              "severity": { "const": "warning" },
+              "message": { "type": "string" },
+              "pos": { "$ref": "#/$defs/span" }
+            }
+          }
+        }
+      }
+    },
+    "translationPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "lang", "pos"],
+      "properties": {
+        "url": { "type": "string" },
+        "lang": { "type": "string" },
+        "pos": { "$ref": "#/$defs/span" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
     "area": { "enum": ["api", "cli", "config", "openapi", "data", "version"] },
     "kind": {
       "enum": ["symbol", "command", "argument", "flag", "config-key", "operation", "parameter", "response", "collection", "field", "version"]

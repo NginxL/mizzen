@@ -146,16 +146,23 @@ export function resolveLanguage(
   chain?: readonly string[],
 ): LanguageResolution | undefined {
   const group = languageGroups(site).get(translationId(page, site.config));
-  if (group === undefined || group.length === 0) return undefined;
+  if (group === undefined) return undefined;
+  return resolveGroupLanguage(group, page.lang, chain ?? fallbackChain(site.config, site.data));
+}
 
-  for (const tag of tagChain(page.lang)) {
+/** Resolves a locale inside a group that a caller has already selected. */
+export function resolveGroupLanguage(
+  group: readonly Page[],
+  lang: string,
+  fallbacks: readonly string[],
+): LanguageResolution | undefined {
+  for (const tag of tagChain(lang)) {
     const found = findTag(group, tag);
     if (found !== undefined) {
-      return { page: found, lang: found.lang, fallback: tag !== normalizeTag(page.lang) };
+      return { page: found, lang: found.lang, fallback: tag !== normalizeTag(lang) };
     }
   }
 
-  const fallbacks = chain ?? fallbackChain(site.config, site.data);
   for (const language of fallbacks) {
     for (const tag of tagChain(language)) {
       const found = findTag(group, tag);

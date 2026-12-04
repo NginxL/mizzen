@@ -11,6 +11,8 @@ import { DatabaseSync } from "node:sqlite";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { write as writeOrgPages } from "../../fixtures/org-pages/generate.ts";
+import { deepStrictEqual, equal } from "node:assert/strict";
+import type { TranslationReviewReport } from "../../src/contracts/translation.ts";
 
 /** Runs one CLI command and returns its exit status and output. */
 export interface RunResult {
@@ -29,7 +31,7 @@ export interface CaseContext {
 export interface AcceptanceCase {
   readonly id: string;
   readonly title: string;
-  readonly run: (ctx: CaseContext) => void;
+  readonly run: (ctx: CaseContext) => void | string;
 }
 
 /** Writes `files` under `root`, creating parent folders. */
@@ -2073,7 +2075,84 @@ export const social = {
 };
 
 /** Every required case, in the order a release runs them. */
+const translationReview: AcceptanceCase = {
+  id: "acc-030-translation-review",
+  title: "Source revisions stale reviewed translations and retain fallback provenance",
+  run(ctx) {
+    const fixture = fileURLToPath(new URL("../../test/fixtures/verified-change/translation-review/", import.meta.url));
+    const site = join(ctx.dir, "site");
+    cpSync(join(fixture, "site"), site, { recursive: true });
+    const themeRoot = theme(ctx.dir);
+    const filename = "translation-review.json";
+
+    const snapshot = (folder: string): readonly (readonly [string, string])[] => filesUnder(folder)
+      .map((path) => [path, read(folder, path)] as const);
+    const preview = (folder: string): TranslationReviewReport => {
+      const before = snapshot(folder);
+      const json = output(ctx.mizzen(["surface", folder, "--json"], ctx.dir), "preview translation review");
+      deepStrictEqual(snapshot(folder), before, "source preview must not write");
+      return JSON.parse(json).translationReview as TranslationReviewReport;
+    };
+    const verify = (stage: string, report: TranslationReviewReport): void => {
+      equal(report.format, 1);
+      deepStrictEqual({
+        records: report.records.map((row) => [row.version, row.id, row.lang, row.status,
+          row.resolved?.lang, row.resolved?.url, row.review.state, row.review.reason]),
+        problems: report.problems.map(({ id, severity, pos }) => [id, severity, pos?.file, pos?.line, pos?.column]),
+      }, JSON.parse(read(fixture, `expected-${stage}.json`)), `${stage} review inventory`);
+    };
+
+    const beforeOut = build(ctx, site, themeRoot);
+    const before = JSON.parse(read(beforeOut, filename)) as TranslationReviewReport;
+    verify("before", before);
+    deepStrictEqual(preview(site), before);
+    read(beforeOut, "translations.json");
+
+    const previous = read(site, "lantern.md").replace(/\r\n/g, "\n");
+    const revision = read(fixture, "revisions/lantern.md").replace(/\r\n/g, "\n");
+    writeFileSync(join(site, "lantern.md"), revision);
+    const afterOut = build(ctx, site, themeRoot);
+    const afterBytes = read(afterOut, filename);
+    const after = JSON.parse(afterBytes) as TranslationReviewReport;
+    verify("after", after);
+    const legacy = JSON.parse(read(afterOut, "translations.json")) as { url: string; lang: string; status: string }[];
+    equal(legacy.find(({ url, lang }) => url === "/lantern/" && lang === "fr")?.status, "stale");
+    equal(legacy.find(({ url, lang }) => url === "/lantern/" && lang === "fr-CA")?.status, "fallback");
+    deepStrictEqual(preview(site), after);
+    for (const row of after.records.filter(({ id, version }) => id === "lantern" && version === null)) {
+      equal(row.source?.sha256, createHash("sha256").update(revision).digest("hex"));
+      equal(row.resolved?.pos.file, row.lang === "en" ? "lantern.md" : "fr/lantern.md");
+      if (row.lang !== "en") equal(row.review.declared?.source_sha256, createHash("sha256").update(previous).digest("hex"));
+    }
+
+    const moved = join(ctx.dir, "moved");
+    cpSync(site, moved, { recursive: true });
+    writeFileSync(join(moved, "lantern.md"), revision.replace(/\n/g, "\r\n"));
+    equal(read(build(ctx, moved, themeRoot), filename), afterBytes, "relocation and CRLF must preserve report bytes");
+
+    cpSync(join(fixture, "failures/lantern.md"), join(site, "fr/lantern.md"));
+    cpSync(join(fixture, "failures/static.html"), join(site, "static.html"));
+    verify("failure", preview(site));
+
+    const incoming = join(ctx.dir, "docusaurus");
+    cpSync(join(fixture, "docusaurus"), incoming, { recursive: true });
+    const unchanged = snapshot(incoming);
+    const migration = output(ctx.mizzen(["import", "docusaurus", incoming], ctx.dir), "preview Docusaurus migration");
+    for (const line of read(fixture, "expected-migration.txt").trim().split(/\r?\n/)) {
+      check(migration.includes(line), `migration preview omitted ${line}\n${migration}`);
+    }
+    deepStrictEqual(snapshot(incoming), unchanged);
+    const migrated = join(ctx.dir, "migrated");
+    ok(ctx.mizzen(["import", "docusaurus", incoming, "--out", migrated], ctx.dir), "migrate Docusaurus fixture");
+    const migratedReview = preview(migrated);
+    const french = migratedReview.records.find(({ id, lang }) => id === "/docs/lantern/" && lang === "fr");
+    equal(french?.review.reason, "no-review", "migration cannot invent an approved revision");
+    return "fr: verified → stale; fr-CA: fallback to fr (stale); malformed review: fr/lantern.md:3:1";
+  },
+};
+
 export const CASES: readonly AcceptanceCase[] = [
+  translationReview,
   checkReports,
   externalEvidence,
   coverageDrivenAuthoring,

@@ -30,6 +30,7 @@ import { loadDecisions } from "../decisions/load.ts";
 import { parseSpan } from "../source/spans.ts";
 import { buildInteractiveExample, readInteractiveLock } from "../examples/interactive.ts";
 import { frontMatterKeySpan } from "../knowledge/span.ts";
+import { translationReviewSource } from "../stale/translations.ts";
 import { DEFAULT_TOC, resolveSiteToc, resolveToc } from "./toc.ts";
 import { BEHAVIOR_KEY, parseBehaviors } from "../behavior/parse.ts";
 import { applyEditorial, editorialPolicyValue, readEditorialLock, resolveEditorialPolicy } from "../editorial/index.ts";
@@ -541,7 +542,14 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     const pageVisibility = declaredVisibility.problem === undefined
       ? resolveVisibility(declaredVisibility.visibility, undefined, config.visibility)
       : "private";
-    if (isMarkdown && stripVisibilityBlocks(tree, options.audience ?? [])) visibilityBlocks = true;
+    const restrictedBlocks = isMarkdown && stripVisibilityBlocks(tree, options.audience ?? []);
+    if (restrictedBlocks) visibilityBlocks = true;
+    const translationReview = config.languages.length === 0 ? undefined : translationReviewSource({
+      text,
+      file: rel,
+      raw: fm.data.translation_review,
+      supported: isMarkdown && !restrictedBlocks && frontMatter.list === undefined && fm.diagnostics.length === 0,
+    });
     const pageBlocks = isMarkdown && useBlocks
       ? blocksOf({ file: rel, tree, markdown: body, bodyLine: fm.bodyLine })
       : undefined;
@@ -608,6 +616,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       ...(pageBlocks === undefined ? {} : { blocks: pageBlocks.blocks }),
       html,
       markdown: stripHeadingFlags(directives.markdown),
+      ...(translationReview === undefined ? {} : { translationReview }),
       kind: "doc",
       visibility: pageVisibility,
       ...(directives.dates ? { dates: true } : {}),

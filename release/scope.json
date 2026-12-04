@@ -2,6 +2,15 @@
   "version": "0.2.8",
   "features": [
     {
+      "id": "translation-review",
+      "title": "Translation review status and fallback provenance",
+      "status": "shipped",
+      "case": "acc-030-translation-review",
+      "epic": 1576,
+      "issue": 1731,
+      "release": "0.3.0"
+    },
+    {
       "id": "check-reports",
       "title": "Publish check report pages and JSON",
       "status": "shipped",

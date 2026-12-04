@@ -1,0 +1,3 @@
+i18n/fr/docusaurus-plugin-content-docs/current/lantern.md -> fr/docs/lantern.md  /fr/docs/lantern/
+i18n/fr/code.json:1:1  import.translation-catalog-unsupported
+i18n/fr/docusaurus-plugin-content-docs/current/lantern.md:1:1  import.translation-review-unverified

@@ -14,6 +14,7 @@ import { formatText } from "../pipeline/diagnostics.ts";
 import { compareSurfaceReports } from "../surface/compare.ts";
 import { formatSurfaceJson, formatSurfaceText } from "../surface/format.ts";
 import { surfaceReportOf } from "../surface/report.ts";
+import { applyVersionRouting } from "../versions/apply.ts";
 
 /** Where the command prints. */
 export interface SurfaceIo {
@@ -117,13 +118,16 @@ export async function runSurface(args: readonly string[], io: SurfaceIo): Promis
   }
   const root = resolve(parsed.root);
   const model = await buildModel(root);
+  const routing = model.site.config.languages.length === 0 ? undefined
+    : applyVersionRouting(model.site.pages, model.site.data.versions, model.site.config.base);
   const buildErrors: readonly Diagnostic[] = model.diagnostics.filter((diagnostic) => diagnostic.severity === "error");
   const { report, diagnostics } = await surfaceReportOf({
     root,
     site: model.site,
+    ...(routing === undefined ? {} : { translationPages: routing.pages }),
     ...(parsed.productVersion === undefined ? {} : { version: parsed.productVersion }),
   });
-  const findings = [...buildErrors, ...diagnostics];
+  const findings = [...buildErrors, ...diagnostics, ...(routing?.diagnostics ?? []), ...(report.translationReview?.problems ?? [])];
   if (parsed.format === "text" && findings.length > 0) io.error(formatText(findings).replace(/\n$/, ""));
 
   let comparison: SurfaceComparison | undefined;

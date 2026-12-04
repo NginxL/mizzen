@@ -66,7 +66,7 @@ const LANGUAGES = [
 ] as const;
 
 async function run(model: Site, root?: string): Promise<readonly OutputFile[]> {
-  return root === undefined ? translations.run(model, ctx) : translationsFile(model, root);
+  return translationsFile(model, root);
 }
 
 async function only(model: Site, root?: string): Promise<readonly TranslationRecord[]> {
@@ -100,10 +100,10 @@ function repository(files: readonly { readonly path: string; readonly date: stri
 test("the output is named after its file and writes translations.json", async () => {
   assert.equal(translations.name, "translations");
   const model = site([page("/guide/")], { languages: [{ code: "en", name: "English", prefix: "" }] });
-  const files = await run(model);
+  const files = await translations.run(model, ctx);
   assert.deepEqual(
     files.map((file) => file.path),
-    ["translations.json"],
+    ["translations.json", "translation-review.json"],
   );
 });
 

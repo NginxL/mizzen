@@ -254,6 +254,16 @@
       "minLength": 1,
       "description": "Links a page to its translations. Use the same key on every translation."
     },
+    "translation_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_sha256", "status"],
+      "properties": {
+        "source_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "status": { "enum": ["pending", "reviewed"] }
+      },
+      "description": "The source revision this translation was reviewed against."
+    },
     "updated": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?( ?(Z|[+-]\\d{2}:?\\d{2}))?)?$",

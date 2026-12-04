@@ -143,6 +143,9 @@ for (const command of ["mizzen agent capabilities", "mizzen agent schema", "mizz
 console.log("the installed agent CLI discovers, registers, runs, recovers, and cancels a task with public JSON");
 JS
 
+# Exercise the localization review against the installed tarball.
+node "$mizzen/scripts/acceptance.ts" --mizzen "$PWD/node_modules/@velella/mizzen/bin/mizzen.js" --case acc-030-translation-review
+
 # Ingest evidence with the installed bin and reproduce the site with only the lock and local store.
 mkdir -p evidence-site evidence-theme/src evidence-theme/layouts
 printf '{"type":"module"}\n' > evidence-theme/package.json
