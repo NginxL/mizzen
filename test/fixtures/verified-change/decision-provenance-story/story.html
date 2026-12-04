@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Decision provenance story</title>
+</head>
+<body>
+<main>
+<h1>Decision provenance story</h1>
+<p class="decision">Tracing <code>ADR-0003</code>.</p>
+<p class="completeness">Complete: yes.</p>
+<article class="step present" id="step-ADR-0001">
+<h2><code>ADR-0001</code> Use an in-memory cache</h2>
+<p class="meta"><span class="status">superseded</span> <time>2025-01-10</time></p>
+<p class="source-value">https://example.test/rfcs/1</p>
+<p class="source"><a href="records/ADR-0001.md#L2"><code>records/ADR-0001.md:2:5-2:12</code></a></p>
+<section class="section context">
+<h3>Context</h3>
+<p>Every request read the database.</p>
+<p class="span"><code>records/ADR-0001.md:15:1-18:1</code></p>
+</section>
+<section class="section decision">
+<h3>Decision</h3>
+<p>Keep the cache in process memory.</p>
+<p class="span"><code>records/ADR-0001.md:19:1-22:1</code></p>
+</section>
+<section class="section rationale">
+<h3>Rationale</h3>
+<p>One worker served the whole site, so a map was enough.</p>
+<p class="span"><code>records/ADR-0001.md:23:1-26:1</code></p>
+</section>
+<ul class="alternatives">
+<li><strong>No cache</strong> — rejected because every page paid the query cost. <code>records/ADR-0001.md:27:1-27:1</code></li>
+</ul>
+<p class="links">Links: <code>page:guide/caching.md</code>.</p>
+<p class="evidence">Evidence: <code>test:test/cache.test.ts</code> (resolved).</p>
+<p class="edges">Replaced by <a href="#step-ADR-0002">ADR-0002</a>.</p>
+</article>
+<article class="step present" id="step-ADR-0002">
+<h2><code>ADR-0002</code> Use Redis for the cache</h2>
+<p class="meta"><span class="status">superseded</span> <time>2025-03-02</time></p>
+<p class="source-value">https://example.test/rfcs/2</p>
+<p class="source"><a href="records/ADR-0002.md#L2"><code>records/ADR-0002.md:2:5-2:12</code></a></p>
+<section class="section context">
+<h3>Context</h3>
+<p>The site now runs several workers.</p>
+<p class="span"><code>records/ADR-0002.md:17:1-20:1</code></p>
+</section>
+<section class="section decision">
+<h3>Decision</h3>
+<p>Store the cache in Redis.</p>
+<p class="span"><code>records/ADR-0002.md:21:1-24:1</code></p>
+</section>
+<section class="section rationale">
+<h3>Rationale</h3>
+<p>Workers shared no memory, so an in-process map answered differently per worker.</p>
+<p class="span"><code>records/ADR-0002.md:25:1-28:1</code></p>
+</section>
+<ul class="alternatives">
+<li><strong>In-memory map</strong> — rejected because each worker answered differently. <code>records/ADR-0002.md:30:1-30:1</code></li>
+<li><strong>Sticky sessions</strong> — rejected because the balancer cannot pin a client. <code>records/ADR-0002.md:29:1-29:1</code></li>
+</ul>
+<p class="links">Links: <code>collection:users</code>, <code>page:guide/caching.md</code>.</p>
+<p class="evidence">Evidence: <code>pull-request:https://example.test/pr/7</code> (unknown), <code>test:test/cache.test.ts</code> (resolved).</p>
+<p class="edges">Replaces <a href="#step-ADR-0001">ADR-0001</a>. Replaced by <a href="#step-ADR-0003">ADR-0003</a>.</p>
+<section class="diff">
+<h3>Changes from <a href="#step-ADR-0001">ADR-0001</a></h3>
+<ul class="diff-list">
+<li class="diff changed"><code>context</code>: changed <span class="before">Every request read the database.</span> <span class="after">The site now runs several workers.</span></li>
+<li class="diff changed"><code>decision</code>: changed <span class="before">Keep the cache in process memory.</span> <span class="after">Store the cache in Redis.</span></li>
+<li class="diff changed"><code>rationale</code>: changed <span class="before">One worker served the whole site, so a map was enough.</span> <span class="after">Workers shared no memory, so an in-process map answered differently per worker.</span></li>
+<li class="diff added"><code>alternative</code> <code>In-memory map</code>: added <span class="after">rejected because each worker answered differently.</span></li>
+<li class="diff removed"><code>alternative</code> <code>No cache</code>: removed <span class="before">rejected because every page paid the query cost.</span></li>
+<li class="diff added"><code>alternative</code> <code>Sticky sessions</code>: added <span class="after">rejected because the balancer cannot pin a client.</span></li>
+<li class="diff added"><code>link</code> <code>collection:users</code>: added</li>
+<li class="diff added"><code>evidence</code> <code>pull-request:https://example.test/pr/7</code>: added</li>
+</ul>
+</section>
+</article>
+<article class="step present" id="step-ADR-0003">
+<h2><code>ADR-0003</code> Use a managed cache</h2>
+<p class="meta"><span class="status">accepted</span> <time>2025-06-01</time></p>
+<p class="source-value">https://example.test/rfcs/3</p>
+<p class="source"><a href="records/ADR-0003.md#L2"><code>records/ADR-0003.md:2:5-2:12</code></a></p>
+<section class="section context">
+<h3>Context</h3>
+<p>Redis now needs an operator on call.</p>
+<p class="span"><code>records/ADR-0003.md:16:1-19:1</code></p>
+</section>
+<section class="section decision">
+<h3>Decision</h3>
+<p>Use the managed cache service.</p>
+<p class="span"><code>records/ADR-0003.md:20:1-23:1</code></p>
+</section>
+<section class="section rationale">
+<h3>Rationale</h3>
+<p>The provider runs failover, so the team no longer carries a pager for it.</p>
+<p class="span"><code>records/ADR-0003.md:24:1-27:1</code></p>
+</section>
+<ul class="alternatives">
+<li><strong>Self-hosted Redis</strong> — rejected because failover stayed our responsibility. <code>records/ADR-0003.md:28:1-28:1</code></li>
+</ul>
+<p class="links">Links: <code>collection:sessions</code>, <code>collection:users</code>, <code>page:guide/caching.md</code>.</p>
+<p class="evidence">Evidence: <code>commit:4c1f0aa</code> (resolved).</p>
+<p class="edges">Replaces <a href="#step-ADR-0002">ADR-0002</a>.</p>
+<section class="diff">
+<h3>Changes from <a href="#step-ADR-0002">ADR-0002</a></h3>
+<ul class="diff-list">
+<li class="diff changed"><code>status</code>: changed <span class="before">superseded</span> <span class="after">accepted</span></li>
+<li class="diff changed"><code>context</code>: changed <span class="before">The site now runs several workers.</span> <span class="after">Redis now needs an operator on call.</span></li>
+<li class="diff changed"><code>decision</code>: changed <span class="before">Store the cache in Redis.</span> <span class="after">Use the managed cache service.</span></li>
+<li class="diff changed"><code>rationale</code>: changed <span class="before">Workers shared no memory, so an in-process map answered differently per worker.</span> <span class="after">The provider runs failover, so the team no longer carries a pager for it.</span></li>
+<li class="diff removed"><code>alternative</code> <code>In-memory map</code>: removed <span class="before">rejected because each worker answered differently.</span></li>
+<li class="diff added"><code>alternative</code> <code>Self-hosted Redis</code>: added <span class="after">rejected because failover stayed our responsibility.</span></li>
+<li class="diff removed"><code>alternative</code> <code>Sticky sessions</code>: removed <span class="before">rejected because the balancer cannot pin a client.</span></li>
+<li class="diff added"><code>link</code> <code>collection:sessions</code>: added</li>
+<li class="diff added"><code>evidence</code> <code>commit:4c1f0aa</code>: added</li>
+<li class="diff removed"><code>evidence</code> <code>pull-request:https://example.test/pr/7</code>: removed</li>
+<li class="diff removed"><code>evidence</code> <code>test:test/cache.test.ts</code>: removed</li>
+</ul>
+</section>
+</article>
+<p class="withheld">0 steps withheld from public output.</p>
+</main>
+</body>
+</html>

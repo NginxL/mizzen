@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "chain",
+      "decision": "ADR-0003",
+      "records": ["records/ADR-0001.md", "records/ADR-0002.md", "records/ADR-0003.md"],
+      "complete": true,
+      "steps": ["ADR-0001", "ADR-0002", "ADR-0003"],
+      "states": ["present", "present", "present"],
+      "diff": {
+        "ADR-0002": ["context", "decision", "rationale", "alternative", "link", "evidence"],
+        "ADR-0003": ["status", "context", "decision", "rationale", "alternative", "link", "evidence"]
+      },
+      "story": "story.json",
+      "html": "story.html"
+    },
+    {
+      "id": "missing",
+      "decision": "ADR-0003",
+      "records": ["records/ADR-0002.md", "records/ADR-0003.md"],
+      "complete": false,
+      "steps": ["ADR-0001", "ADR-0002", "ADR-0003"],
+      "states": ["missing", "present", "present"],
+      "gaps": ["ADR-0001"],
+      "codes": ["decision-provenance.missing"],
+      "story": "missing-story.json"
+    },
+    {
+      "id": "private",
+      "decision": "ADR-0004",
+      "records": ["records/ADR-0001.md", "records/ADR-0002.md", "records/ADR-0003.md", "records/ADR-0004-private.md", "records/ADR-0005-staff.md"],
+      "complete": false,
+      "steps": ["ADR-0001", "ADR-0002", "ADR-0003", "ADR-0004", "ADR-0005"],
+      "states": ["present", "present", "present", "present", "withheld"],
+      "gaps": ["ADR-0005"],
+      "codes": ["decision-provenance.withheld"],
+      "redacted": ["ADR-0004"],
+      "story": "private-story.json"
+    }
+  ]
+}
