@@ -15,3 +15,6 @@ export const SANDBOX_PROFILE_VERSION = 1;
 
 /** The API playground contract version this build writes: the manifest and the renderer data the theme reads. */
 export const PLAYGROUND_CONTRACT_VERSION = 1;
+
+/** The evidence vocabulary format: the states, reasons, source, and snapshot binding one evidence record is read with. */
+export const EVIDENCE_VOCABULARY_VERSION = 1;

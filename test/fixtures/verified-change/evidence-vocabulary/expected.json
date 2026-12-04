@@ -1,0 +1,113 @@
+{
+  "format": 1,
+  "snapshot": "snap-2026-05-01",
+  "records": [
+    {
+      "id": "bench-fresh",
+      "status": "verified",
+      "reason": { "code": "evidence.verified", "message": "The evidence is fresh and settles the claim for the snapshot." },
+      "source": { "kind": "benchmark", "origin": "https://bench.example.org/runs/7" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-05-01T09:00:00Z",
+      "ageDays": 9,
+      "observation": { "metric": "heap", "unit": "MiB", "value": 42 }
+    },
+    {
+      "id": "bench-no-value",
+      "status": "unknown",
+      "reason": { "code": "evidence.no-value", "message": "The evidence records a metric but no value; the value is unknown, not zero." },
+      "source": { "kind": "benchmark", "origin": "https://bench.example.org/runs/7" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-05-02T09:00:00Z",
+      "observation": { "metric": "heap", "unit": "MiB" }
+    },
+    {
+      "id": "bench-zero",
+      "status": "verified",
+      "reason": { "code": "evidence.verified", "message": "The evidence is fresh and settles the claim for the snapshot." },
+      "source": { "kind": "benchmark", "origin": "https://bench.example.org/runs/7" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-04-30T12:00:00Z",
+      "ageDays": 10,
+      "observation": { "metric": "heap", "unit": "MiB", "value": 0 }
+    },
+    {
+      "id": "ci-failed",
+      "status": "invalid",
+      "reason": { "code": "evidence.failed", "message": "The evidence records a failed outcome." },
+      "source": { "kind": "ci", "origin": "https://ci.example.org/runs/42" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-05-05T00:00:00Z",
+      "observation": { "outcome": "failed" }
+    },
+    {
+      "id": "ci-other-snapshot",
+      "status": "invalid",
+      "reason": { "code": "evidence.snapshot-mismatch", "message": "The evidence names snapshot \"snap-2026-04-01\", not \"snap-2026-05-01\"." },
+      "source": { "kind": "ci", "origin": "https://ci.example.org/runs/42" },
+      "snapshot": { "id": "snap-2026-04-01", "expected": "snap-2026-05-01", "matches": false },
+      "executedAt": "2026-05-05T00:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "test-fresh",
+      "status": "verified",
+      "reason": { "code": "evidence.verified", "message": "The evidence is fresh and settles the claim for the snapshot." },
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-05-09T18:30:00Z",
+      "ageDays": 1,
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "test-future",
+      "status": "unknown",
+      "reason": { "code": "evidence.future", "message": "The evidence is dated after the as-of date, so it cannot settle the snapshot." },
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-05-12T00:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "test-no-observation",
+      "status": "missing",
+      "reason": { "code": "evidence.no-observation", "message": "The evidence records no observation; its value stays unknown." },
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-05-05T00:00:00Z"
+    },
+    {
+      "id": "test-no-time",
+      "status": "unknown",
+      "reason": { "code": "evidence.no-execution-time", "message": "The evidence records no execution time, so its age is unknown." },
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "test-old",
+      "status": "stale",
+      "reason": { "code": "evidence.expired", "message": "The evidence is 39 days old; the limit is 14 days." },
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-04-01T00:00:00Z",
+      "ageDays": 39,
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "test-required-absent",
+      "status": "missing",
+      "reason": { "code": "evidence.absent", "message": "No evidence is recorded for this id." }
+    },
+    {
+      "id": "test-skipped",
+      "status": "unknown",
+      "reason": { "code": "evidence.skipped", "message": "The evidence records a skipped outcome; skipped is not verified." },
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true },
+      "executedAt": "2026-05-06T00:00:00Z",
+      "observation": { "outcome": "skipped" }
+    }
+  ],
+  "problems": []
+}

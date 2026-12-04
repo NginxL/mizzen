@@ -6,7 +6,7 @@ The TypeScript types every engine, output, and theme task codes against. The ent
 
 ## Version numbers
 
-`version.ts` exports `THEME_CONTRACT_MAJOR` (1) and `THEME_CONTRACT_MINOR` (2). Contract 1.0 is the 0.2.7 theme surface, 1.1 is 0.2.8, and 1.2 is 0.2.9 with the API playground data (see `site/theme-contract.md`), so a theme can read which contract it was written against. A breaking change to a theme-facing type bumps the major; an additive one bumps the minor. Every runtime export of the entry is an integer constant whose name ends in `_VERSION`, `_MAJOR`, or `_MINOR`. `test/contracts-import.test.ts` enforces that, so a new version number needs no test edit.
+`version.ts` exports `THEME_CONTRACT_MAJOR` (1) and `THEME_CONTRACT_MINOR` (2). Contract 1.0 is the 0.2.7 theme surface, 1.1 is 0.2.8, and 1.2 is 0.2.9 with the API playground data (see `site/theme-contract.md`), so a theme can read which contract it was written against. A breaking change to a theme-facing type bumps the major; an additive one bumps the minor. Every runtime export of the entry is an integer constant whose name ends in `_VERSION`, `_MAJOR`, or `_MINOR`. `test/contracts-import.test.ts` checks that naming and lists each constant by name, so a new version number adds one line there.
 
 `TOOL_CONTRACT_VERSION` (1) versions the tool contract in `tool.ts`, on its own schedule; see `docs/design/tool-island.md`. It is defined in `version.ts`, not `tool.ts`, so the entry still loads only the version module.
 
@@ -18,7 +18,8 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 
 | File | Types |
 | --- | --- |
-| `source.ts` | `SourcePos` |
+| `source.ts` | `SourcePos`, stable source identity |
+| `evidence.ts` | `EvidenceVocabularyInput`, `EvidenceVocabularyReport`, `EvidenceRecord`, `EvidenceState`, `EvidenceReason`, `EvidenceSource`, `EvidenceSnapshotBinding`, `EvidenceObservation`, `EvidenceProblem` |
 | `diagnostic.ts` | `Diagnostic`, `Severity` |
 | `config.ts` | `SiteConfig` and its parts |
 | `content.ts` | `Page`, `Heading`, `FrontMatter`, `Site` |
@@ -26,7 +27,7 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 | `output.ts` | `Output`, `OutputFile`, `OutputContext` |
 | `render.ts` | `Layout`, `Chrome`, `Component` and their props, `Island`, `Head` |
 | `plugin.ts` | `Plugin` and its hooks |
-| `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, `TOOL_CONTRACT_VERSION` |
+| `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, `TOOL_CONTRACT_VERSION`, `EVIDENCE_VOCABULARY_VERSION` |
 | `theme.ts` | `ThemeSocial`, `ThemeSocialResolved` (the theme's social card templates, tokens, and fonts) |
 | `tool.ts` | `ToolModule`, `ToolInput`, `ToolContext`, `ToolResult` and their parts |
 

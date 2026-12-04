@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "snapshot": "snap-2026-05-01",
+  "records": [
+    {
+      "id": "test-dup",
+      "status": "invalid",
+      "reason": { "code": "evidence.duplicate-id", "message": "Evidence id \"test-dup\" is recorded more than once; only the first canonical entry is read." },
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/10" },
+      "snapshot": { "id": "snap-2026-05-01", "expected": "snap-2026-05-01", "matches": true }
+    }
+  ],
+  "problems": [
+    {
+      "code": "evidence.duplicate-id",
+      "severity": "error",
+      "message": "Evidence id \"test-dup\" is recorded more than once; only the first canonical entry is read.",
+      "pos": { "file": "evidence.lock.json", "line": 20, "column": 5, "endLine": 20, "endColumn": 40 }
+    }
+  ]
+}
