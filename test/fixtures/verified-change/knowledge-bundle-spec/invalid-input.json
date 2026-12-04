@@ -1,0 +1,54 @@
+{
+  "source": {
+    "identity": {
+      "id": "velella-sh-mizzen",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "build": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "snapshot": "snapshot-2026-05-01"
+  },
+  "policy": {
+    "public": true,
+    "audiences": []
+  },
+  "graph": {
+    "version": 1,
+    "nodes": []
+  },
+  "evidence": {
+    "version": 1,
+    "records": []
+  },
+  "files": [
+    {
+      "path": "data/install.json",
+      "mediaType": "application/json",
+      "visibility": "public",
+      "content": "{}\n"
+    },
+    {
+      "path": "../escape.md",
+      "mediaType": "text/markdown",
+      "visibility": "public",
+      "content": "# Escapes the bundle root\n"
+    },
+    {
+      "path": "data/install.json",
+      "mediaType": "application/json",
+      "visibility": "public",
+      "content": "{}\n"
+    },
+    {
+      "path": "notes.js",
+      "mediaType": "text/javascript",
+      "visibility": "public",
+      "content": "globalThis.executed = true;\n"
+    },
+    {
+      "path": "private.json",
+      "mediaType": "application/json",
+      "visibility": "restricted",
+      "content": "{}\n"
+    }
+  ]
+}

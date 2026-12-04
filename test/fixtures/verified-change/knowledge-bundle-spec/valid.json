@@ -1,0 +1,56 @@
+{
+  "source": {
+    "identity": {
+      "id": "velella-sh-mizzen",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "build": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "snapshot": "snapshot-2026-05-01"
+  },
+  "policy": {
+    "public": true,
+    "audiences": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "kind": "page",
+        "id": "velella-sh-mizzen/snapshot-2026-05-01:/guide/install/",
+        "label": "Install"
+      },
+      {
+        "id": "velella-sh-mizzen/snapshot-2026-05-01:/guide/setup/",
+        "label": "Setup",
+        "kind": "page"
+      }
+    ],
+    "version": 1,
+    "snapshot": "snapshot-2026-05-01"
+  },
+  "evidence": {
+    "records": [
+      {
+        "id": "test-install",
+        "status": "verified",
+        "snapshot": "snapshot-2026-05-01"
+      }
+    ],
+    "version": 1,
+    "snapshot": "snapshot-2026-05-01"
+  },
+  "files": [
+    {
+      "path": "pages/index.html",
+      "mediaType": "text/html",
+      "visibility": "public",
+      "content": "<!doctype html>\n<title>Guide</title>\n<h1>Install</h1>\n"
+    },
+    {
+      "path": "data/install.json",
+      "mediaType": "application/json",
+      "visibility": "public",
+      "content": "{\"steps\":3}\n"
+    }
+  ],
+  "artifacts": ["pages/index.html"]
+}
