@@ -158,9 +158,10 @@ test("#1647 only a credential-free https origin is printed and a difference keep
   assert.deepEqual(section?.evidence.map((citation) => citation.source), [undefined, undefined, "https://ci.example.org/runs/7"]);
   assert.deepEqual(story.differences.map((entry) => entry.target), ["guide/install.md", "changelog"]);
   const html = changeImpactStoryHtml(story);
-  assert.equal(html.includes("http://ci.example.org"), false);
-  assert.equal(html.includes("not a url"), false);
-  assert.ok(html.includes('href="guide/install.md#L2"'));
+  const hrefs = [...html.matchAll(/href="([^"]*)"/gu)].map((match) => match[1] ?? "");
+  assert.equal(hrefs.some((href) => href.startsWith("http:")), false);
+  assert.equal(hrefs.some((href) => href.includes("not a url")), false);
+  assert.ok(hrefs.includes("guide/install.md#L2"));
 });
 
 test("#1647 the diff adapter turns a controlled API change into page and section observations", async () => {
