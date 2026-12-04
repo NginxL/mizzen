@@ -1,0 +1,9 @@
+{
+  "problems": [
+    {
+      "path": "/capabilities/write",
+      "code": "access-policy.write-unscoped",
+      "message": "A granted write needs `write.paths` and at least one `write.scope` entry; both the path and the scope must allow a write."
+    }
+  ]
+}

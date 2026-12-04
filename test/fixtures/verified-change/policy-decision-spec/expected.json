@@ -1,0 +1,210 @@
+{
+  "report": {
+    "version": 1,
+    "task": "docs-maintenance",
+    "snapshot": "snap-2026-05-01",
+    "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+    "decisions": [
+      {
+        "version": 1,
+        "decision": "deny",
+        "capability": "publish",
+        "operation": "propose-publish",
+        "actor": {
+          "agent": "agent-publisher",
+          "client": "cli/1.0",
+          "credential": "key-publisher"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": null,
+        "rule": "capability.publish",
+        "reason": "The policy does not grant the `publish` capability.",
+        "denial": {
+          "capability": "publish",
+          "operation": "propose-publish",
+          "code": "capability.publish",
+          "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+          "scope": "publish",
+          "action": "Ask the task owner to grant the `publish` scope."
+        }
+      },
+      {
+        "version": 1,
+        "decision": "allow",
+        "capability": "read",
+        "actor": {
+          "agent": "agent-reader",
+          "client": "cli/1.0",
+          "credential": "key-reader"
+        },
+        "delegator": {
+          "kind": "person",
+          "id": "person-1",
+          "grant": "grant-reader"
+        },
+        "resource": {
+          "kind": "page",
+          "id": "docs/index.md"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": null,
+        "rule": "read.allowed",
+        "reason": "The policy allows this content."
+      },
+      {
+        "version": 1,
+        "decision": "deny",
+        "capability": "read",
+        "actor": {
+          "agent": "agent-reader",
+          "client": "cli/1.0",
+          "credential": "key-reader"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": null,
+        "rule": "read.audiences",
+        "reason": "The resource has an audience the policy does not allow.",
+        "denial": {
+          "capability": "read",
+          "code": "read.audiences",
+          "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+          "scope": "read",
+          "action": "Ask for access to the content this request needs."
+        }
+      },
+      {
+        "version": 1,
+        "decision": "deny",
+        "capability": "read",
+        "operation": "read",
+        "actor": {
+          "agent": "agent-reader",
+          "client": "cli/1.0",
+          "credential": "key-reader"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": null,
+        "rule": "read.classification",
+        "reason": "The policy does not read this classification.",
+        "denial": {
+          "capability": "read",
+          "operation": "read",
+          "code": "read.classification",
+          "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+          "scope": "read",
+          "action": "Ask for access to the content this request needs."
+        }
+      },
+      {
+        "version": 1,
+        "decision": "allow",
+        "capability": "execute",
+        "actor": {
+          "agent": "agent-runner",
+          "client": "cli/1.0",
+          "credential": "key-runner"
+        },
+        "resource": {
+          "kind": "runner",
+          "id": "unit"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": null,
+        "rule": "execute.allowed",
+        "reason": "The policy grants this runner with these inputs and resources."
+      },
+      {
+        "version": 1,
+        "decision": "deny",
+        "capability": "execute",
+        "actor": {
+          "agent": "agent-runner",
+          "client": "cli/1.0",
+          "credential": "key-runner"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": null,
+        "rule": "execute.runner",
+        "reason": "The policy does not grant this runner.",
+        "denial": {
+          "capability": "execute",
+          "code": "execute.runner",
+          "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+          "scope": "execute",
+          "action": "Use a granted runner and only the inputs, resources, and arguments its grant names."
+        }
+      },
+      {
+        "version": 1,
+        "decision": "deny",
+        "capability": "network",
+        "actor": {
+          "agent": "agent-runner",
+          "client": "cli/1.0",
+          "credential": "key-runner"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": null,
+        "rule": "network.destination",
+        "reason": "The policy does not allow this destination.",
+        "denial": {
+          "capability": "network",
+          "code": "network.destination",
+          "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+          "scope": "network",
+          "action": "Use an allowed destination in an allowed stage."
+        }
+      },
+      {
+        "version": 1,
+        "decision": "allow",
+        "capability": "write",
+        "operation": "propose-edit",
+        "actor": {
+          "agent": "agent-writer",
+          "client": "cli/1.0",
+          "credential": "key-writer"
+        },
+        "resource": {
+          "kind": "path",
+          "id": "docs/guide.md"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": "approval-write-1",
+        "rule": "approval.granted",
+        "reason": "Approval `approval-write-1` covers this write request."
+      },
+      {
+        "version": 1,
+        "decision": "deny",
+        "capability": "write",
+        "actor": {
+          "agent": "agent-writer",
+          "client": "cli/1.0",
+          "credential": "key-writer"
+        },
+        "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+        "snapshot": "snap-2026-05-01",
+        "approval": null,
+        "rule": "write.path",
+        "reason": "The policy does not allow this path.",
+        "denial": {
+          "capability": "write",
+          "code": "write.path",
+          "policy": "ae2467040fe85af32ce2ee9d8e41b646797ddaba7aa313d84f0d54922e66cea7",
+          "scope": "write",
+          "action": "Choose a path and scope inside the granted write policy."
+        }
+      }
+    ]
+  },
+  "problems": []
+}

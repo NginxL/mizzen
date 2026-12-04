@@ -57,6 +57,11 @@ export {
 export { ACCESS_CLASSIFICATIONS, classificationAllowed } from "./classification.ts";
 export { audiencesOf, pageResource, readablePage } from "./read.ts";
 export { denialOf } from "./denial.ts";
+export {
+  canonicalPolicyDecisionReport,
+  portableDecisionOf,
+  replayPolicyDecisions,
+} from "./decision.ts";
 export { decideLocked, policyLockMatches, policyLockOf, sessionMatchesPolicy } from "./lock.ts";
 export { ACCESS_OPERATIONS, decideOperation, operationCapability } from "./operation.ts";
 export { ACCESS_OPERATION_RISK, ACCESS_RISK_VERSION, operationRisk } from "./risk.ts";

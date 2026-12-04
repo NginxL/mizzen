@@ -18,3 +18,6 @@ export const PLAYGROUND_CONTRACT_VERSION = 1;
 
 /** The evidence vocabulary format: the states, reasons, source, and snapshot binding one evidence record is read with. */
 export const EVIDENCE_VOCABULARY_VERSION = 1;
+
+/** The Portable Policy Decision format: one allow/deny with actor, resource, policy fingerprint, and approval. */
+export const POLICY_DECISION_VERSION = 1;
