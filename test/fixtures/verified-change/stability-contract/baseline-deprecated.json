@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "package": "0.2.8",
+  "entries": [
+    { "surface": "sdk", "id": "legacyReadKnowledge", "state": "deprecated", "replacement": "readKnowledgeSnapshot", "removeIn": "0.3.0" },
+    { "surface": "sdk", "id": "readKnowledgeSnapshot", "state": "active" }
+  ]
+}

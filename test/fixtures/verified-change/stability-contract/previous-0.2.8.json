@@ -1,0 +1,13 @@
+{
+  "version": 0,
+  "package": "0.2.8",
+  "surface": [
+    "cli:conformance",
+    "cli:doctor",
+    "schema:change-envelope",
+    "schema:knowledge-bundle",
+    "sdk:diffKnowledgeSnapshots",
+    "sdk:legacyReadKnowledge",
+    "sdk:readKnowledgeSnapshot"
+  ]
+}
