@@ -1,0 +1,9 @@
+title: Beacon Handbook
+description: How the Beacon team writes documentation.
+lang: en
+collections:
+  field-notes:
+    output: true
+    permalink: /notes/:path/
+plugins:
+  - jekyll-feed
