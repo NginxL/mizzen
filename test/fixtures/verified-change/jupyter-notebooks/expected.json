@@ -1,0 +1,11 @@
+{
+  "page": "index.md",
+  "url": "/",
+  "image": "assets/notebooks/ebf4f635a17d10d6eb46ba680b70142419aa3220f228001a036d311a22ee9d2a.png",
+  "diagnostics": [
+    "index.ipynb:29:13  jupyter.output-mime  Unsupported stored MIME type \"text/html\"; omitted.",
+    "index.ipynb:30:13  jupyter.output-mime  Unsupported stored MIME type \"image/svg+xml\"; omitted.",
+    "index.ipynb:31:13  jupyter.output-invalid  Stored image/jpeg is not valid base64 with the expected image signature; omitted."
+  ],
+  "error": "malformed.ipynb:5:15  jupyter.json  Invalid string escape"
+}

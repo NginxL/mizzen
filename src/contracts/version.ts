@@ -102,3 +102,6 @@ export const DOCSIFY_IMPORT_VERSION = 1;
 
 /** The source-bound localization review report. */
 export const TRANSLATION_REVIEW_VERSION = 1;
+
+/** The saved Jupyter notebook import and its positioned migration report. */
+export const JUPYTER_IMPORT_VERSION = 1;

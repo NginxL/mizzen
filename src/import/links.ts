@@ -119,6 +119,8 @@ function fragmentOf(tail: string): string | undefined {
 /** A finding at one node's start, in the page's own lines. */
 function linkFinding(id: string, message: string, page: ImportedPage, bodyLine: number, node: PageLink): Diagnostic {
   const start = node.position?.start;
+  const line = start === undefined ? 0 : bodyLine + start.line - 1;
+  const origin = page.sourceRanges?.find((range) => range.firstLine <= line && line <= range.lastLine);
   return {
     id,
     severity: "warning",
@@ -126,11 +128,11 @@ function linkFinding(id: string, message: string, page: ImportedPage, bodyLine: 
     ...(start === undefined
       ? {}
       : {
-          pos: {
+          pos: origin?.pos ?? {
             file: page.source,
-            line: bodyLine + start.line - 1,
+            line,
             column: start.column,
-            endLine: bodyLine + start.line - 1,
+            endLine: line,
             endColumn: start.column,
           },
         }),
@@ -194,7 +196,7 @@ export function rewriteLinks(
         }
         return;
       }
-      const pageLink = PAGE_LINK.test(written);
+      const pageLink = PAGE_LINK.test(written) || (/\.ipynb$/i.test(page.source) && /\.ipynb$/i.test(written));
       const candidates = pageLink
         ? [written]
         : absolute

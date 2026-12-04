@@ -27,6 +27,8 @@ import { EXTERNAL_IMPORTERS } from "../import/external.ts";
 import { inventoryOf } from "../import/inventory.ts";
 import { readImportSource } from "../import/source.ts";
 import { docsifyImporter } from "../import/docsify/index.ts";
+import { jupyterImporter } from "../import/jupyter.ts";
+import { runAlgoliaImport } from "./import-algolia.ts";
 
 /** The importers `mizzen import <name>` can select. */
 export const IMPORTERS: readonly Importer[] = [
@@ -41,6 +43,7 @@ export const IMPORTERS: readonly Importer[] = [
   jekyllImporter,
   nextraImporter,
   docsifyImporter,
+  jupyterImporter,
   ...EXTERNAL_IMPORTERS,
 ];
 
@@ -195,10 +198,16 @@ export async function runImport(
   io: ImportIo,
   out?: string,
   policy: ImportPolicy = {},
+  previous?: string,
 ): Promise<number> {
+  if (name === "algolia") return runAlgoliaImport(root, io, out, previous, (findings) => importStatus(findings, policy));
+  if (previous !== undefined) {
+    io.error("mizzen: --previous is only supported by the algolia importer");
+    return 2;
+  }
   const importer = importerNamed(name);
   if (importer === undefined) {
-    const names = IMPORTERS.map((known) => known.name).join(", ");
+    const names = [...IMPORTERS.map((known) => known.name), "algolia"].join(", ");
     io.error(`mizzen: unknown importer: ${name}; choose ${names}`);
     return 2;
   }
