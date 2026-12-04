@@ -416,8 +416,38 @@ export interface OfflineExportManifest {
   readonly pages: readonly OfflineExportPage[];
   /** The document outline: each page, then its listed headings, in reading order. */
   readonly bookmarks: readonly OfflineExportBookmark[];
+  /** Every local asset the export contains, sorted by source path. */
+  readonly assets: readonly OfflineExportAsset[];
+  /** Every local font the export contains, sorted by source path. */
+  readonly fonts: readonly OfflineExportFont[];
   /** SHA-256 of the manifest without this field. */
   readonly snapshot: string;
+}
+
+/** One local file the export embeds, pinned by its digest and carrying its license when one is recorded. */
+export interface OfflineExportAsset {
+  /** The source path relative to the site root, with `/` separators. */
+  readonly path: string;
+  /** The path inside the bundle, derived from the digest and the file name. */
+  readonly bundlePath: string;
+  /** SHA-256 of the file's bytes, as 64 lowercase hex characters. */
+  readonly sha256: string;
+  readonly bytes: number;
+  /** The recorded license, from the `<path>.license` sidecar; absent when none is recorded. */
+  readonly license?: string;
+}
+
+/** A font the export embeds: an asset with the family it declares. */
+export interface OfflineExportFont extends OfflineExportAsset {
+  readonly family: string;
+}
+
+/** One reason an export cannot be completed, with a stable `export.*` code. */
+export interface OfflineExportProblem {
+  readonly code: string;
+  readonly message: string;
+  /** The page or asset the problem is about, when it names one. */
+  readonly path?: string;
 }
 
 /** One entry of the document outline a PDF or a table of contents prints. */

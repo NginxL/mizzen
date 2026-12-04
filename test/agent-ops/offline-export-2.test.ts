@@ -34,7 +34,7 @@ test("#1955 print HTML follows the reading order and drops interactive controls"
       "configure.md": offlinePage("Configure", "Set the options."),
     });
     const { site: model } = await buildModel(site);
-    const result = exportOffline(model, { root: site, formats: ["html"] });
+    const result = await exportOffline(model, { root: site, formats: ["html"] });
     const print = result.files.find((file) => file.path === "print.html");
     assert.ok(print !== undefined);
     const html = String(print.contents);

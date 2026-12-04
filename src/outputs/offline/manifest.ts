@@ -1,6 +1,8 @@
 import type { Page, Site } from "../../contracts/index.ts";
 import type {
+  OfflineExportAsset,
   OfflineExportBookmark,
+  OfflineExportFont,
   OfflineExportFormat,
   OfflineExportManifest,
   OfflineExportMetadata,
@@ -68,7 +70,12 @@ export function exportBookmarks(site: Site, pages: readonly OfflineExportPage[])
 }
 
 /** The manifest's fields before its own snapshot hash is computed. */
-type ManifestBody = Omit<OfflineExportManifest, "snapshot">;
+export type ManifestBody = Omit<OfflineExportManifest, "snapshot">;
+
+/** Adds the snapshot hash to a manifest body. */
+export function sealManifest(body: ManifestBody): OfflineExportManifest {
+  return { ...body, snapshot: digest(body) };
+}
 
 /** The pages the export contains: the ordered doc pages inside the audience and locale, each pinned by its hash. */
 export function exportPages(site: Site, audience: readonly string[], locale: string | undefined): OfflineExportPage[] {
@@ -107,8 +114,10 @@ export function exportManifest(site: Site, options: OfflineExportOptions = {}): 
     metadata: exportMetadata(site, scopeVersion, locale),
     pages,
     bookmarks: exportBookmarks(site, pages),
+    assets: [],
+    fonts: [],
   };
-  return { ...body, snapshot: digest(body) };
+  return sealManifest(body);
 }
 
 /** The file name a bundle writes the manifest under. */

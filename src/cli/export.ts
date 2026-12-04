@@ -56,13 +56,17 @@ export async function runExport(options: ExportCommandOptions, io: ExportCommand
   if (model.diagnostics.length > 0) io.error(formatText(model.diagnostics).replace(/\n$/, ""));
   if (model.diagnostics.some((diagnostic) => diagnostic.severity === "error")) return 1;
 
-  const result = exportOffline(model.site, {
+  const result = await exportOffline(model.site, {
     root: options.root,
     formats: options.formats,
     ...(options.audience === undefined ? {} : { audience: options.audience }),
     ...(options.locale === undefined ? {} : { locale: options.locale }),
     ...(options.asOf === undefined ? {} : { asOf: options.asOf }),
   });
+  if (result.problems.length > 0) {
+    for (const problem of result.problems) io.error(`mizzen: ${problem.code}  ${problem.message}`);
+    return 1;
+  }
   await writeBundle(resolve(options.out), result.files);
   io.log(
     `${result.manifest.pages.length} pages, snapshot ${result.manifest.snapshot.slice(0, 12)}, written to ${resolve(options.out)}`,

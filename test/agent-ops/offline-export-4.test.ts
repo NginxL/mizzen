@@ -39,7 +39,7 @@ test("#1956 metadata and bookmarks derive from the site and its navigation, neve
 
 test("#1956 the print table of contents links both pages and their headings in reading order", async () => {
   const { site } = await buildModel(FIXTURE);
-  const result = exportOffline(site, { root: FIXTURE, formats: ["html"] });
+  const result = await exportOffline(site, { root: FIXTURE, formats: ["html"] });
   const print = String(result.files.find((file) => file.path === "print.html")?.contents);
   const toc = print.slice(print.indexOf('<nav class="export-toc"'), print.indexOf("</nav>"));
   assert.match(toc, /href="#doc-1">Install/);
@@ -49,6 +49,6 @@ test("#1956 the print table of contents links both pages and their headings in r
   assert.ok(toc.indexOf("Install") < toc.indexOf("Operate"), "the contents follow the page order");
   assert.ok(!toc.includes("data-"), "the contents carries no build detail");
 
-  const other = exportOffline(site, { root: FIXTURE, formats: ["html"] });
+  const other = await exportOffline(site, { root: FIXTURE, formats: ["html"] });
   assert.equal(String(other.files.find((file) => file.path === "print.html")?.contents), print);
 });
