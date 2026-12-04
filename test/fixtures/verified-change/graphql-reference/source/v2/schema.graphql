@@ -1,0 +1,23 @@
+schema {
+  query: Query
+}
+
+type Query {
+  document(id: ID!): Document
+  search(query: String!): [Document!]!
+}
+
+type Document {
+  id: ID!
+  title: String!
+  excerpt: String @deprecated(reason: "Use summary instead")
+  summary: String
+  author: User
+  tags: [String!]!
+}
+
+type User {
+  id: ID!
+  displayName: String!
+  documents: [Document!]!
+}

@@ -1,0 +1,20 @@
+schema {
+  query: Query
+}
+
+type Query {
+  document(id: ID!): Document
+  documents: [Document!]!
+}
+
+type Document {
+  id: ID!
+  title: String!
+  author: User
+  tags: [String!]!
+}
+
+type User {
+  id: ID!
+  name: String!
+}
