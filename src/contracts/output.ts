@@ -442,6 +442,34 @@ export interface OfflineExportFont extends OfflineExportAsset {
   readonly family: string;
 }
 
+/** One file an export wrote, pinned by its digest. */
+export interface OfflineExportDocument {
+  /** Path relative to the bundle folder, with `/` separators. */
+  readonly path: string;
+  /** SHA-256 of the file's bytes, as 64 lowercase hex characters. */
+  readonly sha256: string;
+  readonly bytes: number;
+}
+
+/** The PDF's receipt: the verified HTML it came from and the renderer that repeated it. */
+export interface OfflineExportPdf extends OfflineExportDocument {
+  /** The renderer identity; the same HTML and renderer give the same bytes. */
+  readonly renderer: string;
+  /** The verified print document this PDF was rendered from. */
+  readonly html: OfflineExportDocument;
+}
+
+/** What one export wrote, so a repeat can verify the same files without reading the bundle. */
+export interface OfflineExportReceipt {
+  readonly version: 1;
+  /** The manifest snapshot the export wrote. */
+  readonly manifest: string;
+  /** The print document every format shares. */
+  readonly print: OfflineExportDocument;
+  /** The PDF and the exact HTML digest it was rendered from; absent when the export asked for HTML only. */
+  readonly pdf?: OfflineExportPdf;
+}
+
 /** One reason an export cannot be completed, with a stable `export.*` code. */
 export interface OfflineExportProblem {
   readonly code: string;

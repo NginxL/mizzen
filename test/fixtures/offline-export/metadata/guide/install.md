@@ -9,4 +9,4 @@ A supported machine.
 
 ## Steps
 
-Run the installer.
+Run the installer, then read [Operate](/guide/operate/) and the [spec](https://example.test/spec).

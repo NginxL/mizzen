@@ -223,7 +223,7 @@ Options:
   --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
   --theme <dir>        Theme root folder (layouts/, chrome/, components/); author preview, verify, propose, and write build with it
   --diagnose           For build: write .mizzen/build-report.json after the build
-  --format <format>    text, json, or sarif (check and doctor; default: text); html for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack
+  --format <format>    text, json, or sarif (check and doctor; default: text); html, pdf, or both for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack
   --sitemap <url>      Sitemap or sitemap index URL for published-site check
   --domain <host>      The one host published-site check may request (default: the sitemap's host)
   --redirects <file>   Redirect map for published-site check: a JSON object from a source address to its final address
@@ -1867,8 +1867,10 @@ export function parseArgs(args: readonly string[]): Parsed {
         }
         const raw = value();
         if (command === "export") {
-          if (raw !== "html") return { error: `--format for export must be html, not ${raw}` };
-          exportFormats = ["html"];
+          if (raw !== "html" && raw !== "pdf" && raw !== "both") {
+            return { error: `--format for export must be html, pdf, or both, not ${raw}` };
+          }
+          exportFormats = raw === "both" ? ["pdf", "html"] : [raw];
         } else if (command === "pack") {
           if (!PACK_FORMATS.includes(raw as PackFormat)) {
             return { error: `--format for pack must be markdown or json, not ${raw}` };
@@ -2012,7 +2014,7 @@ export function parseArgs(args: readonly string[]): Parsed {
         command: "export",
         root: dir,
         out: out ?? "_export",
-        formats: exportFormats ?? ["html"],
+        formats: exportFormats ?? ["pdf", "html"],
         ...(audience === undefined ? {} : { audience }),
         ...(locale === undefined ? {} : { locale }),
         ...(asOf === undefined ? {} : { asOf }),
