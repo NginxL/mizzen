@@ -20,6 +20,7 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 | --- | --- |
 | `source.ts` | `SourcePos`, stable source identity |
 | `evidence.ts` | `EvidenceVocabularyInput`, `EvidenceVocabularyReport`, `EvidenceRecord`, `EvidenceState`, `EvidenceReason`, `EvidenceSource`, `EvidenceSnapshotBinding`, `EvidenceObservation`, `EvidenceProblem` |
+| `claim-coverage.ts` | `ClaimCoverageInput`, `ClaimCoverageReport`, `ClaimCoverageClaim`, `ClaimCoverageCitation`, `ClaimCoverageCounts`, `ClaimCoverageProblem` |
 | `permissions.ts` | `AccessPolicy` and its parts, `PortablePolicyDecision`, `PolicyDecisionInput`, `PolicyDecisionReport` |
 | `diagnostic.ts` | `Diagnostic`, `Severity` |
 | `config.ts` | `SiteConfig` and its parts |
@@ -28,7 +29,7 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 | `output.ts` | `Output`, `OutputFile`, `OutputContext` |
 | `render.ts` | `Layout`, `Chrome`, `Component` and their props, `Island`, `Head` |
 | `plugin.ts` | `Plugin` and its hooks |
-| `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, `TOOL_CONTRACT_VERSION`, `EVIDENCE_VOCABULARY_VERSION`, `EVIDENCE_REPORT_INTEROP_VERSION`, `POLICY_DECISION_VERSION`, `CHANGE_CONFORMANCE_VERSION`, `CONSUMER_SDK_VERSION`, `PRODUCER_SDK_VERSION`, `STABILITY_CONTRACT_VERSION`, `CHANGE_PROOF_CARD_VERSION` |
+| `version.ts` | `THEME_CONTRACT_MAJOR`, `THEME_CONTRACT_MINOR`, `TOOL_CONTRACT_VERSION`, `EVIDENCE_VOCABULARY_VERSION`, `EVIDENCE_REPORT_INTEROP_VERSION`, `POLICY_DECISION_VERSION`, `CHANGE_CONFORMANCE_VERSION`, `CONSUMER_SDK_VERSION`, `PRODUCER_SDK_VERSION`, `STABILITY_CONTRACT_VERSION`, `CHANGE_PROOF_CARD_VERSION`, `CLAIM_COVERAGE_VERSION` |
 | `theme.ts` | `ThemeSocial`, `ThemeSocialResolved` (the theme's social card templates, tokens, and fonts) |
 | `tool.ts` | `ToolModule`, `ToolInput`, `ToolContext`, `ToolResult` and their parts |
 
