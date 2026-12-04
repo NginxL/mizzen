@@ -258,6 +258,8 @@ Options:
   --baseline <dir>     For build: the latest public build to compare this preview with, written to .mizzen/preview-diff.json; needs --preview-canonical
   --audience <name>    For build and export: publish a variant for this audience; repeat for a reader who must hold several audiences. Without it, only public content is written
   --locale <tag>       For export: write only pages in this language (default: the site language)
+  --max-pages <n>      For export: refuse a selection larger than n pages instead of writing part of it
+  --max-asset-bytes <n>  For export: refuse any single asset or font larger than n bytes
   --fail-on <kinds>    For diff: exit 1 on removed-pages, broken-urls, or render-only (comma-separated)
   --change-type <type> For diff: list only one change type, such as heading, table, link, or record
   --fail-on-manual     For import: exit 1 while a manual item has no recorded decision
@@ -326,6 +328,8 @@ type ExportOpts = {
   readonly audience?: readonly string[];
   readonly locale?: string;
   readonly asOf?: string;
+  readonly maxPages?: number;
+  readonly maxAssetBytes?: number;
 };
 
 type BuildOpts = {
@@ -1842,6 +1846,8 @@ export function parseArgs(args: readonly string[]): Parsed {
   let audience: string[] | undefined;
   let locale: string | undefined;
   let exportFormats: OfflineExportFormat[] | undefined;
+  let maxPages: number | undefined;
+  let maxAssetBytes: number | undefined;
   let agents = false;
 
   for (let i = 0; i < rest.length; i++) {
@@ -1960,6 +1966,22 @@ export function parseArgs(args: readonly string[]): Parsed {
           return { error: `--audience must be a name of letters, digits, dots, underscores, or hyphens, not ${raw}` };
         }
         audience = [...(audience ?? []), raw];
+      } else if (arg === "--max-pages") {
+        if (command !== "export") return { error: "--max-pages is only valid for export" };
+        const raw = value();
+        const parsed = Number(raw);
+        if (!/^\d+$/.test(raw) || !Number.isSafeInteger(parsed) || parsed < 1) {
+          return { error: `--max-pages must be a positive whole number, not ${raw}` };
+        }
+        maxPages = parsed;
+      } else if (arg === "--max-asset-bytes") {
+        if (command !== "export") return { error: "--max-asset-bytes is only valid for export" };
+        const raw = value();
+        const parsed = Number(raw);
+        if (!/^\d+$/.test(raw) || !Number.isSafeInteger(parsed) || parsed < 1) {
+          return { error: `--max-asset-bytes must be a positive whole number of bytes, not ${raw}` };
+        }
+        maxAssetBytes = parsed;
       } else if (arg === "--locale") {
         if (command !== "export") return { error: "--locale is only valid for export" };
         const raw = value().trim();
@@ -2018,6 +2040,8 @@ export function parseArgs(args: readonly string[]): Parsed {
         ...(audience === undefined ? {} : { audience }),
         ...(locale === undefined ? {} : { locale }),
         ...(asOf === undefined ? {} : { asOf }),
+        ...(maxPages === undefined ? {} : { maxPages }),
+        ...(maxAssetBytes === undefined ? {} : { maxAssetBytes }),
       },
     };
   }
@@ -2889,6 +2913,8 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
           ...(options.audience === undefined ? {} : { audience: options.audience }),
           ...(options.locale === undefined ? {} : { locale: options.locale }),
           ...(asOf === undefined ? {} : { asOf }),
+          ...(options.maxPages === undefined ? {} : { maxPages: options.maxPages }),
+          ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }),
         },
         { log, error },
       );

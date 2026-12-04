@@ -468,6 +468,10 @@ export interface OfflineExportReceipt {
   readonly print: OfflineExportDocument;
   /** The PDF and the exact HTML digest it was rendered from; absent when the export asked for HTML only. */
   readonly pdf?: OfflineExportPdf;
+  /** True only when every requested file was produced; a partial export never writes a receipt. */
+  readonly complete: boolean;
+  /** Every reason the export could not produce a complete artifact, with its `export.*` code. */
+  readonly problems: readonly OfflineExportProblem[];
 }
 
 /** One reason an export cannot be completed, with a stable `export.*` code. */

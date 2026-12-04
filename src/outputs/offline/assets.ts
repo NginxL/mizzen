@@ -95,6 +95,16 @@ export function bundlePathOf(path: string, sha256: string): string {
   return `assets/${sha256}-${name}`;
 }
 
+/** The resource bounds an export may set: files read in bounded batches and bytes it will carry. */
+export interface AssetLimits {
+  /** The largest single file, in bytes; a larger one is reported and left out. */
+  readonly maxAssetBytes?: number;
+  /** The most bytes all assets may add up to; a larger set is reported and never silently truncated. */
+  readonly maxTotalBytes?: number;
+  /** How many files are read at once; the same files are read in every run. */
+  readonly batchSize?: number;
+}
+
 /** What an asset pass found: the embedded files, the manifest entries, and every reason one could not be embedded. */
 export interface CollectedAssets {
   readonly assets: readonly OfflineExportAsset[];
@@ -107,7 +117,12 @@ export interface CollectedAssets {
  * Collects every local asset and font the manifest pages reference. Files are read only from the site root, never over
  * the network; each is pinned by its digest, and a `<path>.license` sidecar travels beside it when one is recorded.
  */
-export async function collectAssets(site: Site, pages: readonly OfflineExportPage[], root: string): Promise<CollectedAssets> {
+export async function collectAssets(
+  site: Site,
+  pages: readonly OfflineExportPage[],
+  root: string,
+  limits: AssetLimits = {},
+): Promise<CollectedAssets> {
   const candidates = new Map<string, Candidate>();
   const byUrl = new Map(site.pages.map((page) => [page.url, page]));
   for (const entry of pages) {
@@ -125,42 +140,71 @@ export async function collectAssets(site: Site, pages: readonly OfflineExportPag
   const files: { path: string; contents: Uint8Array | string }[] = [];
   const problems: OfflineExportProblem[] = [];
   const rootPath = resolve(root);
-  for (const path of [...candidates.keys()].sort()) {
-    const source = resolve(rootPath, path);
-    if (!source.startsWith(rootPath + sep)) {
-      problems.push({ code: "export.asset-outside-root", message: `Asset "${path}" is outside the site root.`, path });
-      continue;
-    }
-    let bytes: Buffer;
-    try {
-      bytes = await readFile(source);
-    } catch {
-      problems.push({ code: "export.asset-missing", message: `Asset "${path}" does not exist in the site.`, path });
-      continue;
-    }
-    const sha256 = digest(bytes);
-    const bundlePath = bundlePathOf(path, sha256);
-    files.push({ path: bundlePath, contents: bytes });
-    let license: string | undefined;
-    try {
-      license = (await readFile(`${source}.license`, "utf8")).replace(/\r\n?/g, "\n").trim();
-    } catch {
-      license = undefined;
-    }
-    if (license !== undefined && license !== "") files.push({ path: `${bundlePath}.license`, contents: `${license}\n` });
-    const candidate = candidates.get(path)!;
-    const asset: OfflineExportAsset = {
-      path,
-      bundlePath,
-      sha256,
-      bytes: bytes.byteLength,
-      ...(license === undefined || license === "" ? {} : { license }),
-    };
-    if (FONT_FILE.test(path)) {
-      const family = candidate.family ?? path.slice(path.lastIndexOf("/") + 1).replace(FONT_FILE, "");
-      fonts.push({ ...asset, family });
-    } else {
-      assets.push(asset);
+  const paths = [...candidates.keys()].sort();
+  const batchSize = Math.max(1, limits.batchSize ?? 8);
+  let total = 0;
+  for (let at = 0; at < paths.length; at += batchSize) {
+    const batch = paths.slice(at, at + batchSize);
+    const read = await Promise.all(
+      batch.map(async (path) => {
+        const source = resolve(rootPath, path);
+        if (!source.startsWith(rootPath + sep)) {
+          return { path, problem: { code: "export.asset-outside-root", message: `Asset "${path}" is outside the site root.`, path } } as const;
+        }
+        try {
+          return { path, source, bytes: await readFile(source) } as const;
+        } catch {
+          return { path, problem: { code: "export.asset-missing", message: `Asset "${path}" does not exist in the site.`, path } } as const;
+        }
+      }),
+    );
+    for (const entry of read) {
+      if ("problem" in entry) {
+        problems.push(entry.problem);
+        continue;
+      }
+      const { path, source, bytes } = entry;
+      if (limits.maxAssetBytes !== undefined && bytes.byteLength > limits.maxAssetBytes) {
+        problems.push({
+          code: "export.asset-budget",
+          message: `Asset "${path}" is ${bytes.byteLength} bytes, over the ${limits.maxAssetBytes}-byte limit.`,
+          path,
+        });
+        continue;
+      }
+      if (limits.maxTotalBytes !== undefined && total + bytes.byteLength > limits.maxTotalBytes) {
+        problems.push({
+          code: "export.asset-budget",
+          message: `Assets exceed the ${limits.maxTotalBytes}-byte total limit at "${path}".`,
+          path,
+        });
+        return { assets, fonts, files, problems };
+      }
+      total += bytes.byteLength;
+      const sha256 = digest(bytes);
+      const bundlePath = bundlePathOf(path, sha256);
+      files.push({ path: bundlePath, contents: bytes });
+      let license: string | undefined;
+      try {
+        license = (await readFile(`${source}.license`, "utf8")).replace(/\r\n?/g, "\n").trim();
+      } catch {
+        license = undefined;
+      }
+      if (license !== undefined && license !== "") files.push({ path: `${bundlePath}.license`, contents: `${license}\n` });
+      const candidate = candidates.get(path)!;
+      const asset: OfflineExportAsset = {
+        path,
+        bundlePath,
+        sha256,
+        bytes: bytes.byteLength,
+        ...(license === undefined || license === "" ? {} : { license }),
+      };
+      if (FONT_FILE.test(path)) {
+        const family = candidate.family ?? path.slice(path.lastIndexOf("/") + 1).replace(FONT_FILE, "");
+        fonts.push({ ...asset, family });
+      } else {
+        assets.push(asset);
+      }
     }
   }
   return { assets, fonts, files, problems };

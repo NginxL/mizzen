@@ -164,7 +164,7 @@ function indexDocument(site: Site, manifest: OfflineExportManifest): string {
  * Builds the offline HTML bundle: an index, one page per manifest entry at a stable path, the shared stylesheet, and
  * relative navigation between them. Every link is relative, so the folder opens from disk without a web server.
  */
-export function bundleFiles(site: Site, manifest: OfflineExportManifest): OutputFile[] {
+export function bundleFiles(site: Site, manifest: OfflineExportManifest, chunkSize = 50): OutputFile[] {
   const byUrl = new Map(site.pages.map((page) => [page.url, page]));
   const files: OutputFile[] = [
     { path: "index.html", contents: indexDocument(site, manifest) },
@@ -172,17 +172,20 @@ export function bundleFiles(site: Site, manifest: OfflineExportManifest): Output
     { path: "search-index.json", contents: `${JSON.stringify(searchIndex(site, manifest), null, 2)}\n` },
     { path: "search.js", contents: SEARCH_SCRIPT },
   ];
-  for (const entry of manifest.pages) {
-    const page = byUrl.get(entry.url);
-    if (page === undefined) continue;
-    const path = bundlePagePath(entry.url, site.config.base);
-    const body = bundleBody(printableBody(page.html), {
-      fromUrl: entry.url,
-      bundlePath: path,
-      manifest,
-      base: site.config.base,
-    });
-    files.push({ path, contents: pageDocument(site, manifest, page, path, body) });
+  const size = Math.max(1, chunkSize);
+  for (let at = 0; at < manifest.pages.length; at += size) {
+    for (const entry of manifest.pages.slice(at, at + size)) {
+      const page = byUrl.get(entry.url);
+      if (page === undefined) continue;
+      const path = bundlePagePath(entry.url, site.config.base);
+      const body = bundleBody(printableBody(page.html), {
+        fromUrl: entry.url,
+        bundlePath: path,
+        manifest,
+        base: site.config.base,
+      });
+      files.push({ path, contents: pageDocument(site, manifest, page, path, body) });
+    }
   }
   return files;
 }

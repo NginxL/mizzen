@@ -19,6 +19,10 @@ export interface ExportCommandOptions {
   readonly locale?: string;
   /** The reference date the model is built at. */
   readonly asOf?: string;
+  /** The most pages the export may contain. */
+  readonly maxPages?: number;
+  /** The largest single asset or font, in bytes. */
+  readonly maxAssetBytes?: number;
 }
 
 /** What a command prints. */
@@ -62,6 +66,8 @@ export async function runExport(options: ExportCommandOptions, io: ExportCommand
     ...(options.audience === undefined ? {} : { audience: options.audience }),
     ...(options.locale === undefined ? {} : { locale: options.locale }),
     ...(options.asOf === undefined ? {} : { asOf: options.asOf }),
+    ...(options.maxPages === undefined ? {} : { maxPages: options.maxPages }),
+    ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }),
   });
   if (result.problems.length > 0) {
     for (const problem of result.problems) io.error(`mizzen: ${problem.code}  ${problem.message}`);
