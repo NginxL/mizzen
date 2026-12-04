@@ -157,6 +157,42 @@ export interface ClientProfile {
   readonly migrated: boolean;
 }
 
+/** One capability's status in a preflight result; `unavailable` is never read as a pass. */
+export interface ClientCapabilityStatus {
+  /** The capability flag, in contract order. */
+  readonly capability: keyof ClientCapabilities;
+  /** `available` only when the client declared it; every other value is `unavailable`. */
+  readonly status: "available" | "unavailable";
+  /** What the server or client does instead; present when the contract declares a fallback. */
+  readonly fallback?: string;
+  /** Why the capability is unavailable, when a fallback report names a reason. */
+  readonly reason?: string;
+}
+
+/**
+ * The preflight result for one client, resolved before any tool runs: a compatible path with every
+ * unavailable capability named, or a versioned refusal with located problems. A missing capability is
+ * `unavailable` and never counts as a pass.
+ */
+export interface ClientNegotiation {
+  /** The client contract version this result is written with. */
+  readonly format: ClientContractVersion;
+  /** `ready` when every tool has a path; `refused` when no call may run. */
+  readonly status: "ready" | "refused";
+  /** The adapter id and name, as the client profile resolves them. */
+  readonly client: { readonly id: string; readonly name: string };
+  /** The MCP protocol version the server answers with. */
+  readonly protocolVersion: string;
+  /** Every capability, in contract order; an absent capability is never omitted. */
+  readonly capabilities: readonly ClientCapabilityStatus[];
+  /** Every unavailable capability and its fallback, in report order. */
+  readonly fallbacks: readonly ClientFallback[];
+  /** Every located problem, version errors first, in document order. */
+  readonly problems: readonly ClientProblem[];
+  /** True when the hello carried no contract version and the version 1 defaults were applied. */
+  readonly migrated: boolean;
+}
+
 /** What a client says when it starts: the fields of an MCP `initialize` request this contract reads. */
 export interface ClientHello {
   readonly protocolVersion?: string;

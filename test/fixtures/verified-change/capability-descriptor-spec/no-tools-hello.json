@@ -1,0 +1,12 @@
+{
+  "protocolVersion": "2025-06-18",
+  "clientInfo": { "name": "minimal-agent", "version": "1" },
+  "capabilities": {
+    "experimental": {
+      "mizzen": {
+        "contractVersion": 1,
+        "capabilities": { "tools": false }
+      }
+    }
+  }
+}

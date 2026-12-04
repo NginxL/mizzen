@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "status": "refused",
+  "client": {
+    "id": "cursor",
+    "name": "Cursor"
+  },
+  "protocolVersion": "2025-06-18",
+  "capabilities": [
+    {
+      "capability": "tools",
+      "status": "available"
+    },
+    {
+      "capability": "resources",
+      "status": "available"
+    },
+    {
+      "capability": "notifications",
+      "status": "available"
+    },
+    {
+      "capability": "progress",
+      "status": "unavailable",
+      "fallback": "No progress notifications; repeat the read, or read the receipt's hash, to poll.",
+      "reason": "The client did not declare progress support."
+    },
+    {
+      "capability": "longRunningTasks",
+      "status": "unavailable",
+      "fallback": "Calls run synchronously and return their receipt in the answer; there is no task id to poll.",
+      "reason": "The client did not declare task creation for tool calls."
+    },
+    {
+      "capability": "approvals",
+      "status": "unavailable",
+      "fallback": "A write needs --allow-edits and any approval the access policy names; otherwise use propose_edit.",
+      "reason": "The client did not declare that a person can approve an action."
+    },
+    {
+      "capability": "editing",
+      "status": "available"
+    },
+    {
+      "capability": "cursors",
+      "status": "available"
+    },
+    {
+      "capability": "streaming",
+      "status": "unavailable",
+      "fallback": "Answers are returned whole when the call finishes; read a long operation through get_operation and its receipt hash.",
+      "reason": "The client did not declare streamed answers."
+    },
+    {
+      "capability": "crossRepository",
+      "status": "unavailable",
+      "fallback": "The served site is the only repository in one call; prepare one task per repository and name each site explicitly.",
+      "reason": "The client did not declare multi-repository support."
+    }
+  ],
+  "fallbacks": [
+    {
+      "capability": "progress",
+      "fallback": "No progress notifications; repeat the read, or read the receipt's hash, to poll.",
+      "reason": "The client did not declare progress support."
+    },
+    {
+      "capability": "long-running-tasks",
+      "fallback": "Calls run synchronously and return their receipt in the answer; there is no task id to poll.",
+      "reason": "The client did not declare task creation for tool calls."
+    },
+    {
+      "capability": "approvals",
+      "fallback": "A write needs --allow-edits and any approval the access policy names; otherwise use propose_edit.",
+      "reason": "The client did not declare that a person can approve an action."
+    },
+    {
+      "capability": "streaming",
+      "fallback": "Answers are returned whole when the call finishes; read a long operation through get_operation and its receipt hash.",
+      "reason": "The client did not declare streamed answers."
+    },
+    {
+      "capability": "cross-repository",
+      "fallback": "The served site is the only repository in one call; prepare one task per repository and name each site explicitly.",
+      "reason": "The client did not declare multi-repository support."
+    }
+  ],
+  "problems": [
+    {
+      "path": "/capabilities/experimental/mizzen/contractVersion",
+      "code": "client.version-newer",
+      "message": "Client contract version 2 is newer than the supported version 1; update the server, or send contract version 1."
+    }
+  ],
+  "migrated": false
+}
