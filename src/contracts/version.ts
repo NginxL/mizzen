@@ -48,3 +48,6 @@ export const CLAIM_COVERAGE_VERSION = 1;
 
 /** The Unknown Evidence Map: the public unknowns report, its JSON document, its HTML page, and its reconciliation. */
 export const UNKNOWN_EVIDENCE_MAP_VERSION = 1;
+
+/** The decision provenance story: the shareable JSON document and HTML page that follow a decision through supersession. */
+export const DECISION_PROVENANCE_VERSION = 1;
