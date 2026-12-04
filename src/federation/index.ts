@@ -73,3 +73,8 @@ export {
 } from "./reference.ts";
 export type { VersionDecision } from "./reference.ts";
 export { buildChangeSetContexts, classificationAllowed } from "./repository-context.ts";
+export {
+  createOrganizationTrustMap,
+  organizationTrustMapHtml,
+  organizationTrustMapJson,
+} from "./trust-map.ts";

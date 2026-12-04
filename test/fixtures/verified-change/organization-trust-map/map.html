@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Organization trust map</title>
+</head>
+<body>
+<main>
+<h1>Organization trust map</h1>
+<p class="variant">Variant: private. Evidence read on <time datetime="2026-12-04">2026-12-04</time>.</p>
+<p class="counts">2 repositories, 6 entries: 2 verified, 1 unverified, 1 failed, 2 unknown.</p>
+<p class="unknowns">3 unknowns: 2 open, 1 resolved.</p>
+<h2>Repositories</h2>
+<section class="repository" id="repository-atlas">
+<h2><code>atlas</code> Atlas Documentation</h2>
+<p class="snapshot">Snapshot <code>atlas-9f2c</code></p>
+<article class="entry unverified" id="entry-atlas/api-errors">
+<h3><code>atlas/api-errors</code> API error catalogue</h3>
+<p class="status">unverified. 1 of 1 cited evidence records are not verified for this snapshot.</p>
+<p class="source"><code>docs/api/errors.md:4:1-9:20</code></p>
+<p class="knowledge">Knowledge: unverified. Scope: surface=http.</p>
+<ul class="evidence">
+<li class="evidence stale"><code>ev-api-bench</code>: stale. The evidence is 64 days old; the limit is 30 days. <a href="https://bench.example.org/runs/44">source</a></li>
+</ul>
+<p class="verification">Check <code>bench-api</code>: passed.</p>
+<p class="unknown">Unknown (resolved): The error catalogue is not documented. Needs <code>ev-api-test</code>. verified. The evidence is fresh and settles the claim for the snapshot.</p>
+</article>
+<article class="entry unknown" id="entry-atlas/billing">
+<h3><code>atlas/billing</code> Billing and refunds</h3>
+<p class="status">unknown. The entry declares knowledge unknown; evidence does not upgrade that declaration.</p>
+<p class="source"><code>docs/billing.md:1:1-6:30</code></p>
+<p class="knowledge">Knowledge: unknown. Scope: everywhere.</p>
+<ul class="evidence">
+<li class="evidence verified"><code>ev-billing-test</code>: verified. The evidence is fresh and settles the claim for the snapshot. <a href="https://ci.example.org/runs/102">source</a></li>
+</ul>
+<p class="verification">Check <code>check-billing</code>: passed.</p>
+<p class="unknown">Unknown (open): Refund rules are undecided. Needs <code>ev-refund-test</code>. missing. No evidence is recorded for this id.</p>
+</article>
+<article class="entry verified" id="entry-atlas/docs-home">
+<h3><code>atlas/docs-home</code> Documentation home</h3>
+<p class="status">verified. Every cited evidence record is verified for this snapshot.</p>
+<p class="source"><code>docs/index.md:1:1-3:12</code></p>
+<p class="knowledge">Knowledge: not-applicable. Scope: everywhere.</p>
+<ul class="evidence">
+<li class="evidence verified"><code>ev-site-test</code>: verified. The evidence is fresh and settles the claim for the snapshot. <a href="https://ci.example.org/runs/101">source</a></li>
+</ul>
+<p class="verification">Check <code>check-site</code>: passed.</p>
+</article>
+<article class="entry failed" id="entry-atlas/pricing">
+<h3><code>atlas/pricing</code> Pricing policy</h3>
+<p class="status">failed. The verification check is failed.</p>
+<p class="source"><code>docs/pricing.md:2:1-8:14</code></p>
+<p class="knowledge">Knowledge: not-applicable. Scope: version=v2.</p>
+<ul class="evidence">
+<li class="evidence verified"><code>ev-price-test</code>: verified. The evidence is fresh and settles the claim for the snapshot. <a href="https://ci.example.org/runs/103">source</a></li>
+</ul>
+<p class="verification">Check <code>check-pricing</code>: failed.</p>
+</article>
+</section>
+<section class="repository" id="repository-beacon">
+<h2><code>beacon</code> Beacon Trust Bundle</h2>
+<p class="snapshot">Snapshot <code>beacon-4a1d</code></p>
+<article class="entry verified" id="entry-beacon/pricing">
+<h3><code>beacon/pricing</code> Beacon pricing record</h3>
+<p class="status">verified. Every cited evidence record is verified for this snapshot.</p>
+<p class="source"><code>pricing/records.md:1:1-4:9</code></p>
+<p class="knowledge">Knowledge: not-applicable. Scope: everywhere.</p>
+<ul class="evidence">
+<li class="evidence verified"><code>ev-beacon-test</code>: verified. The evidence is fresh and settles the claim for the snapshot. <a href="https://ci.example.org/runs/201">source</a></li>
+</ul>
+<p class="verification">Check <code>check-beacon-pricing</code>: passed.</p>
+</article>
+<article class="entry unknown" id="entry-beacon/security">
+<h3><code>beacon/security</code> Security model</h3>
+<p class="status">unknown. The entry declares knowledge unknown; evidence does not upgrade that declaration.</p>
+<p class="source"><code>security/model.md:1:1-5:11</code></p>
+<p class="knowledge">Knowledge: unknown. Scope: platform=beacon.</p>
+<p class="evidence empty">No evidence is cited.</p>
+<p class="unknown">Unknown (open): Threat model is unpublished. Needs <code>ev-threat-test</code>. missing. No evidence is recorded for this id.</p>
+</article>
+</section>
+<p class="withheld">0 repositories and 0 entries withheld from public output.</p>
+</main>
+</body>
+</html>
