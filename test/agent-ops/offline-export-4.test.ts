@@ -43,9 +43,9 @@ test("#1956 the print table of contents links both pages and their headings in r
   const print = String(result.files.find((file) => file.path === "print.html")?.contents);
   const toc = print.slice(print.indexOf('<nav class="export-toc"'), print.indexOf("</nav>"));
   assert.match(toc, /href="#doc-1">Install/);
-  assert.match(toc, /href="#requirements">Requirements/);
+  assert.match(toc, /href="#doc-1--requirements">Requirements/);
   assert.match(toc, /href="#doc-2">Operate/);
-  assert.match(toc, /href="#check">Check/);
+  assert.match(toc, /href="#doc-2--check">Check/);
   assert.ok(toc.indexOf("Install") < toc.indexOf("Operate"), "the contents follow the page order");
   assert.ok(!toc.includes("data-"), "the contents carries no build detail");
 

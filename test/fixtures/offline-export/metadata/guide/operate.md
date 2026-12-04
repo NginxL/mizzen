@@ -4,7 +4,7 @@ title: Operate
 
 ## Start
 
-Start the service.
+Start the service, after [Requirements](/guide/install/#requirements). This section is [linked](#start).
 
 ### Check
 

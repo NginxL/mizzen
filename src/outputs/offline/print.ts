@@ -1,6 +1,7 @@
 import type { Page, Site } from "../../contracts/index.ts";
 import type { OfflineExportManifest } from "../../contracts/output.ts";
 import { oneLine } from "../reading-order.ts";
+import { printAnchor, printBody, printPageAnchor } from "./links.ts";
 
 /** Escapes text for HTML content and attributes. */
 export function escapeHtml(text: string): string {
@@ -29,14 +30,18 @@ export function printableBody(html: string): string {
 export function tableOfContents(manifest: OfflineExportManifest): string {
   const lines: string[] = ['  <nav class="export-toc" aria-label="Contents">', "    <h2>Contents</h2>", "    <ol>"];
   let insidePage = false;
+  let pageIndex = 0;
   for (const bookmark of manifest.bookmarks) {
     if (bookmark.level === 0) {
       if (insidePage) lines.push("      </ol></li>");
+      pageIndex = Number(bookmark.anchor.replace(/^doc-/, "")) - 1;
       lines.push(`      <li><a href="#${escapeHtml(bookmark.anchor)}">${escapeHtml(oneLine(bookmark.title))}</a>`);
       lines.push("      <ol>");
       insidePage = true;
     } else {
-      lines.push(`        <li><a href="#${escapeHtml(bookmark.anchor)}">${escapeHtml(oneLine(bookmark.title))}</a></li>`);
+      lines.push(
+        `        <li><a href="#${escapeHtml(printAnchor(pageIndex, bookmark.anchor))}">${escapeHtml(oneLine(bookmark.title))}</a></li>`,
+      );
     }
   }
   if (insidePage) lines.push("      </ol></li>");
@@ -76,9 +81,17 @@ export function printDocument(site: Site, manifest: OfflineExportManifest, pages
   const title = escapeHtml(manifest.metadata.title);
   const sections = manifest.pages.map((entry, index) => {
     const page = pages.get(entry.url);
-    const body = page === undefined ? "" : printableBody(page.html);
+    const body =
+      page === undefined
+        ? ""
+        : printBody(printableBody(page.html), {
+            fromUrl: entry.url,
+            pageIndex: index,
+            manifest,
+            base: site.config.base,
+          });
     return [
-      `  <section class="export-page" id="doc-${index + 1}" data-url="${escapeHtml(entry.url)}">`,
+      `  <section class="export-page" id="${printPageAnchor(index)}" data-url="${escapeHtml(entry.url)}">`,
       `    <h1 class="export-page-title">${escapeHtml(oneLine(entry.title))}</h1>`,
       `    ${body}`,
       "  </section>",

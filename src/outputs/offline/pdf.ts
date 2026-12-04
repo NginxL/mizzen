@@ -122,7 +122,9 @@ function destinationOf(href: string, manifest: OfflineExportManifest, base: stri
   const url = href.replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
   const plain = base !== "" && url.startsWith(base) ? url.slice(base.length) || "/" : url;
   const index = manifest.pages.findIndex((page) => page.url.replace(/\/+$/, "") === plain);
-  return index === -1 ? { uri: href } : { dest: pdfName(`doc-${index + 1}`) };
+  if (index === -1) return { uri: href };
+  const hash = href.includes("#") ? href.slice(href.indexOf("#") + 1) : "";
+  return { dest: pdfName(hash === "" ? `doc-${index + 1}` : `doc-${index + 1}--${hash}`) };
 }
 
 /** The character budget one wrapped line holds at a font size. */
