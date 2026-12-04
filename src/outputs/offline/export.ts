@@ -6,6 +6,7 @@ import type {
 } from "../../contracts/output.ts";
 import type { Site } from "../../contracts/index.ts";
 import { collectAssets } from "./assets.ts";
+import { bundleFiles } from "./bundle.ts";
 import { digest } from "./canonical.ts";
 import { exportManifest, manifestFile, sealManifest, type OfflineExportOptions } from "./manifest.ts";
 import { PDF_RENDERER, renderPdf } from "./pdf.ts";
@@ -66,6 +67,7 @@ export async function exportOffline(site: Site, input: OfflineExportInput): Prom
       : { pdf: { ...documentOf(PDF_FILE, pdf), renderer: PDF_RENDERER, html: documentOf(PRINT_FILE, print) } }),
   };
   files.push({ path: RECEIPT_FILE, contents: `${JSON.stringify(receipt, null, 2)}\n` });
+  if (manifest.scope.formats.includes("html")) files.push(...bundleFiles(site, manifest));
   files.push(...collected.files);
   return {
     files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
