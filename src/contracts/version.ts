@@ -2,7 +2,7 @@
 export const THEME_CONTRACT_MAJOR = 1;
 
 /** The theme contract minor version: bumped when a theme-facing contract type gains something additive. 0 is the 0.2.7 surface; 1 is 0.2.8, which added the tool island, the table-of-contents range, and the social image template; 2 added page visibility and the site access state; 3 added the ask render props; 4 added the API playground and example data; 5 added the deploy manifest, adapter, receipt, and preview comment types; 6 adds the interactive example payload; 7 adds the editorial state, queue, and withheld page; 8 adds the offline export documents and receipt. */
-export const THEME_CONTRACT_MINOR = 9;
+export const THEME_CONTRACT_MINOR = 10;
 
 /** The tool contract version: bumped when `ToolModule`, `ToolInput`, `ToolContext`, or `ToolResult` changes incompatibly. */
 export const TOOL_CONTRACT_VERSION = 1;

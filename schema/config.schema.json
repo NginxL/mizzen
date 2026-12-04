@@ -161,7 +161,8 @@
         },
         "format": {
           "enum": ["openapi", "rustdoc"],
-          "default": "openapi"
+          "default": "openapi",
+          "description": "Select OpenAPI or a locked rustdoc snapshot."
         },
         "baseline": {
           "type": "string",
@@ -176,7 +177,7 @@
         }
       },
       "dependentSchemas": {
-        "baseline": { "required": ["format"], "properties": { "format": { "const": "rustdoc" } } }
+        "baseline": { "required": ["format"], "properties": { "format": { "const": "rustdoc", "description": "Only rustdoc references support a snapshot baseline." } } }
       },
       "description": "A static, searchable reference built from pinned OpenAPI or rustdoc output."
     },
