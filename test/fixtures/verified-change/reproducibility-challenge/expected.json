@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "reproduced",
+      "input": "input.json",
+      "report": true,
+      "verdict": "reproduced",
+      "receipts": [
+        {
+          "id": "clean-a",
+          "receipt": "fc1d18023e15037ab27020b1c2fb2976aa44cb500c1a3433f374ee820bff282f",
+          "outputs": "989af432752004be607d6d1d0e337f19ee006056137e7b27d391c1010850314a"
+        },
+        {
+          "id": "clean-b",
+          "receipt": "bf31fa628702d5c4cd06a331f9b75da1973a66054e41a89fa7c98c7cb552d43d",
+          "outputs": "989af432752004be607d6d1d0e337f19ee006056137e7b27d391c1010850314a"
+        }
+      ],
+      "withheld": 0,
+      "differences": [],
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "diverged-input",
+      "input": "input-diverged.json",
+      "report": true,
+      "verdict": "diverged",
+      "receipts": [
+        {
+          "id": "clean-a",
+          "receipt": "fc1d18023e15037ab27020b1c2fb2976aa44cb500c1a3433f374ee820bff282f",
+          "outputs": "989af432752004be607d6d1d0e337f19ee006056137e7b27d391c1010850314a"
+        },
+        {
+          "id": "clean-b",
+          "receipt": "73ec33917f456309ed9a1dc216622b3a29d944036f25565fde40461c6c007a54",
+          "outputs": "7aaecc8a3e559b8c0d45cabf549b6ecb0ab1f8c13114f486f3d090dea3124f6e"
+        }
+      ],
+      "first": {
+        "category": "inputs",
+        "path": "index.md",
+        "before": "8a6bb18a6e5c890a8e7705876631d5b592db54bf265d24a28876f2f9fb0700fe",
+        "after": "4868da4fd3b048e07ae1b6c1729e60e7f5b72fd87cfb5f638024e9618915208c"
+      },
+      "withheld": 1,
+      "differences": [
+        {
+          "category": "inputs",
+          "path": "index.md",
+          "before": "8a6bb18a6e5c890a8e7705876631d5b592db54bf265d24a28876f2f9fb0700fe",
+          "after": "4868da4fd3b048e07ae1b6c1729e60e7f5b72fd87cfb5f638024e9618915208c"
+        },
+        {
+          "category": "outputs",
+          "path": "hash",
+          "before": "989af432752004be607d6d1d0e337f19ee006056137e7b27d391c1010850314a",
+          "after": "7aaecc8a3e559b8c0d45cabf549b6ecb0ab1f8c13114f486f3d090dea3124f6e"
+        },
+        {
+          "category": "outputs",
+          "path": "index.html",
+          "before": "97b27a4dd1d4fe0b55a95eda9f3d1f4ec1b2abb3b9530cc48d787657413677e3",
+          "after": "0a3ae7a0d7d845206dbf4662d22337f5d0188cfd8fc0fbc52ab5b6515238f2f4"
+        }
+      ],
+      "hidden": [
+        "private/plan/index.html"
+      ],
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "diverged-environment",
+      "input": "input-environment.json",
+      "report": true,
+      "verdict": "diverged",
+      "receipts": [
+        {
+          "id": "clean-a",
+          "receipt": "fc1d18023e15037ab27020b1c2fb2976aa44cb500c1a3433f374ee820bff282f",
+          "outputs": "989af432752004be607d6d1d0e337f19ee006056137e7b27d391c1010850314a"
+        },
+        {
+          "id": "clean-b",
+          "receipt": "a3ad2dc6c8e7d0c93aef6ed300a64d98d53ef442476845894c66ae580f821625",
+          "outputs": "7aaecc8a3e559b8c0d45cabf549b6ecb0ab1f8c13114f486f3d090dea3124f6e"
+        }
+      ],
+      "first": {
+        "category": "environment",
+        "path": "timezone",
+        "before": "UTC",
+        "after": "America/New_York"
+      },
+      "withheld": 0,
+      "differences": [
+        {
+          "category": "environment",
+          "path": "timezone",
+          "before": "UTC",
+          "after": "America/New_York"
+        },
+        {
+          "category": "outputs",
+          "path": "hash",
+          "before": "989af432752004be607d6d1d0e337f19ee006056137e7b27d391c1010850314a",
+          "after": "7aaecc8a3e559b8c0d45cabf549b6ecb0ab1f8c13114f486f3d090dea3124f6e"
+        },
+        {
+          "category": "outputs",
+          "path": "index.html",
+          "before": "97b27a4dd1d4fe0b55a95eda9f3d1f4ec1b2abb3b9530cc48d787657413677e3",
+          "after": "0a3ae7a0d7d845206dbf4662d22337f5d0188cfd8fc0fbc52ab5b6515238f2f4"
+        }
+      ],
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "invalid-input",
+      "input": "input-invalid.json",
+      "report": false,
+      "codes": [
+        "reproducibility-comparison.builds",
+        "reproducibility-comparison.config",
+        "reproducibility-comparison.path",
+        "reproducibility-comparison.digest",
+        "reproducibility-comparison.duplicate-public",
+        "reproducibility-comparison.path"
+      ],
+      "paths": [
+        "/builds",
+        "/builds/0/config/referenceDate",
+        "/builds/0/inputs/content/../escape.md",
+        "/builds/0/outputs/files/index.html",
+        "/public/1",
+        "/public/2"
+      ]
+    }
+  ]
+}
