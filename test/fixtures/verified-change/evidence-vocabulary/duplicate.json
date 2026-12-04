@@ -1,0 +1,23 @@
+{
+  "snapshot": "snap-2026-05-01",
+  "asOf": "2026-05-10",
+  "maxAgeDays": 14,
+  "entries": [
+    {
+      "id": "test-dup",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/10" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-08T00:00:00Z",
+      "observation": { "outcome": "passed" },
+      "pos": { "file": "evidence.lock.json", "line": 10, "column": 5, "endLine": 10, "endColumn": 40 }
+    },
+    {
+      "id": "test-dup",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/11" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-09T00:00:00Z",
+      "observation": { "outcome": "passed" },
+      "pos": { "file": "evidence.lock.json", "line": 20, "column": 5, "endLine": 20, "endColumn": 40 }
+    }
+  ]
+}

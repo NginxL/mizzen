@@ -1,0 +1,83 @@
+{
+  "snapshot": "snap-2026-05-01",
+  "asOf": "2026-05-10",
+  "maxAgeDays": 14,
+  "required": ["test-fresh", "test-required-absent"],
+  "entries": [
+    {
+      "id": "test-old",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-04-01T00:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "bench-zero",
+      "source": { "kind": "benchmark", "origin": "https://bench.example.org/runs/7" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-04-30T12:00:00Z",
+      "observation": { "metric": "heap", "unit": "MiB", "value": 0 }
+    },
+    {
+      "id": "test-fresh",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-09T18:30:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "ci-other-snapshot",
+      "source": { "kind": "ci", "origin": "https://ci.example.org/runs/42" },
+      "snapshot": "snap-2026-04-01",
+      "executedAt": "2026-05-05T00:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "test-no-time",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": "snap-2026-05-01",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "bench-no-value",
+      "source": { "kind": "benchmark", "origin": "https://bench.example.org/runs/7" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-02T09:00:00Z",
+      "observation": { "metric": "heap", "unit": "MiB" }
+    },
+    {
+      "id": "test-future",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-12T00:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "ci-failed",
+      "source": { "kind": "ci", "origin": "https://ci.example.org/runs/42" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-05T00:00:00Z",
+      "observation": { "outcome": "failed" }
+    },
+    {
+      "id": "test-no-observation",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-05T00:00:00Z"
+    },
+    {
+      "id": "test-skipped",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/43" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-06T00:00:00Z",
+      "observation": { "outcome": "skipped" }
+    },
+    {
+      "id": "bench-fresh",
+      "source": { "kind": "benchmark", "origin": "https://bench.example.org/runs/7" },
+      "snapshot": "snap-2026-05-01",
+      "executedAt": "2026-05-01T09:00:00Z",
+      "observation": { "metric": "heap", "unit": "MiB", "value": 42 }
+    }
+  ]
+}

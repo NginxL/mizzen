@@ -18,7 +18,8 @@ Import from `index.ts` inside the engine; the theme may `import type` from here 
 
 | File | Types |
 | --- | --- |
-| `source.ts` | `SourcePos` |
+| `source.ts` | `SourcePos`, stable source identity |
+| `evidence.ts` | `EvidenceVocabularyInput`, `EvidenceVocabularyReport`, `EvidenceRecord`, `EvidenceState`, `EvidenceReason`, `EvidenceSource`, `EvidenceSnapshotBinding`, `EvidenceObservation`, `EvidenceProblem` |
 | `diagnostic.ts` | `Diagnostic`, `Severity` |
 | `config.ts` | `SiteConfig` and its parts |
 | `content.ts` | `Page`, `Heading`, `FrontMatter`, `Site` |

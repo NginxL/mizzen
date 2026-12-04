@@ -1,6 +1,7 @@
 /** The package's contract surface: every contract type a consumer may import, plus the theme contract version numbers. */
-export { GATEWAY_SESSION_VERSION, PLAYGROUND_CONTRACT_VERSION, SANDBOX_PROFILE_VERSION, THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR, TOOL_CONTRACT_VERSION } from "./version.ts";
+export { EVIDENCE_VOCABULARY_VERSION, GATEWAY_SESSION_VERSION, PLAYGROUND_CONTRACT_VERSION, SANDBOX_PROFILE_VERSION, THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR, TOOL_CONTRACT_VERSION } from "./version.ts";
 export type { SourceIdentity, SourceIdentityFormat, SourceIdentityInput, SourceIdentityKind, SourceIdentityProblem, SourceIdentityProblemCode, SourceIdentityReport, SourceIdentityTarget, SourceReferenceInput, SourceRepository, RepositoryIdentity, RepositorySnapshot, SourcePos } from "./source.ts";
+export type { EvidenceEntryInput, EvidenceKind, EvidenceObservation, EvidenceOutcome, EvidenceProblem, EvidenceReason, EvidenceReasonCode, EvidenceRecord, EvidenceSnapshotBinding, EvidenceSource, EvidenceState, EvidenceVocabularyFormat, EvidenceVocabularyInput, EvidenceVocabularyReport } from "./evidence.ts";
 export type { ThemeSocial, ThemeSocialResolved } from "./theme.ts";
 export type { ToolContext, ToolDownload, ToolGroup, ToolInput, ToolInputKind, ToolModule, ToolResult, ToolStatus, ToolSummaryItem } from "./tool.ts";
 export type { Diagnostic, DiagnosticFix, Severity } from "./diagnostic.ts";
