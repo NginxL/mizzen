@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "format": "sarif",
+  "id": "sarif-empty",
+  "snapshot": {
+    "id": "snap-2026-05-01",
+    "expected": "snap-2026-05-01",
+    "matches": true
+  },
+  "status": "missing",
+  "reason": {
+    "code": "evidence-report.empty",
+    "message": "The report records no result."
+  },
+  "records": [],
+  "problems": []
+}

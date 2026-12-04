@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "format": "sarif",
+  "id": "sarif-old",
+  "snapshot": {
+    "id": "snap-2026-05-01",
+    "expected": "snap-2026-05-01",
+    "matches": true
+  },
+  "status": "invalid",
+  "reason": {
+    "code": "evidence-report.unsupported-version",
+    "message": "The report declares SARIF version \"2.0.0\"; only 2.1.0 is read."
+  },
+  "records": [],
+  "problems": [
+    {
+      "code": "evidence-report.unsupported-version",
+      "severity": "error",
+      "message": "The report declares SARIF version \"2.0.0\"; only 2.1.0 is read."
+    }
+  ]
+}

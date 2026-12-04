@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "format": "junit",
+  "id": "junit-other-snapshot",
+  "snapshot": {
+    "id": "snap-2026-04-01",
+    "expected": "snap-2026-05-01",
+    "matches": false
+  },
+  "status": "invalid",
+  "reason": {
+    "code": "evidence-report.snapshot-mismatch",
+    "message": "The report names snapshot \"snap-2026-04-01\", not \"snap-2026-05-01\"."
+  },
+  "records": [],
+  "problems": [
+    {
+      "code": "evidence-report.snapshot-mismatch",
+      "severity": "error",
+      "message": "The report names snapshot \"snap-2026-04-01\", not \"snap-2026-05-01\"."
+    }
+  ]
+}

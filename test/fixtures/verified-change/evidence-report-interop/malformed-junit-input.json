@@ -1,0 +1,12 @@
+{
+  "id": "junit-broken",
+  "format": "junit",
+  "text": "<testsuite><testcase name=\"a\"></testsuite>",
+  "source": {
+    "kind": "test",
+    "origin": "https://ci.example.org/runs/43/tests"
+  },
+  "snapshot": "snap-2026-05-01",
+  "expectedSnapshot": "snap-2026-05-01",
+  "path": "reports/junit.xml"
+}

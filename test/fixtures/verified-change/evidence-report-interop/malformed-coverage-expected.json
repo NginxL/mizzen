@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "format": "coverage",
+  "id": "coverage-broken",
+  "snapshot": {
+    "id": "snap-2026-05-01",
+    "expected": "snap-2026-05-01",
+    "matches": true
+  },
+  "status": "invalid",
+  "reason": {
+    "code": "evidence-report.unreadable",
+    "message": "The coverage report is not valid LCOV: a line record needs a positive line and non-negative hits."
+  },
+  "records": [],
+  "problems": [
+    {
+      "code": "evidence-report.unreadable",
+      "severity": "error",
+      "message": "The coverage report is not valid LCOV: a line record needs a positive line and non-negative hits.",
+      "pos": {
+        "file": "reports/lcov.info",
+        "line": 2,
+        "column": 1,
+        "endLine": 2,
+        "endColumn": 7
+      }
+    }
+  ]
+}

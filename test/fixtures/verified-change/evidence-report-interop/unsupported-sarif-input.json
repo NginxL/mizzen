@@ -1,0 +1,11 @@
+{
+  "id": "sarif-old",
+  "format": "sarif",
+  "text": "{\"version\":\"2.0.0\",\"runs\":[]}",
+  "source": {
+    "kind": "ci",
+    "origin": "https://ci.example.org/runs/43"
+  },
+  "snapshot": "snap-2026-05-01",
+  "expectedSnapshot": "snap-2026-05-01"
+}

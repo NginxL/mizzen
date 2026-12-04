@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "format": "junit",
+  "id": "junit-run-42",
+  "snapshot": {
+    "id": "snap-2026-05-01",
+    "expected": "snap-2026-05-01",
+    "matches": true
+  },
+  "status": "invalid",
+  "reason": {
+    "code": "evidence-report.failed",
+    "message": "The testcase records a failure."
+  },
+  "records": [
+    {
+      "id": "junit-run-42#a.B.fails",
+      "status": "invalid",
+      "reason": {
+        "code": "evidence-report.failed",
+        "message": "The testcase records a failure."
+      },
+      "source": {
+        "kind": "test",
+        "origin": "https://ci.example.org/runs/42/tests"
+      },
+      "snapshot": {
+        "id": "snap-2026-05-01",
+        "expected": "snap-2026-05-01",
+        "matches": true
+      },
+      "observation": {
+        "outcome": "failed"
+      }
+    },
+    {
+      "id": "junit-run-42#a.B.passes",
+      "status": "verified",
+      "reason": {
+        "code": "evidence-report.verified",
+        "message": "The testcase passed."
+      },
+      "source": {
+        "kind": "test",
+        "origin": "https://ci.example.org/runs/42/tests"
+      },
+      "snapshot": {
+        "id": "snap-2026-05-01",
+        "expected": "snap-2026-05-01",
+        "matches": true
+      },
+      "location": {
+        "path": "src/a.ts",
+        "line": 4
+      },
+      "observation": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "junit-run-42#a.B.skips",
+      "status": "unknown",
+      "reason": {
+        "code": "evidence-report.skipped",
+        "message": "The testcase was skipped; skipped is not a pass."
+      },
+      "source": {
+        "kind": "test",
+        "origin": "https://ci.example.org/runs/42/tests"
+      },
+      "snapshot": {
+        "id": "snap-2026-05-01",
+        "expected": "snap-2026-05-01",
+        "matches": true
+      },
+      "observation": {
+        "outcome": "skipped"
+      }
+    }
+  ],
+  "problems": []
+}

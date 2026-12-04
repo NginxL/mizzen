@@ -1,0 +1,12 @@
+{
+  "id": "coverage-run-42",
+  "format": "coverage",
+  "text": "TN:\nSF:src/a.ts\nDA:1,2\nDA:2,0\nLF:2\nLH:1\nend_of_record\nSF:src/empty.ts\nLF:0\nLH:0\nend_of_record\n",
+  "source": {
+    "kind": "benchmark",
+    "origin": "https://ci.example.org/runs/42/coverage"
+  },
+  "snapshot": "snap-2026-05-01",
+  "expectedSnapshot": "snap-2026-05-01",
+  "path": "reports/lcov.info"
+}

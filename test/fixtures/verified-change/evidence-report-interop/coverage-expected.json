@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "format": "coverage",
+  "id": "coverage-run-42",
+  "snapshot": {
+    "id": "snap-2026-05-01",
+    "expected": "snap-2026-05-01",
+    "matches": true
+  },
+  "status": "unknown",
+  "reason": {
+    "code": "evidence-report.no-value",
+    "message": "The file records no countable line."
+  },
+  "records": [
+    {
+      "id": "coverage-run-42#src/a.ts",
+      "status": "verified",
+      "reason": {
+        "code": "evidence-report.verified",
+        "message": "1 of 2 lines are covered."
+      },
+      "source": {
+        "kind": "benchmark",
+        "origin": "https://ci.example.org/runs/42/coverage"
+      },
+      "snapshot": {
+        "id": "snap-2026-05-01",
+        "expected": "snap-2026-05-01",
+        "matches": true
+      },
+      "location": {
+        "path": "src/a.ts"
+      },
+      "observation": {
+        "metric": "coverage.lines",
+        "unit": "percent",
+        "value": 50
+      }
+    },
+    {
+      "id": "coverage-run-42#src/empty.ts",
+      "status": "unknown",
+      "reason": {
+        "code": "evidence-report.no-value",
+        "message": "The file records no countable line."
+      },
+      "source": {
+        "kind": "benchmark",
+        "origin": "https://ci.example.org/runs/42/coverage"
+      },
+      "snapshot": {
+        "id": "snap-2026-05-01",
+        "expected": "snap-2026-05-01",
+        "matches": true
+      },
+      "location": {
+        "path": "src/empty.ts"
+      }
+    }
+  ],
+  "problems": []
+}
