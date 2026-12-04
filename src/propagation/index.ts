@@ -18,6 +18,7 @@ export {
 } from "./contract.ts";
 export { diffSnapshots, changesOf, refsOf } from "./diff.ts";
 export { createsTask, impactOf, receiptIdFor } from "./impact.ts";
+export { changeImpactStoryHtml, changeImpactStoryJson, createChangeImpactStory } from "./impact-story.ts";
 export {
   DEPENDENCY_KINDS,
   PROPAGATION_ACTIONS,

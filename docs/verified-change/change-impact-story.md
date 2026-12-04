@@ -145,7 +145,7 @@ reads. Problems are sorted by path, then code, then message.
   `api/greet` page, and the `greet` section. Four predictions are declared and three are public: the changed section
   is confirmed by a passed test, the API page is unverified because its benchmark is stale, and a consumer impact is
   unmatched. One prediction is withheld. The observations also name the `api/greet` page and an unpredicted
-  `changelog` record, so the story publishes a matched page impact, an unmatched prediction, and two differences.
+  `changelog` record, so the story publishes a matched page impact, an unmatched prediction, and one difference.
 - `story.json` — the canonical public JSON.
 - `story.html` — the canonical public HTML page.
 - `expected.json` — the pinned counts, per-node statuses, unmatched and difference lists, and the withheld target that

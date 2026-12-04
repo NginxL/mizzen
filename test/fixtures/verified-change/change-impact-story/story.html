@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Change impact story</title>
+</head>
+<body>
+<main>
+<h1>Change impact story</h1>
+<p class="change">Change <code>dcb20e5433a0ff2ba9b53a996007d4c4be7d5bb03cdb26da170fc9c489093dcb</code> in <code>src/surface.ts</code></p>
+<p class="snapshots">Base <code>eb111bfe4f6a4eb8346710cfbe9a74d8f42a11700bd4b806f9a232132093a7db</code> to target <code>0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64</code></p>
+<p class="counts">1 confirmed, 1 unverified, 1 unmatched prediction, 1 observed difference.</p>
+<h2>Impacts</h2>
+<article class="impact unverified" id="impact-page-api/greet">
+<h3><code>page api/greet</code> <span class="status">unverified</span></h3>
+<p class="reason">The API page renders the changed greet symbol.</p>
+<p class="change">changed at <a href="docs/api/greet.md#L1"><code>docs/api/greet.md:1-20</code></a></p>
+<ul class="evidence">
+<li class="evidence stale"><code>ev-benchmark</code>: stale. The evidence is 33 days old; the limit is 7 days. <a href="https://bench.example.org/runs/3">source</a></li>
+</ul>
+</article>
+<article class="impact confirmed" id="impact-section-greet">
+<h3><code>section greet</code> <span class="status">confirmed</span></h3>
+<p class="reason">The greet block documents the changed signature.</p>
+<p class="change">changed at <a href="docs/api/greet.md#L12"><code>docs/api/greet.md:12-18</code></a></p>
+<ul class="evidence">
+<li class="evidence verified"><code>ev-test</code>: verified. The evidence is fresh and settles the claim for the snapshot. <a href="https://ci.example.org/runs/7">source</a></li>
+</ul>
+</article>
+<h2>Unmatched predictions</h2>
+<article class="prediction unmatched" id="unmatched-consumer-studio">
+<h3><code>consumer studio</code> <span class="status">unmatched</span></h3>
+<p class="reason">The Studio consumer renders the greet signature.</p>
+<ul class="evidence">
+<li class="evidence missing"><code>ev-consumer</code>: missing. No evidence is recorded for this id.</li>
+</ul>
+</article>
+<h2>Observed differences</h2>
+<article class="difference" id="difference-record-changelog">
+<h3><code>record changelog</code> <span class="status">added</span></h3>
+<p class="reason">The recorded output names this target and no public prediction does.</p>
+</article>
+<p class="withheld">1 prediction withheld from public output.</p>
+</main>
+</body>
+</html>

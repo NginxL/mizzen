@@ -87,9 +87,8 @@
   "asOf": "2026-12-04",
   "maxAgeDays": 7,
   "public": [
-    "section-greet",
-    "page-api-greet",
-    "consumer-studio"
+    "page-private",
+    "dup-a"
   ],
   "predictions": [
     {
