@@ -266,6 +266,7 @@ Options:
   --change-type <type> For diff: list only one change type, such as heading, table, link, or record
   --fail-on-manual     For import: exit 1 while a manual item has no recorded decision
   --allow <ids>        For import: comma-separated manual-item ids recorded as reviewed, with --fail-on-manual
+  --previous <file>   For import algolia: compare a complete export with a previous search-migration.json
   --max-entries <n>    For diff --format markdown: table rows before "N more" (default: 50)
   --link-base <url>    For diff --format markdown: link page URLs under this base
   --allow-edits        For mcp: also offer apply_edit, which writes a patch to source with a proof
@@ -713,6 +714,7 @@ type ImportOpts = {
   readonly out?: string;
   readonly failOnManual?: boolean;
   readonly allow?: readonly string[];
+  readonly previous?: string;
 };
 
 type ConformanceOpts = ChangeConformanceOptions & { readonly command: "conformance" };
@@ -1580,20 +1582,22 @@ function parseMcp(args: readonly string[]): Parsed {
   };
 }
 
-/** Parses `import <name> [dir] [--out <dir>] [--fail-on-manual] [--allow <ids>]`. */
+/** Parses `import <name> [dir] [--out <dir>] [--previous <file>] [--fail-on-manual] [--allow <ids>]`. */
 function parseImport(args: readonly string[]): Parsed {
   let name: string | undefined;
   let root: string | undefined;
   let out: string | undefined;
+  let previous: string | undefined;
   let failOnManual = false;
   const allow: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (arg === "-h" || arg === "--help") return { help: true };
-    if (arg === "--out") {
+    if (arg === "--out" || arg === "--previous") {
       const next = args[++i];
-      if (next === undefined || next.startsWith("-")) return { error: "--out needs a value" };
-      out = next;
+      if (next === undefined || next.startsWith("-")) return { error: `${arg} needs a value` };
+      if (arg === "--out") out = next;
+      else previous = next;
     } else if (arg === "--fail-on-manual") {
       failOnManual = true;
     } else if (arg === "--allow") {
@@ -1617,6 +1621,7 @@ function parseImport(args: readonly string[]): Parsed {
       ...(out === undefined ? {} : { out }),
       ...(failOnManual ? { failOnManual: true } : {}),
       ...(allow.length === 0 ? {} : { allow }),
+      ...(previous === undefined ? {} : { previous }),
     },
   };
 }
@@ -2464,7 +2469,7 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
       return await runImport(options.name, options.root, { log, error }, options.out, {
         ...(options.failOnManual === undefined ? {} : { failOnManual: options.failOnManual }),
         ...(options.allow === undefined ? {} : { allow: options.allow }),
-      });
+      }, options.previous);
     } catch (err) {
       error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
       return 2;

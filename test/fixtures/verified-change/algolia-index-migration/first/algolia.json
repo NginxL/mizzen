@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "index": "orbit-docs",
+  "apiKey": "test-credential-must-not-leak",
+  "records": [
+    {
+      "objectID": "retired-en",
+      "url": "/retired/",
+      "title": "Retired guide",
+      "lang": "en",
+      "facets": { "area": "archive" }
+    },
+    {
+      "objectID": "install-fa",
+      "url": "/fa/install/#node",
+      "content": "نصب با Node.js",
+      "lang": "fa",
+      "hierarchy": { "lvl2": "نصب", "lvl0": "راهنما", "lvl1": null },
+      "facets": { "platform": ["macOS", "Linux", "Linux"], "area": "guide" },
+      "_rankingInfo": { "rank": 4 }
+    }
+  ]
+}

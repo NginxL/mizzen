@@ -1,0 +1,40 @@
+{
+  "firstDiagnostics": "algolia.json:4:3  algolia.unsupported  An unsupported field was omitted.\nalgolia.json:20:7  algolia.unsupported  An unsupported field was omitted.\n0 errors, 2 warnings\n",
+  "invalidDiagnostics": "algolia.json:6:19  algolia.duplicate  objectID must be unique within the snapshot.\nalgolia.json:7:37  algolia.record  Use a site-root path or HTTP(S) URL without credentials or a query.\nalgolia.json:8:75  algolia.record  lang must be a language tag supported by Intl.getCanonicalLocales.\n3 errors, 0 warnings\n",
+  "firstManifest": {
+    "index": "orbit-docs",
+    "previous": null,
+    "deleted": [],
+    "digest": "287825dd22131bef94552644ba7e60151da7de01c7bb47de48c246d65adcd02f"
+  },
+  "nextArtifact": {
+    "version": 1,
+    "format": "mizzen-algolia-migration",
+    "search": {
+      "version": 1,
+      "audience": [],
+      "digest": "059eeef6e0cb5f2e94effe051ed11b2fb1f68e6475dff7f143837c3887923351",
+      "documents": [
+        {
+          "id": "install-en", "url": "https://docs.example.test/setup/#node", "block": null,
+          "lang": "en-US", "version": null, "visibility": "public", "title": "Install", "text": "",
+          "hierarchy": [{ "level": 0, "title": "Guide" }, { "level": 1, "title": "Install" }],
+          "facets": { "area": ["guide"], "platform": ["Linux"] }
+        },
+        {
+          "id": "install-fa", "url": "/fa/setup/#node", "block": null,
+          "lang": "fa", "version": null, "visibility": "public", "title": "نصب", "text": "نصب با Node.js",
+          "hierarchy": [{ "level": 0, "title": "راهنما" }, { "level": 2, "title": "نصب" }],
+          "facets": { "area": ["guide"], "platform": ["Linux", "macOS"] }
+        }
+      ]
+    },
+    "facets": { "area": { "guide": 2 }, "platform": { "Linux": 2, "macOS": 1 } },
+    "manifest": {
+      "index": "orbit-docs",
+      "previous": "287825dd22131bef94552644ba7e60151da7de01c7bb47de48c246d65adcd02f",
+      "deleted": ["retired-en"],
+      "digest": "d18c3dbb0ccacafc627a3d83ebfd37b7c8596085098ad5551333578fdebeea3d"
+    }
+  }
+}
