@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "format": "mizzen-nextra-site",
+  "pagesRoot": "pages",
+  "navigation": [
+    {
+      "source": "pages/index.mdx",
+      "sourceUrl": "/",
+      "destination": "index.md",
+      "url": "/",
+      "title": "Overview"
+    },
+    {
+      "source": "pages/guide/index.mdx",
+      "sourceUrl": "/guide",
+      "destination": "guide/index.md",
+      "url": "/guide/",
+      "title": "Getting started"
+    },
+    {
+      "source": "pages/guide/install.mdx",
+      "sourceUrl": "/guide/install",
+      "destination": "guide/install.md",
+      "url": "/guide/install/",
+      "title": "Install"
+    },
+    {
+      "source": "pages/guide/deploy.mdx",
+      "sourceUrl": "/guide/deploy",
+      "destination": "guide/deploy.md",
+      "url": "/guide/deploy/",
+      "title": "Deploy"
+    },
+    {
+      "source": "pages/reference/api.md",
+      "sourceUrl": "/reference/api",
+      "destination": "reference/api.md",
+      "url": "/reference/api/",
+      "title": "API"
+    },
+    {
+      "source": "pages/reference/legacy.mdx",
+      "sourceUrl": "/reference/legacy",
+      "destination": "reference/legacy.md",
+      "url": "/reference/legacy/",
+      "title": "Legacy"
+    },
+    {
+      "source": "pages/reference/changelog.md",
+      "sourceUrl": "/reference/changelog",
+      "destination": "reference/changelog.md",
+      "url": "/reference/changelog/",
+      "title": "Changelog"
+    }
+  ],
+  "folders": [
+    {
+      "path": "guide",
+      "title": "Guide"
+    },
+    {
+      "path": "reference",
+      "title": "Reference"
+    }
+  ],
+  "components": [
+    {
+      "file": "pages/index.mdx",
+      "name": "Callout",
+      "line": 7,
+      "state": "converted"
+    },
+    {
+      "file": "pages/index.mdx",
+      "name": "Hero",
+      "line": 11,
+      "state": "custom",
+      "reason": "`<Hero>` is a custom MDX component; replace it by hand."
+    },
+    {
+      "file": "pages/guide/install.mdx",
+      "name": "Tabs",
+      "line": 5,
+      "state": "common",
+      "reason": "a Nextra `<Tabs>` has no Markdown directive; the tag stays and a person reviews it."
+    },
+    {
+      "file": "pages/guide/install.mdx",
+      "name": "Tab",
+      "line": 6,
+      "state": "common",
+      "reason": "a Nextra `<Tab>` has no Markdown directive; the tag stays and a person reviews it."
+    },
+    {
+      "file": "pages/guide/install.mdx",
+      "name": "Tab",
+      "line": 7,
+      "state": "common",
+      "reason": "a Nextra `<Tab>` has no Markdown directive; the tag stays and a person reviews it."
+    },
+    {
+      "file": "pages/guide/deploy.mdx",
+      "name": "Steps",
+      "line": 3,
+      "state": "common",
+      "reason": "a Nextra `<Steps>` has no Markdown directive; the tag stays and a person reviews it."
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "nextra.meta-key",
+      "severity": "warning",
+      "file": "pages/guide/_meta.json",
+      "line": 4,
+      "message": "`deploy.display` has no Mizzen equivalent; the entry is imported and a person reviews it."
+    },
+    {
+      "id": "nextra.component",
+      "severity": "warning",
+      "file": "pages/guide/deploy.mdx",
+      "line": 3,
+      "message": "a Nextra `<Steps>` has no Markdown directive; the tag stays and a person reviews it."
+    },
+    {
+      "id": "nextra.component",
+      "severity": "warning",
+      "file": "pages/guide/install.mdx",
+      "line": 5,
+      "message": "a Nextra `<Tabs>` has no Markdown directive; the tag stays and a person reviews it."
+    },
+    {
+      "id": "nextra.component",
+      "severity": "warning",
+      "file": "pages/guide/install.mdx",
+      "line": 6,
+      "message": "a Nextra `<Tab>` has no Markdown directive; the tag stays and a person reviews it."
+    },
+    {
+      "id": "nextra.component",
+      "severity": "warning",
+      "file": "pages/guide/install.mdx",
+      "line": 7,
+      "message": "a Nextra `<Tab>` has no Markdown directive; the tag stays and a person reviews it."
+    },
+    {
+      "id": "nextra.expression",
+      "severity": "warning",
+      "file": "pages/guide/install.mdx",
+      "line": 10,
+      "message": "an MDX expression stays as written; replace it by hand."
+    },
+    {
+      "id": "nextra.component",
+      "severity": "warning",
+      "file": "pages/index.mdx",
+      "line": 11,
+      "message": "`<Hero>` is a custom MDX component; replace it by hand."
+    },
+    {
+      "id": "nextra.meta-key",
+      "severity": "warning",
+      "file": "pages/reference/_meta.json",
+      "line": 3,
+      "message": "`legacy.href` has no Mizzen equivalent; the entry is imported and a person reviews it."
+    },
+    {
+      "id": "nextra.meta-missing",
+      "severity": "warning",
+      "file": "pages/reference/_meta.json",
+      "line": 4,
+      "message": "`missing` names no page or folder here; the entry is ignored and a person reviews it."
+    }
+  ],
+  "pages": {
+    "pages/guide/deploy.mdx": {
+      "destination": "guide/deploy.md",
+      "contents": "# Deploy\n\n<Steps>\n1. Build the site.\n</Steps>\n"
+    },
+    "pages/guide/index.mdx": {
+      "destination": "guide/index.md",
+      "contents": "# Getting started\n\nRead the install page first.\n"
+    },
+    "pages/guide/install.mdx": {
+      "destination": "guide/install.md",
+      "contents": "\n# Install\n\n<Tabs items={[\"npm\", \"pnpm\"]}>\n  <Tab>Run `npm install`.</Tab>\n  <Tab>Run `pnpm add`.</Tab>\n</Tabs>\n\nThe version is {process.env.VERSION}.\n"
+    },
+    "pages/index.mdx": {
+      "destination": "index.md",
+      "contents": "---\ntitle: Fixture docs\n---\n\n# Fixture docs\n\n:::warning[Read this first]\nThe fixture is synthetic.\n:::\n\n<Hero title=\"Ships a site\" />\n\nThe install command is `npm install`.\n"
+    },
+    "pages/reference/api.md": {
+      "destination": "reference/api.md",
+      "contents": "# API\n\nNothing yet.\n"
+    },
+    "pages/reference/changelog.md": {
+      "destination": "reference/changelog.md",
+      "contents": "# Changelog\n\nNo releases.\n"
+    },
+    "pages/reference/legacy.mdx": {
+      "destination": "reference/legacy.md",
+      "contents": "# Legacy\n\nMoved.\n"
+    }
+  },
+  "assets": [
+    [
+      "pages/guide/diagram.png",
+      "guide/diagram.png"
+    ],
+    [
+      "public/logo.svg",
+      "logo.svg"
+    ]
+  ],
+  "unsupported": [
+    {
+      "path": "next.config.mjs",
+      "reason": "outside the pages folder and the public assets"
+    },
+    {
+      "path": "package.json",
+      "reason": "outside the pages folder and the public assets"
+    },
+    {
+      "path": "pages/_app.tsx",
+      "reason": "a Nextra special file, not a page"
+    },
+    {
+      "path": "pages/_meta.js",
+      "reason": "only `_meta.json` is read; convert it or add the order by hand"
+    },
+    {
+      "path": "pages/_meta.json",
+      "reason": "merged into _data/navigation.yml"
+    },
+    {
+      "path": "pages/guide/_meta.json",
+      "reason": "merged into _data/navigation.yml"
+    },
+    {
+      "path": "pages/reference/_meta.json",
+      "reason": "merged into _data/navigation.yml"
+    }
+  ],
+  "navigationYaml": "main:\n  - title: Overview\n    url: /\n  - title: Getting started\n    children:\n      - title: Install\n        url: /guide/install/\n      - title: Deploy\n        url: /guide/deploy/\n  - title: Reference\n    children:\n      - title: API\n        url: /reference/api/\n      - title: Legacy\n        url: /reference/legacy/\n      - title: Changelog\n        url: /reference/changelog/\n"
+}

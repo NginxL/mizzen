@@ -1,0 +1,5 @@
+{
+  "api": "API",
+  "legacy": { "title": "Legacy", "href": "https://legacy.example.com" },
+  "missing": "Gone"
+}

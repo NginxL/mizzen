@@ -20,6 +20,7 @@ import { jekyllImporter } from "../import/jekyll/index.ts";
 import { starlightImporter } from "../import/starlight/importer.ts";
 import { vitepressImporter } from "../import/vitepress/importer.ts";
 import { readthedocsImporter } from "../import/readthedocs/index.ts";
+import { nextraImporter } from "../import/nextra/index.ts";
 import { EXTERNAL_IMPORTERS } from "../import/external.ts";
 import { inventoryOf } from "../import/inventory.ts";
 import { readImportSource } from "../import/source.ts";
@@ -33,6 +34,7 @@ export const IMPORTERS: readonly Importer[] = [
   vitepressImporter,
   readthedocsImporter,
   jekyllImporter,
+  nextraImporter,
   ...EXTERNAL_IMPORTERS,
 ];
 

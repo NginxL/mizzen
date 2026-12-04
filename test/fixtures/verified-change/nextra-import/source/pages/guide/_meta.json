@@ -1,0 +1,5 @@
+{
+  "index": "Getting started",
+  "install": "Install",
+  "deploy": { "title": "Deploy", "display": "hidden" }
+}
