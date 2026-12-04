@@ -10,6 +10,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import type { Diagnostic } from "../contracts/index.ts";
 import { parseFrontMatter } from "../content/frontmatter.ts";
+import { plugin as slugPlugin } from "../markdown/plugins/slug.ts";
 import type { ImportedPage } from "./contract.ts";
 import type { ImportMapping } from "./mapping.ts";
 
@@ -34,8 +35,8 @@ export interface LinkRewriteResult {
   readonly counts: readonly PageLinkCount[];
 }
 
-/** A link or a reference definition, the two places a page link's URL is written. */
-type PageLink = Extract<Nodes, { type: "link" } | { type: "definition" }>;
+/** A link, an image, or a reference definition, the places a URL is written. */
+type PageLink = Extract<Nodes, { type: "link" } | { type: "image" } | { type: "definition" }>;
 
 /** One URL's replacement, by offset in the page body. */
 interface Edit {
@@ -88,7 +89,60 @@ function urlOffset(body: string, node: PageLink): number | undefined {
   return slice.startsWith(node.url, offset) ? from + offset : undefined;
 }
 
-/** Rewrites every page link in every page, and reports each one the mapping cannot resolve. */
+/** The heading anchors a page publishes, using the same slug rules as the build. */
+function headingIdsOf(page: ImportedPage): ReadonlySet<string> {
+  const { body } = parseFrontMatter(page.contents, page.source);
+  const processor = unified().use(remarkParse).use(slugPlugin);
+  const tree = processor.runSync(processor.parse(body)) as Root;
+  const ids = new Set<string>();
+  for (const node of tree.children) {
+    if (node.type !== "heading") continue;
+    const id = (node.data as { readonly id?: string } | undefined)?.id;
+    if (id !== undefined) ids.add(id);
+  }
+  return ids;
+}
+
+/** The fragment of a kept tail (`?x=1#top`), decoded, or `undefined` when there is none. */
+function fragmentOf(tail: string): string | undefined {
+  const at = tail.indexOf("#");
+  if (at === -1) return undefined;
+  const raw = tail.slice(at + 1);
+  if (raw === "") return undefined;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+/** A finding at one node's start, in the page's own lines. */
+function linkFinding(id: string, message: string, page: ImportedPage, bodyLine: number, node: PageLink): Diagnostic {
+  const start = node.position?.start;
+  return {
+    id,
+    severity: "warning",
+    message,
+    ...(start === undefined
+      ? {}
+      : {
+          pos: {
+            file: page.source,
+            line: bodyLine + start.line - 1,
+            column: start.column,
+            endLine: bodyLine + start.line - 1,
+            endColumn: start.column,
+          },
+        }),
+  };
+}
+
+/**
+ * Rewrites every page link in every page, and reports each one the mapping cannot resolve. A link to an imported
+ * asset whose copy has a new name is rewritten to that name; a page link whose fragment names no heading on its target
+ * is reported and still rewritten. External links and links to anything that is not a page or renamed asset are left
+ * alone.
+ */
 export function rewriteLinks(
   pages: readonly ImportedPage[],
   mappings: readonly ImportMapping[],
@@ -97,9 +151,24 @@ export function rewriteLinks(
   const base = options.base ?? "";
   const contentRoot = options.contentRoot ?? "";
   const destinations = new Map<string, string>();
+  const assets = new Map<string, ImportMapping>();
   for (const mapping of mappings) {
-    if (mapping.kind === "content" && mapping.url !== undefined) destinations.set(mapping.source, mapping.url);
+    if (mapping.url === undefined) continue;
+    if (mapping.kind === "content") destinations.set(mapping.source, mapping.url);
+    else if (mapping.kind === "asset" && mapping.destination !== undefined && mapping.destination !== mapping.source) {
+      assets.set(mapping.source, mapping);
+    }
   }
+  const pageBySource = new Map(pages.map((page) => [page.source, page]));
+  const anchors = new Map<string, ReadonlySet<string>>();
+  const anchorsOf = (page: ImportedPage): ReadonlySet<string> => {
+    let ids = anchors.get(page.source);
+    if (ids === undefined) {
+      ids = headingIdsOf(page);
+      anchors.set(page.source, ids);
+    }
+    return ids;
+  };
   const diagnostics: Diagnostic[] = [];
   const rewritten: ImportedPage[] = [];
   const counts: PageLinkCount[] = [];
@@ -111,12 +180,20 @@ export function rewriteLinks(
     let links = 0;
     let resolved = 0;
     eachNode(tree, (node) => {
-      if (node.type !== "link" && node.type !== "definition") return;
+      if (node.type !== "link" && node.type !== "image" && node.type !== "definition") return;
       if (EXTERNAL.test(node.url)) return;
       const { path, tail } = splitTail(node.url);
       if (path === "") return;
       const absolute = path.startsWith("/");
       const written = base !== "" && (path === base || path.startsWith(`${base}/`)) ? path.slice(base.length) : path;
+      const asset = assets.get(sourceOf(page.source, written, contentRoot));
+      if (asset !== undefined) {
+        const start = urlOffset(body, node);
+        if (start !== undefined && asset.url !== undefined) {
+          edits.push({ start, end: start + node.url.length, text: `${asset.url}${tail}` });
+        }
+        return;
+      }
       const pageLink = PAGE_LINK.test(written);
       const candidates = pageLink
         ? [written]
@@ -128,30 +205,32 @@ export function rewriteLinks(
       if (candidates.length === 0) return;
       if (pageLink) links++;
       let destination: string | undefined;
+      let target: string | undefined;
       for (const candidate of candidates) {
-        destination = destinations.get(sourceOf(page.source, candidate, contentRoot));
-        if (destination !== undefined) break;
+        const source = sourceOf(page.source, candidate, contentRoot);
+        destination = destinations.get(source);
+        if (destination !== undefined) {
+          target = source;
+          break;
+        }
       }
       if (destination === undefined) {
         if (!pageLink) return; // an extensionless URL that names no page may be a real non-page URL
-        const start = node.position?.start;
-        diagnostics.push({
-          id: "import.unresolved-link",
-          severity: "warning",
-          message: `\`${node.url}\` names no imported page; the link is left as written.`,
-          ...(start === undefined
-            ? {}
-            : {
-                pos: {
-                  file: page.source,
-                  line: bodyLine + start.line - 1,
-                  column: start.column,
-                  endLine: bodyLine + start.line - 1,
-                  endColumn: start.column,
-                },
-              }),
-        });
+        diagnostics.push(linkFinding("import.unresolved-link", `\`${node.url}\` names no imported page; the link is left as written.`, page, bodyLine, node));
         return;
+      }
+      const fragment = fragmentOf(tail);
+      const destinationPage = target === undefined ? undefined : pageBySource.get(target);
+      if (fragment !== undefined && destinationPage !== undefined && !anchorsOf(destinationPage).has(fragment)) {
+        diagnostics.push(
+          linkFinding(
+            "import.unresolved-anchor",
+            `\`#${fragment}\` names no heading in \`${destinationPage.source}\`; the link is rewritten without a matching anchor.`,
+            page,
+            bodyLine,
+            node,
+          ),
+        );
       }
       const start = urlOffset(body, node);
       if (start !== undefined) {

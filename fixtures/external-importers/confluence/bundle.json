@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "format": "confluence",
+  "title": "Confluence space",
+  "url": "https://wiki.example.test",
+  "permissions": {
+    "visibility": "public"
+  },
+  "pages": [
+    {
+      "path": "Space/Home.md",
+      "title": "Space home",
+      "destination": "space/home.md",
+      "parent": "Space",
+      "blocks": [
+        {
+          "line": 1,
+          "type": "heading",
+          "supported": true
+        },
+        {
+          "line": 7,
+          "type": "macro",
+          "name": "jira",
+          "supported": false,
+          "note": "recreate the issue list by hand"
+        }
+      ]
+    },
+    {
+      "path": "Space/Setup.md",
+      "title": "Setup",
+      "destination": "space/setup.md",
+      "parent": "Space"
+    }
+  ],
+  "assets": [
+    {
+      "path": "attachments/diagram.svg",
+      "kind": "image"
+    }
+  ],
+  "links": [
+    {
+      "from": "Space/Home.md",
+      "to": "Space/Setup.md",
+      "text": "Setup"
+    }
+  ],
+  "hashes": {
+    "Space/Home.md": "f8c01c342465f33a33a32d33070f688df2043622ebbd1441f22b5438da9ade75",
+    "Space/Setup.md": "10d1b773a589b10096e24cca0c9626453864c9f72fcdecde02753e1772f6fa4d",
+    "attachments/diagram.svg": "019eea9088c50ae3dd605574c063486a8727b94a0e693120e2c1adf631af9840"
+  }
+}

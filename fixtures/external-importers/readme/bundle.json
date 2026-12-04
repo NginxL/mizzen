@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "format": "readme",
+  "title": "ReadMe API",
+  "url": "https://api.example.test",
+  "permissions": {
+    "visibility": "public"
+  },
+  "pages": [
+    {
+      "path": "Docs/Intro.md",
+      "title": "Intro",
+      "destination": "docs/intro.md",
+      "category": "Guides"
+    },
+    {
+      "path": "Reference/Users.md",
+      "title": "Users",
+      "destination": "reference/users.md",
+      "category": "Reference"
+    },
+    {
+      "path": "Reference/Orders.md",
+      "title": "Orders",
+      "destination": "reference/orders.md",
+      "category": "Reference"
+    }
+  ],
+  "links": [
+    {
+      "from": "Docs/Intro.md",
+      "to": "Reference/Users.md",
+      "anchor": "get-users",
+      "text": "the users endpoint"
+    }
+  ],
+  "operations": [
+    {
+      "id": "get-user",
+      "page": "Reference/Users.md",
+      "present": true
+    },
+    {
+      "id": "list-orders",
+      "page": "Reference/Orders.md",
+      "present": false
+    }
+  ],
+  "hashes": {
+    "Docs/Intro.md": "aa68b2662d098c9d196348dae3077e0092a5586545920b36bd244dc5df784663",
+    "Reference/Orders.md": "06c94f80f3fc30dcfcd9ab3f521e2b864b606f2c515b1a65cc910cb6d28621f5",
+    "Reference/Users.md": "b411962b508abcf3050d026aaab76d608a212b5fef3b91fe9c89085919b2bf80"
+  }
+}

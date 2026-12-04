@@ -23,6 +23,8 @@ main:
     children:
       - title: Command line
         url: /cli/
+      - title: Import external docs
+        url: /import/
       - title: Outputs
         url: /outputs/
       - title: Explicit unknowns
