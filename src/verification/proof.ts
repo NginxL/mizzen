@@ -23,6 +23,12 @@ import type { Ajv2020 as Ajv2020Class } from "ajv/dist/2020.js";
 import type { TaskDocument } from "../contracts/task.ts";
 import {
   VERIFICATION_PROOF_VERSION,
+  type ProvenanceArtifact,
+  type ProvenanceBuildResult,
+  type ProvenanceInteropInput,
+  type ProvenanceInteropVersion,
+  type ProvenanceProblem,
+  type ProvenanceStatement,
   type VerificationChange,
   type VerificationCheck,
   type VerificationHumanReview,
@@ -296,4 +302,162 @@ export function parseVerificationProof(text: string): VerificationProof {
 /** True when a parsed proof's recorded hash matches its content. */
 export function proofHashMatches(proof: VerificationProof): boolean {
   return proofHashOf(proof) === proof.proofHash;
+}
+
+/** The provenance input format this module writes and reads. */
+export const PROVENANCE_INTEROP_VERSION: ProvenanceInteropVersion = 1;
+
+/** The SLSA build type this adapter names, so a reader knows which producer defined the parameters. */
+export const PROVENANCE_BUILD_TYPE = "https://velella.sh/mizzen/provenance/v1";
+
+const provenanceSchema = JSON.parse(
+  readFileSync(new URL("../../schema/provenance-interop.schema.json", import.meta.url), "utf8"),
+) as object;
+const validateProvenance = new Ajv2020({ strict: true, allErrors: true }).compile(provenanceSchema);
+
+/** Translates one ajv finding into a stable provenance code. */
+function provenanceProblem(error: ErrorObject): ProvenanceProblem {
+  const path = error.instancePath;
+  switch (error.keyword) {
+    case "required": {
+      const key = String(error.params.missingProperty ?? "");
+      return {
+        path: `${path}/${escapePointer(key)}`,
+        code: "provenance.missing",
+        message: `Missing required field \`${key}\`.`,
+      };
+    }
+    case "additionalProperties": {
+      const key = String(error.params.additionalProperty ?? "");
+      return {
+        path: `${path}/${escapePointer(key)}`,
+        code: "provenance.unknown-key",
+        message: `Unknown field \`${key}\`; remove it or use a field version 1 names.`,
+      };
+    }
+    case "type":
+      return {
+        path,
+        code: "provenance.type",
+        message: `\`${path || "the provenance input"}\` has the wrong type; use ${JSON.stringify(error.params.type)}.`,
+      };
+    case "const":
+      return {
+        path,
+        code: "provenance.version",
+        message: "Only provenance version 1 is supported; set `version` to 1.",
+      };
+    case "minItems":
+      return {
+        path,
+        code: "provenance.no-artifacts",
+        message: "`artifacts` needs at least one produced artifact; a statement with no subject proves nothing.",
+      };
+    case "minLength":
+      return {
+        path,
+        code: "provenance.invalid-artifact",
+        message: "An artifact needs a non-empty name.",
+      };
+    case "pattern":
+      if (path.startsWith("/source/")) {
+        return {
+          path,
+          code: "provenance.invalid-source",
+          message: "`source` needs a lowercase repository id, a 7 to 64 character lowercase commit, and lowercase SHA-256 hashes.",
+        };
+      }
+      if (path.startsWith("/builder/")) {
+        return {
+          path,
+          code: "provenance.invalid-builder",
+          message: "`builder.id` must be a URI such as `https://build.example.org/mizzen`, never a local folder.",
+        };
+      }
+      return {
+        path,
+        code: "provenance.invalid-artifact",
+        message: "`sha256` must be a lowercase SHA-256.",
+      };
+    default:
+      return {
+        path,
+        code: "provenance.invalid",
+        message: `\`${path || "the provenance input"}\` is invalid: ${error.message ?? error.keyword}.`,
+      };
+  }
+}
+
+/** Escapes one JSON Pointer segment. */
+function escapePointer(value: string): string {
+  return value.replace(/~/gu, "~0").replace(/\//gu, "~1");
+}
+
+/**
+ * Maps a provenance input to an in-toto Statement v1 whose predicate is SLSA provenance v1 (#1608).
+ *
+ * The mapping is pure: it validates the declared source, builder, snapshot, and artifact digests, sorts the
+ * subjects by name, and records the repository and snapshot as resolved dependencies in a fixed order. It writes
+ * no clock, host path, or producer state, so the same input gives the same canonical bytes.
+ */
+export function buildProvenanceStatement(value: unknown): ProvenanceBuildResult {
+  if (!validateProvenance(value)) {
+    return { problems: (validateProvenance.errors ?? []).map(provenanceProblem) };
+  }
+  const input = value as ProvenanceInteropInput;
+  const artifacts: ProvenanceArtifact[] = [];
+  const names = new Set<string>();
+  const problems: ProvenanceProblem[] = [];
+  input.artifacts.forEach((artifact, index) => {
+    const name = artifact.name.trim();
+    if (name === "") {
+      problems.push({
+        path: `/artifacts/${index}/name`,
+        code: "provenance.invalid-artifact",
+        message: "An artifact needs a non-empty name after trimming.",
+      });
+    } else if (names.has(name)) {
+      problems.push({
+        path: `/artifacts/${index}/name`,
+        code: "provenance.duplicate-artifact",
+        message: `Artifact \`${name}\` is listed twice; keep one digest per name.`,
+      });
+    } else {
+      names.add(name);
+      artifacts.push({ name, sha256: artifact.sha256 });
+    }
+  });
+  if (problems.length > 0) return { problems };
+
+  const statement: ProvenanceStatement = {
+    _type: "https://in-toto.io/Statement/v1",
+    subject: artifacts
+      .sort((a, b) => byCodePoint(a.name, b.name))
+      .map((artifact) => ({ name: artifact.name, digest: { sha256: artifact.sha256 } })),
+    predicateType: "https://slsa.dev/provenance/v1",
+    predicate: {
+      buildDefinition: {
+        buildType: PROVENANCE_BUILD_TYPE,
+        externalParameters: {
+          source: {
+            repository: input.source.identity.id,
+            commit: input.source.identity.commit,
+            build: input.source.identity.build,
+          },
+          snapshot: { id: input.source.snapshot },
+        },
+        resolvedDependencies: [
+          { name: input.source.identity.id, digest: { gitCommit: input.source.identity.commit } },
+          { name: "source-snapshot", digest: { sha256: input.source.snapshot } },
+        ],
+      },
+      runDetails: { builder: { id: input.builder.id } },
+    },
+  };
+  return { statement, problems: [] };
+}
+
+/** The statement as bytes: canonical JSON with one trailing LF. */
+export function canonicalProvenanceStatement(statement: ProvenanceStatement): string {
+  return `${canonicalJson(statement)}\n`;
 }

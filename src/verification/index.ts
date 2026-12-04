@@ -12,10 +12,14 @@ export { bindClaims, canComplete, completionOf, verificationVerdict, type ClaimE
 export { normalizeExampleOutput, verifyExample, type ExampleVerification, type VerificationExample } from "./examples.ts";
 export { planIsComplete, planVerification, type VerificationCheckSpec } from "./plan.ts";
 export {
+  buildProvenanceStatement,
+  canonicalProvenanceStatement,
   createVerificationProof,
   formatVerificationProof,
   MAX_PROOF_BYTES,
   parseVerificationProof,
+  PROVENANCE_BUILD_TYPE,
+  PROVENANCE_INTEROP_VERSION,
   proofHashMatches,
   proofHashOf,
   proofVersionOf,

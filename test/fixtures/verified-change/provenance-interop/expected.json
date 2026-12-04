@@ -1,0 +1,43 @@
+{
+  "canonical": "expected.statement.json",
+  "compatibility": [
+    "_type",
+    "predicateType",
+    "subject[].name",
+    "subject[].digest.sha256",
+    "predicate.buildDefinition.buildType",
+    "predicate.buildDefinition.externalParameters.source.repository",
+    "predicate.buildDefinition.externalParameters.source.commit",
+    "predicate.buildDefinition.externalParameters.source.build",
+    "predicate.buildDefinition.externalParameters.snapshot.id",
+    "predicate.buildDefinition.resolvedDependencies[].name",
+    "predicate.buildDefinition.resolvedDependencies[].digest.gitCommit",
+    "predicate.buildDefinition.resolvedDependencies[].digest.sha256",
+    "predicate.runDetails.builder.id"
+  ],
+  "invalidInputs": [
+    {
+      "fixture": "invalid-input.json",
+      "problems": [
+        { "path": "/extra", "code": "provenance.unknown-key" },
+        { "path": "/version", "code": "provenance.version" },
+        { "path": "/source/identity/id", "code": "provenance.invalid-source" },
+        { "path": "/source/identity/commit", "code": "provenance.invalid-source" },
+        { "path": "/source/identity/build", "code": "provenance.invalid-source" },
+        { "path": "/source/snapshot", "code": "provenance.invalid-source" },
+        { "path": "/builder/id", "code": "provenance.invalid-builder" },
+        { "path": "/artifacts/0/name", "code": "provenance.invalid-artifact" },
+        { "path": "/artifacts/0/sha256", "code": "provenance.invalid-artifact" }
+      ]
+    },
+    {
+      "fixture": "duplicate-artifact.json",
+      "problems": [
+        { "path": "/artifacts/1/name", "code": "provenance.duplicate-artifact" }
+      ]
+    }
+  ],
+  "emptyArtifacts": [
+    { "path": "/artifacts", "code": "provenance.no-artifacts" }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "source": {
+    "identity": {
+      "id": "velella-sh-mizzen",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "build": "5555555555555555555555555555555555555555555555555555555555555555"
+    },
+    "snapshot": "6666666666666666666666666666666666666666666666666666666666666666"
+  },
+  "builder": {
+    "id": "https://build.example.org/mizzen"
+  },
+  "artifacts": [
+    {
+      "name": "mizzen-docs.tar.gz",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "@velella/mizzen",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

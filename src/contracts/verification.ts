@@ -14,6 +14,7 @@
  * hash in `proofHash` is the SHA-256 of the canonical record without that field, so two
  * identical runs produce the same bytes and the same hash (#1190).
  */
+import type { RepositorySnapshot } from "./source.ts";
 
 /** The proof format this module writes. Version 1 remains readable through the edit proof path. */
 export const VERIFICATION_PROOF_VERSION = 2;
@@ -388,4 +389,101 @@ export interface ChangeConformanceReport {
 export interface ChangeConformanceRunResult {
   readonly report?: ChangeConformanceReport;
   readonly problems: readonly ChangeConformanceProblem[];
+}
+
+/**
+ * Provenance interoperability (#1603): map the stable source, builder, snapshot, and artifact digests to an
+ * in-toto Statement v1 whose predicate is SLSA provenance v1. The mapping is pure and needs no network, clock, or
+ * producer state. The contract fixes only the fields this adapter writes and validates; a consumer reads the
+ * statement with its own SLSA or in-toto reader.
+ */
+
+/** The provenance input format this build writes and reads. Only 1 exists. */
+export type ProvenanceInteropVersion = 1;
+
+/** Who produced the artifact, named by a stable URI rather than a host path. */
+export interface ProvenanceBuilder {
+  /** A URI such as `https://build.example.org/mizzen`; never a local folder. */
+  readonly id: string;
+}
+
+/** One produced artifact and the digest a reader checks it with. */
+export interface ProvenanceArtifact {
+  /** The subject name a reader sees, such as a package or tarball name. */
+  readonly name: string;
+  /** Lowercase SHA-256 of the artifact bytes. */
+  readonly sha256: string;
+}
+
+/** The input a producer maps to an in-toto/SLSA statement. */
+export interface ProvenanceInteropInput {
+  readonly version: ProvenanceInteropVersion;
+  /** The stable repository, commit, build hash, and the input snapshot the artifact was built from. */
+  readonly source: RepositorySnapshot;
+  readonly builder: ProvenanceBuilder;
+  /** One or more produced artifacts; the statement sorts them by name. */
+  readonly artifacts: readonly ProvenanceArtifact[];
+}
+
+/** One in-toto subject: an artifact name and its digest. */
+export interface ProvenanceSubject {
+  readonly name: string;
+  readonly digest: { readonly sha256: string };
+}
+
+/** One resolved dependency: the source repository at its commit, or the input snapshot. */
+export interface ProvenanceResourceDescriptor {
+  readonly name: string;
+  readonly digest: { readonly gitCommit?: string; readonly sha256?: string };
+}
+
+/** The SLSA build definition this adapter writes. */
+export interface ProvenanceBuildDefinition {
+  readonly buildType: string;
+  readonly externalParameters: {
+    readonly source: {
+      readonly repository: string;
+      readonly commit: string;
+      readonly build: string;
+    };
+    readonly snapshot: { readonly id: string };
+  };
+  /** The repository at its commit, then the input snapshot, in that fixed order. */
+  readonly resolvedDependencies: readonly ProvenanceResourceDescriptor[];
+}
+
+/** The SLSA run details this adapter writes; no clock value is recorded. */
+export interface ProvenanceRunDetails {
+  readonly builder: { readonly id: string };
+}
+
+/** The SLSA provenance v1 predicate. */
+export interface ProvenancePredicate {
+  readonly buildDefinition: ProvenanceBuildDefinition;
+  readonly runDetails: ProvenanceRunDetails;
+}
+
+/** The in-toto Statement v1 whose predicate is SLSA provenance v1. */
+export interface ProvenanceStatement {
+  readonly _type: "https://in-toto.io/Statement/v1";
+  /** Produced artifacts, sorted by name. */
+  readonly subject: readonly ProvenanceSubject[];
+  readonly predicateType: "https://slsa.dev/provenance/v1";
+  readonly predicate: ProvenancePredicate;
+}
+
+/** One reason a provenance input was refused. */
+export interface ProvenanceProblem {
+  /** JSON Pointer to the offending value, such as `/artifacts/1/name`; `""` is the whole document. */
+  readonly path: string;
+  /** Stable identifier, such as `provenance.duplicate-artifact`. */
+  readonly code: string;
+  /** What is wrong and what to write instead, in one sentence. */
+  readonly message: string;
+}
+
+/** The result of mapping: the statement only when every field was valid. */
+export interface ProvenanceBuildResult {
+  readonly statement?: ProvenanceStatement;
+  readonly problems: readonly ProvenanceProblem[];
 }

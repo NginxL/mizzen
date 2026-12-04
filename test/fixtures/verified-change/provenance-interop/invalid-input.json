@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "source": {
+    "identity": {
+      "id": "Velella/Mizzen",
+      "commit": "XYZ",
+      "build": "not-a-hash"
+    },
+    "snapshot": "nope"
+  },
+  "builder": {
+    "id": "build.example.org"
+  },
+  "artifacts": [
+    {
+      "name": "",
+      "sha256": "short"
+    }
+  ],
+  "extra": true
+}
