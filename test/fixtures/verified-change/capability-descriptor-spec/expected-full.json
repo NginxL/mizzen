@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "status": "ready",
+  "client": {
+    "id": "claude-code",
+    "name": "Claude Code"
+  },
+  "protocolVersion": "2025-06-18",
+  "capabilities": [
+    {
+      "capability": "tools",
+      "status": "available"
+    },
+    {
+      "capability": "resources",
+      "status": "available"
+    },
+    {
+      "capability": "notifications",
+      "status": "available"
+    },
+    {
+      "capability": "progress",
+      "status": "available"
+    },
+    {
+      "capability": "longRunningTasks",
+      "status": "available"
+    },
+    {
+      "capability": "approvals",
+      "status": "available"
+    },
+    {
+      "capability": "editing",
+      "status": "available"
+    },
+    {
+      "capability": "cursors",
+      "status": "available"
+    },
+    {
+      "capability": "streaming",
+      "status": "available"
+    },
+    {
+      "capability": "crossRepository",
+      "status": "available"
+    }
+  ],
+  "fallbacks": [],
+  "problems": [],
+  "migrated": false
+}

@@ -13,6 +13,7 @@ export {
 export { checkClientContractVersion, CLIENT_CONTRACT_VERSION, SUPPORTED_CONTRACT_VERSIONS, type ClientVersionResult } from "./version.ts";
 export { clientReport, fallbacksOf, CLIENT_FALLBACK_PATHS } from "./fallback.ts";
 export { checkClientRequirements } from "./descriptor.ts";
+export { negotiateClient } from "./negotiate.ts";
 export { detectClient, isKnownClient, MIZZEN_EXPERIMENT, type DetectOptions } from "./detect.ts";
 export { CLIENTS, clientConfig, clientConfigValue, isClient, supportedClients, type Client, type ClientServerConfig } from "./config.ts";
 export { CLIENT_REDACTED, envReference, redactClientConfig, redactClientText, resolveEnvReferences, type EnvResolution } from "./secrets.ts";

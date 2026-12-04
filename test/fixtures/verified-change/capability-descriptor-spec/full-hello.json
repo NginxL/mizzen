@@ -1,0 +1,23 @@
+{
+  "protocolVersion": "2025-06-18",
+  "clientInfo": { "name": "claude-code", "version": "1" },
+  "capabilities": {
+    "experimental": {
+      "mizzen": {
+        "contractVersion": 1,
+        "capabilities": {
+          "tools": true,
+          "resources": true,
+          "notifications": true,
+          "progress": true,
+          "longRunningTasks": true,
+          "approvals": true,
+          "editing": true,
+          "cursors": true,
+          "streaming": true,
+          "crossRepository": true
+        }
+      }
+    }
+  }
+}

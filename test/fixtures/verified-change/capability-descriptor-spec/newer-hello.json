@@ -1,0 +1,12 @@
+{
+  "protocolVersion": "2025-06-18",
+  "clientInfo": { "name": "cursor", "version": "2" },
+  "capabilities": {
+    "experimental": {
+      "mizzen": {
+        "contractVersion": 2,
+        "capabilities": { "progress": true }
+      }
+    }
+  }
+}
