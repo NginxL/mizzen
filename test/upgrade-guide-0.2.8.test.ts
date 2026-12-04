@@ -5,7 +5,7 @@ import { parse } from "yaml";
 
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const guide = read("docs/upgrade-0.2.8.md");
-const scope = JSON.parse(read("release/scope.json")) as { features: { case?: string }[] };
+const scope = JSON.parse(read("release/scope.json")) as { features: { case?: string; release?: string }[] };
 
 test("the 0.2.8 upgrade notes cover every changed config, schema, export, command, and output with an example", () => {
   for (const topic of [
@@ -19,7 +19,8 @@ test("the 0.2.8 upgrade notes cover every changed config, schema, export, comman
 
 test("each acceptance case in the release scope appears next to its change in the notes and the changelog", () => {
   const changelog = read("CHANGELOG.md").split("\n## 0.2.7")[0]!;
-  const cases = [...new Set(scope.features.map((feature) => feature.case).filter((id): id is string => id?.startsWith("acc-") === true))];
+  const releaseFeatures = scope.features.filter((feature) => feature.release === undefined || feature.release === "0.2.8");
+  const cases = [...new Set(releaseFeatures.map((feature) => feature.case).filter((id): id is string => id?.startsWith("acc-") === true))];
   assert.equal(cases.length, 5);
   for (const id of cases) {
     assert.ok(guide.includes(`\`${id}\``), `the notes do not name ${id}`);

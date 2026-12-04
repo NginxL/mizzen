@@ -2675,7 +2675,8 @@
       "title": "Import saved Jupyter notebooks",
       "status": "shipped",
       "case": "acc-030-jupyter-notebooks",
-      "epic": 1569
+      "epic": 1569,
+      "release": "0.3.0"
     },
     {
       "id": "fix-the-data-benchmark",

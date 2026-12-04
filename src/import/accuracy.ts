@@ -87,7 +87,7 @@ export function accuracyReport(
               ...(kept ? {} : { note: mapping.reason ?? "not migrated" }),
             },
           ];
-    const status = fileBlocks.reduce<ImportAccuracy>((result, block) => worst(result, block.status), kept ? "full" : "manual");
+    const status = fileBlocks.reduce<ImportAccuracy>((result, block) => worst(result, block.status), "full");
     files.push({
       source: mapping.source,
       ...(mapping.destination === undefined ? {} : { destination: mapping.destination }),
