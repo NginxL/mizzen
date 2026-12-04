@@ -364,3 +364,131 @@ export interface PreviewComment {
   /** SHA-256 of the body, so a consumer updates only when it differs. */
   readonly hash: string;
 }
+
+/** A format an offline export writes. */
+export type OfflineExportFormat = "pdf" | "html";
+
+/** The selection an offline export is pinned to, so two runs with the same scope produce the same artifact. */
+export interface OfflineExportScope {
+  /** Audiences the export may contain; empty is the public default. */
+  readonly audience: readonly string[];
+  /** The page language the export contains. */
+  readonly locale: string;
+  /** The engine version that wrote the export. */
+  readonly version: string;
+  /** The formats the export writes. */
+  readonly formats: readonly OfflineExportFormat[];
+  /** The reference date the build used, from `--as-of`; absent when the build used no reference date. */
+  readonly asOf?: string;
+}
+
+/** The document metadata a reader sees, derived from site metadata and never from the clock or a local path. */
+export interface OfflineExportMetadata {
+  /** The document title: the site title. */
+  readonly title: string;
+  /** The document language, a BCP 47 tag. */
+  readonly lang: string;
+  /** The engine version that wrote the export. */
+  readonly version: string;
+  /** The site description, when it has one. */
+  readonly description?: string;
+}
+
+/** One page the export contains, in reading order. */
+export interface OfflineExportPage {
+  /** The page's output URL, including `base`. */
+  readonly url: string;
+  /** The source file relative to the site root, with `/` separators. */
+  readonly source: string;
+  readonly title: string;
+  /** The page language, a BCP 47 tag. */
+  readonly lang: string;
+  /** SHA-256 of the page's Markdown, which pins the content the export was built from. */
+  readonly hash: string;
+}
+
+/** The snapshot-bound manifest of one offline export: what it contains and the hashes that identify it. */
+export interface OfflineExportManifest {
+  readonly version: 1;
+  readonly scope: OfflineExportScope;
+  readonly metadata: OfflineExportMetadata;
+  /** Every page, in the declared reading order. */
+  readonly pages: readonly OfflineExportPage[];
+  /** The document outline: each page, then its listed headings, in reading order. */
+  readonly bookmarks: readonly OfflineExportBookmark[];
+  /** Every local asset the export contains, sorted by source path. */
+  readonly assets: readonly OfflineExportAsset[];
+  /** Every local font the export contains, sorted by source path. */
+  readonly fonts: readonly OfflineExportFont[];
+  /** SHA-256 of the manifest without this field. */
+  readonly snapshot: string;
+}
+
+/** One local file the export embeds, pinned by its digest and carrying its license when one is recorded. */
+export interface OfflineExportAsset {
+  /** The source path relative to the site root, with `/` separators. */
+  readonly path: string;
+  /** The path inside the bundle, derived from the digest and the file name. */
+  readonly bundlePath: string;
+  /** SHA-256 of the file's bytes, as 64 lowercase hex characters. */
+  readonly sha256: string;
+  readonly bytes: number;
+  /** The recorded license, from the `<path>.license` sidecar; absent when none is recorded. */
+  readonly license?: string;
+}
+
+/** A font the export embeds: an asset with the family it declares. */
+export interface OfflineExportFont extends OfflineExportAsset {
+  readonly family: string;
+}
+
+/** One file an export wrote, pinned by its digest. */
+export interface OfflineExportDocument {
+  /** Path relative to the bundle folder, with `/` separators. */
+  readonly path: string;
+  /** SHA-256 of the file's bytes, as 64 lowercase hex characters. */
+  readonly sha256: string;
+  readonly bytes: number;
+}
+
+/** The PDF's receipt: the verified HTML it came from and the renderer that repeated it. */
+export interface OfflineExportPdf extends OfflineExportDocument {
+  /** The renderer identity; the same HTML and renderer give the same bytes. */
+  readonly renderer: string;
+  /** The verified print document this PDF was rendered from. */
+  readonly html: OfflineExportDocument;
+}
+
+/** What one export wrote, so a repeat can verify the same files without reading the bundle. */
+export interface OfflineExportReceipt {
+  readonly version: 1;
+  /** The manifest snapshot the export wrote. */
+  readonly manifest: string;
+  /** The print document every format shares. */
+  readonly print: OfflineExportDocument;
+  /** The PDF and the exact HTML digest it was rendered from; absent when the export asked for HTML only. */
+  readonly pdf?: OfflineExportPdf;
+  /** True only when every requested file was produced; a partial export never writes a receipt. */
+  readonly complete: boolean;
+  /** Every reason the export could not produce a complete artifact, with its `export.*` code. */
+  readonly problems: readonly OfflineExportProblem[];
+}
+
+/** One reason an export cannot be completed, with a stable `export.*` code. */
+export interface OfflineExportProblem {
+  readonly code: string;
+  readonly message: string;
+  /** The page or asset the problem is about, when it names one. */
+  readonly path?: string;
+}
+
+/** One entry of the document outline a PDF or a table of contents prints. */
+export interface OfflineExportBookmark {
+  /** 0 for a page, 1 for a top-level heading, and deeper for a nested one. */
+  readonly level: number;
+  readonly title: string;
+  /** The page the bookmark points into. */
+  readonly url: string;
+  /** The anchor inside the print document: a page section id or a heading id. */
+  readonly anchor: string;
+}

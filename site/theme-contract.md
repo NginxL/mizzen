@@ -23,6 +23,7 @@ The numbers are plain integers. Read them as numbers; do not build them from, or
 | 1.2 | 0.2.9 | Page visibility and the site access state. All additive. |
 | 1.6 | 0.2.9 | The interactive example payload on a page, after the deploy and playground additions. Additive. |
 | 1.7 | 0.2.9 | The editorial state on a page, the editorial queue entry, and the withheld page on the site. Additive. |
+| 1.8 | 0.2.9 | The offline export document, PDF, and receipt records. Additive. |
 
 ## The deprecation rule
 
