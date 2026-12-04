@@ -14,6 +14,7 @@ import { CONFIG_DESTINATION, buildMappings, type ImportMapping } from "../import
 import { generateProject } from "../import/generate.ts";
 import { rewriteLinks } from "../import/links.ts";
 import { mkdocsImporter } from "../import/mkdocs/index.ts";
+import { sphinxImporter } from "../import/sphinx/index.ts";
 import { plainImporter } from "../import/plain.ts";
 import { docusaurusImporter } from "../import/docusaurus/index.ts";
 import { jekyllImporter } from "../import/jekyll/index.ts";
@@ -29,6 +30,7 @@ import { readImportSource } from "../import/source.ts";
 export const IMPORTERS: readonly Importer[] = [
   plainImporter,
   mkdocsImporter,
+  sphinxImporter,
   starlightImporter,
   docusaurusImporter,
   vitepressImporter,
