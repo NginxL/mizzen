@@ -1,0 +1,359 @@
+{
+  "version": 1,
+  "configuration": {
+    "version": 1,
+    "format": "mizzen-hugo-config",
+    "file": "hugo.toml",
+    "title": "Hugo Handbook",
+    "base": "/handbook",
+    "contentDir": "content",
+    "staticDir": "static",
+    "taxonomies": [
+      {
+        "name": "tags",
+        "line": 9
+      },
+      {
+        "name": "categories",
+        "line": 10
+      }
+    ],
+    "settings": [
+      {
+        "key": "baseURL",
+        "line": 1,
+        "state": "supported"
+      },
+      {
+        "key": "title",
+        "line": 2,
+        "state": "supported"
+      },
+      {
+        "key": "languageCode",
+        "line": 3,
+        "state": "unsupported",
+        "reason": "Mizzen reads `lang` on each page and has no site-wide language code"
+      },
+      {
+        "key": "contentDir",
+        "line": 4,
+        "state": "supported"
+      },
+      {
+        "key": "staticDir",
+        "line": 5,
+        "state": "supported"
+      },
+      {
+        "key": "theme",
+        "line": 6,
+        "state": "unsupported",
+        "reason": "Mizzen renders with the Lateen theme"
+      },
+      {
+        "key": "taxonomies",
+        "line": 8,
+        "state": "unsupported",
+        "reason": "Mizzen has no taxonomy model; the terms are listed for a person"
+      },
+      {
+        "key": "params",
+        "line": 12,
+        "state": "unsupported",
+        "reason": "theme parameters are not carried"
+      },
+      {
+        "key": "markup",
+        "line": 15,
+        "state": "unsupported",
+        "reason": "Mizzen owns Markdown rendering"
+      }
+    ]
+  },
+  "configDiagnostics": [
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "line": 3
+    },
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "line": 6
+    },
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "line": 8
+    },
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "line": 12
+    },
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "line": 15
+    }
+  ],
+  "pages": {
+    "content/_index.md": {
+      "destination": "index.md",
+      "contents": "---\ntitle: Hugo Handbook\ndescription: A small Hugo handbook.\n---\n# Hugo Handbook\n\nStart with the [guide](guide/index.md).\n",
+      "frontMatter": [
+        {
+          "key": "title",
+          "line": 2,
+          "state": "supported"
+        },
+        {
+          "key": "description",
+          "line": 3,
+          "state": "supported"
+        }
+      ],
+      "shortcodes": []
+    },
+    "content/guide/index.md": {
+      "destination": "guide/index.md",
+      "contents": "---\ntitle: Guide\norder: 10\n---\n# Guide\n\n![Cover](cover.png)\n\n![The guide cover](cover.png \"Cover\")\n\nThe site logo stays at [the static path](/images/logo.svg).\n",
+      "frontMatter": [
+        {
+          "key": "title",
+          "line": 2,
+          "state": "supported"
+        },
+        {
+          "key": "weight",
+          "line": 3,
+          "state": "supported"
+        }
+      ],
+      "shortcodes": [
+        {
+          "name": "figure",
+          "line": 9,
+          "state": "mapped"
+        }
+      ]
+    },
+    "content/guide/setup.md": {
+      "destination": "guide/setup.md",
+      "contents": "---\ntitle: Setup\n# tags:\n#   - guide\n#   - hugo\n---\n# Setup\n\nInstall the tool.\n\n{{< figure src=\"missing.png\" title=\"Missing\" >}}\n\n{{< youtube dQw4w9WgXcQ >}}\n\n[guide/index.md](/guide/index.md)\n\n[guide/setup.md#setup](/guide/setup.md#setup)\n\n{{% note %}}\nCheck the version.\n{{% /note %}}\n",
+      "frontMatter": [
+        {
+          "key": "title",
+          "line": 2,
+          "state": "supported"
+        },
+        {
+          "key": "tags",
+          "line": 3,
+          "state": "unsupported",
+          "reason": "Mizzen has no taxonomy model; the terms are kept as a comment for a person"
+        }
+      ],
+      "shortcodes": [
+        {
+          "name": "figure",
+          "line": 9,
+          "state": "unmapped",
+          "reason": "the asset is missing"
+        },
+        {
+          "name": "youtube",
+          "line": 11,
+          "state": "unmapped",
+          "reason": "no Mizzen equivalent; it is left as written for a person"
+        },
+        {
+          "name": "ref",
+          "line": 13,
+          "state": "mapped"
+        },
+        {
+          "name": "relref",
+          "line": 15,
+          "state": "mapped"
+        },
+        {
+          "name": "note",
+          "line": 17,
+          "state": "unmapped",
+          "reason": "no Mizzen equivalent; it is left as written for a person"
+        }
+      ]
+    },
+    "content/posts/first.md": {
+      "destination": "posts/first.md",
+      "contents": "---\ntitle: First Post\n# date: 2024-05-01\npublished: false\norder: 2\nredirect_from:\n  - /old/first/\n# categories:\n#   - release\n# layout: post\n# slug: hello\n---\n# First Post\n\nHello.\n",
+      "frontMatter": [
+        {
+          "key": "title",
+          "line": 2,
+          "state": "supported"
+        },
+        {
+          "key": "date",
+          "line": 3,
+          "state": "unsupported",
+          "reason": "no Mizzen equivalent; it is kept as a comment for a person"
+        },
+        {
+          "key": "draft",
+          "line": 4,
+          "state": "supported"
+        },
+        {
+          "key": "weight",
+          "line": 5,
+          "state": "supported"
+        },
+        {
+          "key": "aliases",
+          "line": 6,
+          "state": "supported"
+        },
+        {
+          "key": "categories",
+          "line": 7,
+          "state": "unsupported",
+          "reason": "Mizzen has no taxonomy model; the terms are kept as a comment for a person"
+        },
+        {
+          "key": "layout",
+          "line": 8,
+          "state": "unsupported",
+          "reason": "no Mizzen equivalent; it is kept as a comment for a person"
+        },
+        {
+          "key": "slug",
+          "line": 9,
+          "state": "unsupported",
+          "reason": "no Mizzen equivalent; it is kept as a comment for a person"
+        }
+      ],
+      "shortcodes": []
+    }
+  },
+  "assets": [
+    [
+      "content/guide/cover.png",
+      "guide/cover.png"
+    ],
+    [
+      "static/images/logo.svg",
+      "images/logo.svg"
+    ],
+    [
+      "static/robots.txt",
+      "robots.txt"
+    ]
+  ],
+  "unsupported": [
+    [
+      "README.md",
+      "outside the content and static folders"
+    ],
+    [
+      "assets/css/custom.css",
+      "the Hugo asset pipeline is not static content; the import copies the static folder only"
+    ],
+    [
+      "layouts/single.html",
+      "a Hugo layout; the Lateen theme owns layouts"
+    ],
+    [
+      "themes/docs/theme.toml",
+      "a Hugo theme; Mizzen renders with the Lateen theme"
+    ]
+  ],
+  "diagnostics": [
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "file": "hugo.toml",
+      "line": 3
+    },
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "file": "hugo.toml",
+      "line": 6
+    },
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "file": "hugo.toml",
+      "line": 8
+    },
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "file": "hugo.toml",
+      "line": 12
+    },
+    {
+      "id": "hugo.unsupported",
+      "severity": "warning",
+      "file": "hugo.toml",
+      "line": 15
+    },
+    {
+      "id": "hugo.taxonomy",
+      "severity": "warning",
+      "file": "content/guide/setup.md",
+      "line": 3
+    },
+    {
+      "id": "hugo.asset-missing",
+      "severity": "warning",
+      "file": "content/guide/setup.md",
+      "line": 9
+    },
+    {
+      "id": "hugo.shortcode",
+      "severity": "warning",
+      "file": "content/guide/setup.md",
+      "line": 11
+    },
+    {
+      "id": "hugo.shortcode",
+      "severity": "warning",
+      "file": "content/guide/setup.md",
+      "line": 17
+    },
+    {
+      "id": "hugo.front-matter",
+      "severity": "warning",
+      "file": "content/posts/first.md",
+      "line": 3
+    },
+    {
+      "id": "hugo.taxonomy",
+      "severity": "warning",
+      "file": "content/posts/first.md",
+      "line": 7
+    },
+    {
+      "id": "hugo.front-matter",
+      "severity": "warning",
+      "file": "content/posts/first.md",
+      "line": 8
+    },
+    {
+      "id": "hugo.front-matter",
+      "severity": "warning",
+      "file": "content/posts/first.md",
+      "line": 9
+    }
+  ],
+  "rewritten": {
+    "content/_index.md": "---\ntitle: Hugo Handbook\ndescription: A small Hugo handbook.\n---\n# Hugo Handbook\n\nStart with the [guide](/handbook/guide/).\n",
+    "content/guide/index.md": "---\ntitle: Guide\norder: 10\n---\n# Guide\n\n![Cover](/handbook/guide/cover.png)\n\n![The guide cover](/handbook/guide/cover.png \"Cover\")\n\nThe site logo stays at [the static path](/images/logo.svg).\n",
+    "content/guide/setup.md": "---\ntitle: Setup\n# tags:\n#   - guide\n#   - hugo\n---\n# Setup\n\nInstall the tool.\n\n{{< figure src=\"missing.png\" title=\"Missing\" >}}\n\n{{< youtube dQw4w9WgXcQ >}}\n\n[guide/index.md](/handbook/guide/)\n\n[guide/setup.md#setup](/handbook/guide/setup/#setup)\n\n{{% note %}}\nCheck the version.\n{{% /note %}}\n",
+    "content/posts/first.md": "---\ntitle: First Post\n# date: 2024-05-01\npublished: false\norder: 2\nredirect_from:\n  - /old/first/\n# categories:\n#   - release\n# layout: post\n# slug: hello\n---\n# First Post\n\nHello.\n"
+  }
+}
