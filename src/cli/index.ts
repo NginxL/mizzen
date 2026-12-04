@@ -182,6 +182,7 @@ Commands:
   propagate verify <id>     Mark a receipt verified after its downstream task passes
   graph [dir]               Query the knowledge graph: neighbors and the shortest path (--from, --to)
   import <name> <dir>         Preview a migration; --out <dir> writes it, --fail-on-manual gates on manual items
+  import algolia <dir>        Preview a search snapshot; --previous <file> records deletions
   init [dir]                Start a site from a theme starter: --starter <name> copies it, --list names them
   knowledge [dir]           Report explicit unknowns, documentation gaps, and unsupported cases (--json, --baseline)
   decisions [dir]           Report versioned decisions and answer why a behavior or page exists (why <subject>, --json)

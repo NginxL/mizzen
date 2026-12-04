@@ -74,6 +74,7 @@ Commands:
   propagate verify <id>     Mark a receipt verified after its downstream task passes
   graph [dir]               Query the knowledge graph: neighbors and the shortest path (--from, --to)
   import <name> <dir>         Preview a migration; --out <dir> writes it, --fail-on-manual gates on manual items
+  import algolia <dir>        Preview a search snapshot; --previous <file> records deletions
   init [dir]                Start a site from a theme starter: --starter <name> copies it, --list names them
   knowledge [dir]           Report explicit unknowns, documentation gaps, and unsupported cases (--json, --baseline)
   decisions [dir]           Report versioned decisions and answer why a behavior or page exists (why <subject>, --json)
@@ -158,6 +159,7 @@ Options:
   --change-type <type> For diff: list only one change type, such as heading, table, link, or record
   --fail-on-manual     For import: exit 1 while a manual item has no recorded decision
   --allow <ids>        For import: comma-separated manual-item ids recorded as reviewed, with --fail-on-manual
+  --previous <file>   For import algolia: compare a complete export with a previous search-migration.json
   --max-entries <n>    For diff --format markdown: table rows before "N more" (default: 50)
   --link-base <url>    For diff --format markdown: link page URLs under this base
   --allow-edits        For mcp: also offer apply_edit, which writes a patch to source with a proof
