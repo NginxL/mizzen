@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "receipt": {
+    "version": 1,
+    "subject": {
+      "kind": "check",
+      "id": "proof-explainer-demo",
+      "snapshot": "snap-7"
+    },
+    "proofs": [
+      {
+        "id": "proof-check",
+        "kind": "check",
+        "ref": "proofs/check.json",
+        "sha256": "830d8ab12a28d5c9408e60296efeafab6400a647d61dbd4246d74971644c6d44"
+      }
+    ],
+    "checks": [
+      {
+        "id": "check-bundle",
+        "status": "skipped",
+        "output": "badae110bc1d90a6bff107b900b504d08d676dbfee56c16a9c5ac2340d949768"
+      },
+      {
+        "id": "check-tests",
+        "status": "passed",
+        "output": "71f2588b9b706aec64ae2c7f9daa2c69c49463871ee136128f13e3f3771da792"
+      },
+      {
+        "id": "check-windows",
+        "status": "failed",
+        "output": "f669058f93581808c7013d3e7740d66dcb2fdf8d391376999252008194a7beb4"
+      }
+    ],
+    "artifacts": [],
+    "required": [
+      "check-tests"
+    ],
+    "id": "0c7153600c1340070cae1a5246f7a0d3c5f9a1c1d4d07ed08cf6c36c1853a128"
+  },
+  "public": [
+    "bundle-size",
+    "docs-example",
+    "install-offline",
+    "node-22",
+    "telemetry-default",
+    "windows-supported"
+  ],
+  "assertions": [
+    {
+      "id": "bundle-size",
+      "statement": "The page bundle stays under 40 kB.",
+      "check": "check-bundle"
+    },
+    {
+      "id": "docs-example",
+      "statement": "Every documented example runs as written."
+    },
+    {
+      "id": "install-offline",
+      "statement": "Install works with the network disabled.",
+      "check": "check-tests"
+    },
+    {
+      "id": "private-rollout",
+      "statement": "The internal rollout is complete.",
+      "check": "check-tests"
+    },
+    {
+      "id": "telemetry-default",
+      "statement": "Telemetry is off by default.",
+      "check": "check-telemetry"
+    },
+    {
+      "id": "windows-supported",
+      "statement": "Windows is supported.",
+      "check": "check-windows"
+    }
+  ],
+  "limitations": [
+    {
+      "id": "bundle-size",
+      "statement": "Node 22 is untested.",
+      "needs": "an install check on Node 22."
+    },
+    {
+      "id": "windows-arm",
+      "statement": "Windows ARM is untested.",
+      "needs": "a Windows ARM run."
+    }
+  ]
+}
