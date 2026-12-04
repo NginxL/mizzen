@@ -183,7 +183,7 @@ Commands:
   propagate verify <id>     Mark a receipt verified after its downstream task passes
   graph [dir]               Query the knowledge graph: neighbors and the shortest path (--from, --to)
   import <name> <dir>         Preview a migration; --out <dir> writes it, --fail-on-manual gates on manual items
-  import redirects <file> --from <format> --to <format> [--base <path>] [--origin <url>] [--out <file>]
+  import redirects <file>    Preview or convert Netlify, Vercel, and Cloudflare Pages redirects (--from, --to, --base, --origin, --out)
   init [dir]                Start a site from a theme starter: --starter <name> copies it, --list names them
   knowledge [dir]           Report explicit unknowns, documentation gaps, and unsupported cases (--json, --baseline)
   decisions [dir]           Report versioned decisions and answer why a behavior or page exists (why <subject>, --json)
