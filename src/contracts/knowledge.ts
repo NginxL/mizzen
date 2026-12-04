@@ -3,7 +3,7 @@
  * limits the claim. The five statuses have distinct meanings and distinct schema values, and none of them is the
  * absence of a declaration: a subject that declares nothing is `missing`, which is reported separately.
  */
-import type { SourcePos } from "./source.ts";
+import type { RepositorySnapshot, SourcePos } from "./source.ts";
 
 /**
  * How certain a subject is.
@@ -198,4 +198,119 @@ export interface KnowledgeComparison {
   readonly changes: readonly KnowledgeChange[];
   /** The count difference per status, `current` minus `baseline`. */
   readonly delta: KnowledgeCounts;
+}
+
+/**
+ * The portable knowledge bundle (#1589, #1594): one content-addressed manifest that binds a source snapshot, a
+ * graph, an evidence document, a visibility policy, and every data or artifact file a reader needs. The contract
+ * stays independent of the engine: `graph` and `evidence` are JSON documents defined by their own versioned
+ * contracts, and this bundle only fixes their names, hashes, and visibility. Building or verifying reads no clock,
+ * network, environment, or producer state.
+ */
+
+/** The Portable Knowledge Bundle format version. Only 1 exists. */
+export type KnowledgeBundleVersion = 1;
+
+/** A media type a bundle entry may carry. Executable types are not in the set, so a verifier never loads code. */
+export type KnowledgeBundleMediaType =
+  | "application/json"
+  | "application/pdf"
+  | "image/png"
+  | "image/svg+xml"
+  | "text/html"
+  | "text/markdown"
+  | "text/plain";
+
+/** Whether a reader outside the policy may use an entry. */
+export type KnowledgeBundleEntryVisibility = "public" | "restricted";
+
+/** Who may read this bundle at all. */
+export interface KnowledgeBundlePolicy {
+  /** `true` when every reader may use the bundle; a public bundle carries no restricted entry. */
+  readonly public: boolean;
+  /** The audiences an authorized reader must hold; empty exactly when the bundle is public. */
+  readonly audiences: readonly string[];
+}
+
+/** One file the bundle carries, named by its relative path and hashed by its bytes. */
+export interface KnowledgeBundleEntry {
+  /** Relative path with forward slashes and no `..` segment. */
+  readonly path: string;
+  readonly mediaType: KnowledgeBundleMediaType;
+  readonly visibility: KnowledgeBundleEntryVisibility;
+  /** Lowercase SHA-256 of the entry's bytes. */
+  readonly sha256: string;
+  /** Byte length of the entry's bytes. */
+  readonly bytes: number;
+}
+
+/** A named entry with the hash a consumer must find, so changing either side is detectable. */
+export interface KnowledgeBundleReference {
+  readonly path: string;
+  readonly sha256: string;
+}
+
+/** The manifest a producer writes and a consumer verifies before using any entry. */
+export interface PortableKnowledgeBundle {
+  readonly version: KnowledgeBundleVersion;
+  /** SHA-256 over the canonical bundle without `id`; the same input gives the same id. */
+  readonly id: string;
+  /** The stable source identity and snapshot every entry was produced from. */
+  readonly source: RepositorySnapshot;
+  readonly policy: KnowledgeBundlePolicy;
+  /** The graph document, always at `graph.json`. */
+  readonly graph: KnowledgeBundleReference;
+  /** The evidence document, always at `evidence.json`. */
+  readonly evidence: KnowledgeBundleReference;
+  /** Build outputs the bundle references, sorted by path. */
+  readonly artifacts: readonly KnowledgeBundleReference[];
+  /** Every carried file, sorted by path. */
+  readonly entries: readonly KnowledgeBundleEntry[];
+}
+
+/** One extra data or artifact file a producer hands to the writer. */
+export interface KnowledgeBundleFileInput {
+  readonly path: string;
+  readonly mediaType: KnowledgeBundleMediaType;
+  readonly visibility: KnowledgeBundleEntryVisibility;
+  /** The bytes to carry; a string is written as UTF-8. */
+  readonly content: string | Uint8Array;
+}
+
+/** The unvalidated input a producer passes to `buildPortableKnowledgeBundle`. */
+export interface PortableKnowledgeBundleInput {
+  readonly source: RepositorySnapshot;
+  readonly policy: KnowledgeBundlePolicy;
+  /** Any JSON object; its canonical JSON is written as `graph.json`. */
+  readonly graph: unknown;
+  /** Any JSON object; its canonical JSON is written as `evidence.json`. */
+  readonly evidence: unknown;
+  /** Extra files, such as rendered pages or assets. */
+  readonly files?: readonly KnowledgeBundleFileInput[];
+  /** Entry paths the bundle references as build artifacts. */
+  readonly artifacts?: readonly string[];
+}
+
+/** One reason a bundle or its input was refused. */
+export interface KnowledgeBundleProblem {
+  /** JSON Pointer to the offending value, such as `/entries/2/path`; `""` is the whole document. */
+  readonly path: string;
+  /** Stable identifier, such as `knowledge-bundle.duplicate-path`. */
+  readonly code: string;
+  /** What is wrong and what to write instead, in one sentence. */
+  readonly message: string;
+}
+
+/** The result of building: the manifest and every byte it names, or every problem and neither. */
+export interface KnowledgeBundleBuildResult {
+  readonly bundle?: PortableKnowledgeBundle;
+  /** The bundle's files, including `knowledge-bundle.json`, keyed by relative path. */
+  readonly files?: ReadonlyMap<string, Uint8Array>;
+  readonly problems: readonly KnowledgeBundleProblem[];
+}
+
+/** The result of reading or verifying: the manifest only when every check passed. */
+export interface KnowledgeBundleReadResult {
+  readonly bundle?: PortableKnowledgeBundle;
+  readonly problems: readonly KnowledgeBundleProblem[];
 }
