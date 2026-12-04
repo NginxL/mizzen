@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "task": {
+    "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "goal": "Publish the release note with evidence"
+  },
+  "snapshot": {
+    "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "data": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "config": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "tooling": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "id": "b57c9a8375ec215bec29b2ea7e96c0b7b5dffc36812812d8ccce77794a49d1ea"
+  },
+  "events": [
+    {
+      "sequence": 0,
+      "parent": null,
+      "stage": "edit",
+      "kind": "edit",
+      "capability": "edit.apply",
+      "status": "ok",
+      "inputHash": "9999999999999999999999999999999999999999999999999999999999999999",
+      "result": "/Users/armin/secret.json",
+      "file": "docs/release.md"
+    }
+  ],
+  "receipts": []
+}

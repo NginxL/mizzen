@@ -78,3 +78,6 @@ export const ORGANIZATION_TRUST_MAP_VERSION = 1;
 
 /** The public release evidence pack: release provenance, docs and code checks, and the carried file digests. */
 export const RELEASE_EVIDENCE_PACK_VERSION = 1;
+
+/** The Verification Timeline: the HTML and JSONL projection of a trace's task, change, check, approval, and publish proposal. */
+export const VERIFICATION_TIMELINE_VERSION = 1;
