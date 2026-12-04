@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import type { Ajv2020 as Ajv2020Class } from "ajv/dist/2020.js";
 import type { CollectionSnapshot, Diagnostic } from "../contracts/index.ts";
+import { canonicalJson } from "./canonical.ts";
 import { orderedSnapshot } from "./snapshot.ts";
 
 /** The lock file name at a site root. */
@@ -94,18 +95,7 @@ export function sha256(bytes: Uint8Array | string): string {
 }
 
 /** JSON with object keys sorted at every level, so equal locks always serialize alike. */
-export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (typeof value === "object" && value !== null) {
-    const record = value as Record<string, unknown>;
-    const entries = Object.keys(record)
-      .filter((key) => record[key] !== undefined)
-      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`);
-    return `{${entries.join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
+export { canonicalJson } from "./canonical.ts";
 
 /** The lock file's text: canonical JSON and one trailing line feed. */
 export function lockText(lock: DataLock): string {

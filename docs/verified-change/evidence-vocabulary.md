@@ -159,3 +159,27 @@ needs the five states reads the vocabulary report and gets the reason, source, a
 The contract is exercised by `test/evidence-vocabulary-contract.test.ts` from the source tree, and by
 `test/verified-change/evidence-vocabulary.test.ts` from the compiled package artifact. The installed case id is
 `acc-030-evidence-vocabulary`.
+
+## Compiled evidence
+
+`node --test test/verified-change/evidence-vocabulary.test.ts` compiles the package with `tsconfig.build.json` into a
+temporary folder and imports `evidence/vocabulary.js` from it, as a consumer of the artifact does, then reports:
+
+```text
+✔ the compiled package reads every state with its reason, source, and snapshot
+✔ the compiled package keeps an absent signal absent instead of zero or verified
+✔ the compiled package reports a duplicate id at its entry span
+```
+
+The reader imports only `data/canonical.ts`, `contracts/version.ts`, and `dates/as-of.ts`, so the compiled case needs
+no engine state and no package resolution beyond Node itself. For the absent entry it observes:
+
+```text
+test-required-absent  missing  evidence.absent  No evidence is recorded for this id.
+                      source: absent  snapshot: absent
+```
+
+For the benchmark that names a metric without a value it observes `unknown` with `evidence.no-value`, and its
+`observation` has no `value` key; the benchmark that records `0` is `verified` with `value: 0`. An absent or
+unexecuted case leaves the release scope entry unproven; this note is the ledger evidence until the case is registered
+in `release/scope.json` with the release cut.

@@ -5,7 +5,7 @@
  */
 import { EVIDENCE_VOCABULARY_VERSION } from "../contracts/version.ts";
 import { checkAsOf } from "../dates/as-of.ts";
-import { canonicalJson } from "../data/lock.ts";
+import { canonicalJson } from "../data/canonical.ts";
 import type {
   EvidenceEntryInput,
   EvidenceObservation,
