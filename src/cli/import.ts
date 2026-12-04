@@ -16,6 +16,7 @@ import { rewriteLinks } from "../import/links.ts";
 import { mkdocsImporter } from "../import/mkdocs/index.ts";
 import { plainImporter } from "../import/plain.ts";
 import { docusaurusImporter } from "../import/docusaurus/index.ts";
+import { jekyllImporter } from "../import/jekyll/index.ts";
 import { starlightImporter } from "../import/starlight/importer.ts";
 import { vitepressImporter } from "../import/vitepress/importer.ts";
 import { readthedocsImporter } from "../import/readthedocs/index.ts";
@@ -31,6 +32,7 @@ export const IMPORTERS: readonly Importer[] = [
   docusaurusImporter,
   vitepressImporter,
   readthedocsImporter,
+  jekyllImporter,
   ...EXTERNAL_IMPORTERS,
 ];
 

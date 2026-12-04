@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "format": "mizzen-jekyll-import",
+  "config": "title: Beacon Handbook\ndescription: How the Beacon team writes documentation.\n",
+  "files": [
+    {
+      "source": "_config.yml",
+      "kind": "config",
+      "destination": "mizzen.yml",
+      "reason": "merged into mizzen.yml"
+    },
+    {
+      "source": "_field-notes/first-note.md",
+      "kind": "content",
+      "destination": "field-notes/first-note.md",
+      "url": "/notes/first-note/"
+    },
+    {
+      "source": "_layouts/default.html",
+      "kind": "unsupported",
+      "reason": "Jekyll layout; the destination theme's layouts replace it"
+    },
+    {
+      "source": "_posts/2026-01-15-launch.md",
+      "kind": "content",
+      "destination": "posts/2026-01-15-launch.md",
+      "url": "/releases/2026/01/15/launch.html"
+    },
+    {
+      "source": "about.md",
+      "kind": "content",
+      "destination": "about.md",
+      "url": "/about/"
+    },
+    {
+      "source": "assets/orbit.svg",
+      "kind": "asset",
+      "destination": "assets/orbit.svg",
+      "url": "/assets/orbit.svg"
+    },
+    {
+      "source": "guide/setup.md",
+      "kind": "content",
+      "destination": "guide/setup.md",
+      "url": "/guide/setup.html"
+    },
+    {
+      "source": "index.md",
+      "kind": "content",
+      "destination": "index.md",
+      "url": "/"
+    },
+    {
+      "source": "plugin-page.md",
+      "kind": "content",
+      "destination": "plugin-page.md",
+      "url": "/plugin-page.html"
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "import-jekyll.plugin",
+      "severity": "warning",
+      "message": "plugin `jekyll-feed` has no Jekyll import equivalent; its generated output needs a person.",
+      "pos": {
+        "file": "_config.yml",
+        "line": 9,
+        "column": 1,
+        "endLine": 9,
+        "endColumn": 15
+      }
+    },
+    {
+      "id": "import-jekyll.front-matter",
+      "severity": "warning",
+      "message": "Jekyll front matter `layout` has no Mizzen equivalent; it is kept as a comment for a person to convert.",
+      "pos": {
+        "file": "guide/setup.md",
+        "line": 3,
+        "column": 1,
+        "endLine": 3,
+        "endColumn": 12
+      }
+    },
+    {
+      "id": "import-jekyll.liquid",
+      "severity": "warning",
+      "message": "Liquid tag `include` has no import equivalent; its source is kept for a person to convert.",
+      "pos": {
+        "file": "plugin-page.md",
+        "line": 6,
+        "column": 1,
+        "endLine": 6,
+        "endColumn": 23
+      }
+    },
+    {
+      "id": "import-jekyll.liquid",
+      "severity": "warning",
+      "message": "Liquid tag `seo` has no import equivalent; its source is kept for a person to convert.",
+      "pos": {
+        "file": "plugin-page.md",
+        "line": 8,
+        "column": 1,
+        "endLine": 8,
+        "endColumn": 9
+      }
+    }
+  ]
+}
