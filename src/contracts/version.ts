@@ -24,3 +24,6 @@ export const POLICY_DECISION_VERSION = 1;
 
 /** The change conformance manifest and report format: cases, their public expectation, and an explicit outcome. */
 export const CHANGE_CONFORMANCE_VERSION = 1;
+
+/** The offline change attestation format: one detached signature over an envelope or receipt and its snapshot. */
+export const CHANGE_ATTESTATION_VERSION = 1;

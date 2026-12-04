@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "format": "mizzen-change-attestation",
+  "payload": {
+    "kind": "change-envelope",
+    "id": "2b8e4af9637bf3fdf2d6b22099614df278888d31f50233b0541463fcd7d6b542",
+    "sha256": "7374b35eb16df230891c25199fcacce543152a50c4017e0533675c3211956e66",
+    "snapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  },
+  "key": {
+    "id": "attestation-key-1",
+    "algorithm": "ed25519"
+  },
+  "signature": "vweicQkilg9Q26Atc-voIIdpXnTF8MZykScLsNEGsva-Hbp366ymZt0hqe7qsSV74Xiemka0B0ai-Ywsrx0yAQ"
+}

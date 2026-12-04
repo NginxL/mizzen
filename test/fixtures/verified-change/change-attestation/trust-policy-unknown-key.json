@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "id": "attestation-key-2",
+      "algorithm": "ed25519",
+      "publicKey": "MCowBQYDK2VwAyEA1ZZei5rzNqqD_yfen9mgpZeADhOq188AOeZ7ENy7oVw"
+    }
+  ]
+}

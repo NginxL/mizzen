@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "trusted",
+      "envelope": "envelope.json",
+      "attestation": "attestation.json",
+      "policy": "trust-policy.json",
+      "state": "trusted",
+      "codes": []
+    },
+    {
+      "id": "unsigned",
+      "envelope": "envelope.json",
+      "attestation": null,
+      "policy": "trust-policy.json",
+      "state": "unsigned",
+      "codes": [
+        "attestation.unsigned"
+      ]
+    },
+    {
+      "id": "wrong-key",
+      "envelope": "envelope.json",
+      "attestation": "attestation-wrong-key.json",
+      "policy": "trust-policy.json",
+      "state": "untrusted",
+      "codes": [
+        "attestation.signature"
+      ]
+    },
+    {
+      "id": "unpinned-key",
+      "envelope": "envelope.json",
+      "attestation": "attestation.json",
+      "policy": "trust-policy-unknown-key.json",
+      "state": "untrusted",
+      "codes": [
+        "attestation.key"
+      ]
+    },
+    {
+      "id": "mismatched-payload",
+      "envelope": "envelope-mismatched.json",
+      "attestation": "attestation.json",
+      "policy": "trust-policy.json",
+      "state": "untrusted",
+      "codes": [
+        "attestation.payload"
+      ]
+    },
+    {
+      "id": "mismatched-snapshot",
+      "envelope": "envelope.json",
+      "attestation": "attestation-mismatched-snapshot.json",
+      "policy": "trust-policy.json",
+      "state": "untrusted",
+      "codes": [
+        "attestation.signature",
+        "attestation.snapshot"
+      ]
+    },
+    {
+      "id": "invalid-shape",
+      "envelope": "envelope.json",
+      "attestation": "attestation-invalid.json",
+      "policy": "trust-policy.json",
+      "state": "untrusted",
+      "codes": [
+        "attestation.unknown-key"
+      ]
+    }
+  ]
+}
