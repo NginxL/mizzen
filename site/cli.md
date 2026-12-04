@@ -56,6 +56,7 @@ Commands:
   examples record [dir]     Run and record fences (--date YYYY-MM-DD --commit <full SHA>)
   examples embeds lock [dir]  Lock interactive example runtimes, dependencies, and files
   examples embeds run [dir]   Run one locked interactive example (--name <name>)
+  export [dir]              Write a reproducible offline bundle to --out (--format, --audience, --locale, --as-of)
   federation fetch [dir]    Fetch and pin every project's bundle in federation.lock.json (--check compares)
   federation status [dir]   Report the pinned bundles and every missing bundle (--json)
   federation graph [dir]    Print the composed graph over every visible project (--json)
@@ -112,10 +113,10 @@ Commands:
   tool check <module>       Build a tool module, import it in Node with no DOM, run it per input, and validate each result (--input, --data, --root, --network, --timeout, --format)
 
 Options:
-  --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
+  --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
   --theme <dir>        Theme root folder (layouts/, chrome/, components/); author preview, verify, propose, and write build with it
   --diagnose           For build: write .mizzen/build-report.json after the build
-  --format <format>    text, json, or sarif (check and doctor; default: text); text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack
+  --format <format>    text, json, or sarif (check and doctor; default: text); html for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack
   --sitemap <url>      Sitemap or sitemap index URL for published-site check
   --domain <host>      The one host published-site check may request (default: the sitemap's host)
   --redirects <file>   Redirect map for published-site check: a JSON object from a source address to its final address
@@ -148,7 +149,8 @@ Options:
   --preview-canonical <url>
                        For build: mark every page noindex and point its canonical at this URL plus the page's URL
   --baseline <dir>     For build: the latest public build to compare this preview with, written to .mizzen/preview-diff.json; needs --preview-canonical
-  --audience <name>    For build: publish a variant for this audience; repeat for a reader who must hold several audiences. Without it, only public content is written
+  --audience <name>    For build and export: publish a variant for this audience; repeat for a reader who must hold several audiences. Without it, only public content is written
+  --locale <tag>       For export: write only pages in this language (default: the site language)
   --fail-on <kinds>    For diff: exit 1 on removed-pages, broken-urls, or render-only (comma-separated)
   --change-type <type> For diff: list only one change type, such as heading, table, link, or record
   --fail-on-manual     For import: exit 1 while a manual item has no recorded decision
@@ -270,6 +272,7 @@ From a site that installed the package, run it as `mizzen` (or `npx mizzen`). Fr
 | `mizzen examples record [dir] --date YYYY-MM-DD --commit <full SHA> --no-lock` | Runs the opt-in fences and writes `.mizzen-examples.json` with one result per fence: status, exit code, the environment hash, and portable evidence. Requires `examples.pinned` or `examples.execute`. The environment lock is enforced unless `--no-lock` is given; a missing or changed lock exits `1` and runs nothing. See [Executable examples](/example-results/). |
 | `mizzen examples embeds lock [dir]` | Locks every interactive example's runtime, dependency versions, and file digests in `.mizzen-interactive.json` without resolving or downloading anything. A normal build reads the lock and reports `example.unlocked` when it is missing or changed. |
 | `mizzen examples embeds run [dir] --name <name>` | Runs one locked example in its approved sandbox profile, records the execution receipt in `.mizzen-interactive.json`, and prints it as JSON. Exits `1` when the run does not finish cleanly. |
+| `mizzen export [dir] --out <dir> --format html --audience <name> --locale <tag> --as-of <date>` | Writes a reproducible offline bundle to `--out` (default `_export`): `offline-export.json` pins the audience, locale, engine version, formats, ordered pages, and each page's hash, and `print.html` is a print-ready document with a table of contents and one logical printed page per source page. Interactive controls and scripts are replaced with printable text, so the document reads without JavaScript. A site with errors writes nothing and exits `1`. |
 | `mizzen federation fetch [dir] --manifest <file> --check` | Reads the federation manifest and pins every project's bundle in `federation.lock.json`; `--check` compares without writing. It is the only federation command that reads the network. A required bundle that is missing or fails its digest stops the write; an optional one is pinned as absent, so a later build is `partial` and keeps every snapshot it already had. See [Federated knowledge](https://github.com/velella-sh/mizzen/blob/main/docs/federated-knowledge.md). |
 | `mizzen federation status [dir] --json` | Reports the manifest hash, every pinned bundle with its snapshot and digest, and every project whose bundle is missing; `--json` prints the versioned report. |
 | `mizzen federation graph [dir] --json` | Composes every visible project's graph into one, with fully qualified ids and cross-project edges only where a bundle declared an explicit reference. The composed digest does not depend on the order the bundles were read in. |

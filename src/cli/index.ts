@@ -1,4 +1,4 @@
-/** `mizzen build`, `mizzen check`, `mizzen dev`, `mizzen doctor`, `mizzen edit apply`, `mizzen edit verify`, `mizzen pack`, `mizzen readiness`, `mizzen verify`, and `mizzen watch`: build a site, report diagnostics, serve it while developing, preflight a site, apply or verify an agent patch, print a context pack, score a build for agents, check a build, or rebuild on change. */
+/** `mizzen build`, `mizzen check`, `mizzen dev`, `mizzen doctor`, `mizzen edit apply`, `mizzen edit verify`, `mizzen export`, `mizzen pack`, `mizzen readiness`, `mizzen verify`, and `mizzen watch`: build a site, report diagnostics, serve it while developing, preflight a site, apply or verify an agent patch, write an offline export, print a context pack, score a build for agents, check a build, or rebuild on change. */
 import { access, mkdtemp, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { availableParallelism, tmpdir } from "node:os";
@@ -31,6 +31,7 @@ import { runDecisions } from "./decisions.ts";
 import { referencesUsage, runReferences } from "./references.ts";
 import { runTrace, traceUsage } from "./trace.ts";
 import { runDocsVersion } from "./docs-version.ts";
+import { runExport } from "./export.ts";
 import { runSurface } from "./surface.ts";
 import { runBehavior } from "./behavior.ts";
 import { runFederation } from "./federation.ts";
@@ -73,12 +74,13 @@ import { formatReadiness, formatReadinessJson, readinessReport } from "../readin
 import { scanBuild } from "../readiness/scan.ts";
 import { RUBRIC } from "../readiness/rubric.ts";
 import type { ReadinessDimension } from "../contracts/readiness.ts";
+import type { OfflineExportFormat } from "../contracts/output.ts";
 
 /** The command name on the PATH. */
 export const NAME = "mizzen";
 
 /** Every command the parser registers, in the order the help lists them. */
-export const COMMANDS = ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "decisions", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "federation", "graph", "import", "init", "knowledge", "mcp", "network", "pack", "propagate", "published-site", "readiness", "references", "reproduce", "stale", "surface", "trace", "urls", "verify", "versions", "watch", "workflow", "inputs", "tool"] as const;
+export const COMMANDS = ["agent", "api", "author", "behavior", "build", "check", "compare", "data", "decisions", "dev", "diff", "doctor", "edit", "eval", "evidence", "examples", "export", "federation", "graph", "import", "init", "knowledge", "mcp", "network", "pack", "propagate", "published-site", "readiness", "references", "reproduce", "stale", "surface", "trace", "urls", "verify", "versions", "watch", "workflow", "inputs", "tool"] as const;
 
 const FORMATS = ["text", "json", "sarif"] as const;
 type Format = (typeof FORMATS)[number];
@@ -161,6 +163,7 @@ Commands:
   examples record [dir]     Run and record fences (--date YYYY-MM-DD --commit <full SHA>)
   examples embeds lock [dir]  Lock interactive example runtimes, dependencies, and files
   examples embeds run [dir]   Run one locked interactive example (--name <name>)
+  export [dir]              Write a reproducible offline bundle to --out (--format, --audience, --locale, --as-of)
   federation fetch [dir]    Fetch and pin every project's bundle in federation.lock.json (--check compares)
   federation status [dir]   Report the pinned bundles and every missing bundle (--json)
   federation graph [dir]    Print the composed graph over every visible project (--json)
@@ -217,10 +220,10 @@ Commands:
   tool check <module>       Build a tool module, import it in Node with no DOM, run it per input, and validate each result (--input, --data, --root, --network, --timeout, --format)
 
 Options:
-  --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
+  --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
   --theme <dir>        Theme root folder (layouts/, chrome/, components/); author preview, verify, propose, and write build with it
   --diagnose           For build: write .mizzen/build-report.json after the build
-  --format <format>    text, json, or sarif (check and doctor; default: text); text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack
+  --format <format>    text, json, or sarif (check and doctor; default: text); html for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack
   --sitemap <url>      Sitemap or sitemap index URL for published-site check
   --domain <host>      The one host published-site check may request (default: the sitemap's host)
   --redirects <file>   Redirect map for published-site check: a JSON object from a source address to its final address
@@ -253,7 +256,8 @@ Options:
   --preview-canonical <url>
                        For build: mark every page noindex and point its canonical at this URL plus the page's URL
   --baseline <dir>     For build: the latest public build to compare this preview with, written to .mizzen/preview-diff.json; needs --preview-canonical
-  --audience <name>    For build: publish a variant for this audience; repeat for a reader who must hold several audiences. Without it, only public content is written
+  --audience <name>    For build and export: publish a variant for this audience; repeat for a reader who must hold several audiences. Without it, only public content is written
+  --locale <tag>       For export: write only pages in this language (default: the site language)
   --fail-on <kinds>    For diff: exit 1 on removed-pages, broken-urls, or render-only (comma-separated)
   --change-type <type> For diff: list only one change type, such as heading, table, link, or record
   --fail-on-manual     For import: exit 1 while a manual item has no recorded decision
@@ -312,6 +316,16 @@ export type Io = {
   readonly readStdin?: () => Promise<string>;
   /** The system clock for `--as-of today`; defaults to `new Date()`. The one place a build's date may come from a clock. */
   readonly now?: () => Date;
+};
+
+type ExportOpts = {
+  readonly command: "export";
+  readonly root: string;
+  readonly out: string;
+  readonly formats: readonly OfflineExportFormat[];
+  readonly audience?: readonly string[];
+  readonly locale?: string;
+  readonly asOf?: string;
 };
 
 type BuildOpts = {
@@ -701,6 +715,7 @@ type Parsed =
   | {
       readonly options:
         | BuildOpts
+        | ExportOpts
         | CheckOpts
         | ReadinessOpts
         | DevOpts
@@ -1794,6 +1809,7 @@ export function parseArgs(args: readonly string[]): Parsed {
     command !== "check" &&
     command !== "dev" &&
     command !== "doctor" &&
+    command !== "export" &&
     command !== "pack" &&
     command !== "verify" &&
     command !== "watch"
@@ -1824,6 +1840,8 @@ export function parseArgs(args: readonly string[]): Parsed {
   let baseline: string | undefined;
   let commit: string | undefined;
   let audience: string[] | undefined;
+  let locale: string | undefined;
+  let exportFormats: OfflineExportFormat[] | undefined;
   let agents = false;
 
   for (let i = 0; i < rest.length; i++) {
@@ -1836,19 +1854,22 @@ export function parseArgs(args: readonly string[]): Parsed {
     try {
       if (arg === "-h" || arg === "--help") return { help: true };
       if (arg === "--out") {
-        if (command !== "build" && command !== "dev" && command !== "pack" && command !== "watch") {
-          return { error: "--out is only valid for build, dev, pack, and watch" };
+        if (command !== "build" && command !== "dev" && command !== "export" && command !== "pack" && command !== "watch") {
+          return { error: "--out is only valid for build, dev, export, pack, and watch" };
         }
         out = value();
       } else if (arg === "--theme") {
         if (command === "verify") return { error: "--theme is only valid for build, check, dev, doctor, and watch" };
         theme = value();
       } else if (arg === "--format") {
-        if (command !== "check" && command !== "doctor" && command !== "pack") {
-          return { error: "--format is only valid for check, doctor, and pack" };
+        if (command !== "check" && command !== "doctor" && command !== "export" && command !== "pack") {
+          return { error: "--format is only valid for check, doctor, export, and pack" };
         }
         const raw = value();
-        if (command === "pack") {
+        if (command === "export") {
+          if (raw !== "html") return { error: `--format for export must be html, not ${raw}` };
+          exportFormats = ["html"];
+        } else if (command === "pack") {
           if (!PACK_FORMATS.includes(raw as PackFormat)) {
             return { error: `--format for pack must be markdown or json, not ${raw}` };
           }
@@ -1890,8 +1911,8 @@ export function parseArgs(args: readonly string[]): Parsed {
           workers = parsed;
         }
       } else if (arg === "--as-of") {
-        if (command !== "build" && command !== "check" && command !== "watch") {
-          return { error: "--as-of is only valid for build, check, and watch" };
+        if (command !== "build" && command !== "check" && command !== "watch" && command !== "export") {
+          return { error: "--as-of is only valid for build, check, watch, and export" };
         }
         const raw = value();
         // `today` is resolved at the edge of main, where the clock may be read; here only the shape is checked.
@@ -1931,12 +1952,19 @@ export function parseArgs(args: readonly string[]): Parsed {
         if (raw === "") return { error: "--commit needs a value" };
         commit = raw;
       } else if (arg === "--audience") {
-        if (command !== "build") return { error: "--audience is only valid for build" };
+        if (command !== "build" && command !== "export") return { error: "--audience is only valid for build and export" };
         const raw = value().trim();
         if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(raw)) {
           return { error: `--audience must be a name of letters, digits, dots, underscores, or hyphens, not ${raw}` };
         }
         audience = [...(audience ?? []), raw];
+      } else if (arg === "--locale") {
+        if (command !== "export") return { error: "--locale is only valid for export" };
+        const raw = value().trim();
+        if (!/^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/.test(raw)) {
+          return { error: `--locale must be a BCP 47 language tag, not ${raw}` };
+        }
+        locale = raw;
       } else if (arg === "--topic") {
         if (command !== "pack") return { error: "--topic is only valid for pack" };
         const raw = value().trim();
@@ -1977,6 +2005,19 @@ export function parseArgs(args: readonly string[]): Parsed {
   const dir = root ?? ".";
   if (baseline !== undefined && previewCanonical === undefined) {
     return { error: "--baseline is only valid with --preview-canonical" };
+  }
+  if (command === "export") {
+    return {
+      options: {
+        command: "export",
+        root: dir,
+        out: out ?? "_export",
+        formats: exportFormats ?? ["html"],
+        ...(audience === undefined ? {} : { audience }),
+        ...(locale === undefined ? {} : { locale }),
+        ...(asOf === undefined ? {} : { asOf }),
+      },
+    };
   }
   if (command === "build") {
     return {
@@ -2115,7 +2156,7 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
 
   // `--as-of today` is the only place the clock is read: once, here, printed, and passed on as a plain date.
   let asOf: string | undefined;
-  if ((options.command === "build" || options.command === "check" || options.command === "watch" || options.command === "data-quality") && options.asOf !== undefined) {
+  if ((options.command === "build" || options.command === "check" || options.command === "watch" || options.command === "export" || options.command === "data-quality") && options.asOf !== undefined) {
     const read = readAsOfFlag(options.asOf, () => todayOf((io.now ?? (() => new Date()))()));
     if (!read.ok) {
       error(`${NAME}: --as-of ${read.message}`);
@@ -2830,6 +2871,25 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
       ];
       printDiagnostics(diagnostics, options.format, log);
       return diagnostics.some((d) => d.severity === "error") ? 1 : 0;
+    } catch (err) {
+      error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
+      return 2;
+    }
+  }
+
+  if (options.command === "export") {
+    try {
+      return await runExport(
+        {
+          root,
+          out: resolve(options.out),
+          formats: options.formats,
+          ...(options.audience === undefined ? {} : { audience: options.audience }),
+          ...(options.locale === undefined ? {} : { locale: options.locale }),
+          ...(asOf === undefined ? {} : { asOf }),
+        },
+        { log, error },
+      );
     } catch (err) {
       error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
       return 2;

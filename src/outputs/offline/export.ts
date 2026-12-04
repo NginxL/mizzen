@@ -1,0 +1,33 @@
+import type { OutputFile } from "../../contracts/output.ts";
+import type { Site } from "../../contracts/index.ts";
+import { exportManifest, manifestFile, type OfflineExportOptions } from "./manifest.ts";
+import { printDocument } from "./print.ts";
+
+/** What an export is asked for: the selection, plus the site root an asset or font is read from. */
+export interface OfflineExportInput extends OfflineExportOptions {
+  /** The site root, so local assets and fonts resolve against the same tree the model was built from. */
+  readonly root: string;
+}
+
+/** The files one export writes and the manifest that pins them. */
+export interface OfflineExportResult {
+  readonly files: readonly OutputFile[];
+  readonly manifest: ReturnType<typeof exportManifest>;
+}
+
+/** The file name of the print-ready HTML document. */
+export const PRINT_FILE = "print.html";
+
+/**
+ * Builds an export's files from the site model: the snapshot manifest and the print-ready HTML document in the
+ * declared reading order. Nothing is written here; the caller decides where the folder lands.
+ */
+export function exportOffline(site: Site, input: OfflineExportInput): OfflineExportResult {
+  const manifest = exportManifest(site, input);
+  const pages = new Map(site.pages.map((page) => [page.url, page]));
+  const files: OutputFile[] = [manifestFile(site, input)];
+  if (manifest.scope.formats.includes("html") || manifest.scope.formats.includes("pdf")) {
+    files.push({ path: PRINT_FILE, contents: printDocument(site, manifest, pages) });
+  }
+  return { files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)), manifest };
+}
