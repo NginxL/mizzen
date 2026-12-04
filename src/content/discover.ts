@@ -24,6 +24,7 @@ export interface DiscoverOptions {
 
 /** Markdown file names: the template check and page discovery accept the same two extensions. */
 export const MARKDOWN = /\.(md|markdown)$/i;
+export const MDX = /\.mdx$/i;
 const HTML = /\.html?$/i;
 
 /** Compares by code point, never by locale. */
@@ -102,7 +103,7 @@ export async function discover(source: string, options: DiscoverOptions = {}): P
       if (inTemplates) found.push({ path, kind: "template" });
       else if (inData) found.push({ path, kind: "data" });
       else if (app) found.push({ path, kind: "app" });
-      else if (MARKDOWN.test(entry.name)) found.push({ path, kind: "doc" });
+      else if (MARKDOWN.test(entry.name) || MDX.test(entry.name)) found.push({ path, kind: "doc" });
       else if (HTML.test(entry.name) && (await hasFrontMatter(join(source, dir, entry.name)))) found.push({ path, kind: "doc" });
       else found.push({ path, kind: "asset" });
     }

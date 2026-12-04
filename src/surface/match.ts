@@ -34,6 +34,8 @@ export interface MatchOptions {
   readonly pages: readonly Page[];
   /** The items to match. */
   readonly items: readonly SurfaceItem[];
+  /** Source-backed parsing for pages whose Markdown twin has been lowered. */
+  readonly sourceTree?: (page: Page) => Promise<Root | undefined>;
 }
 
 /** One reference read from a page, with its span. */
@@ -50,7 +52,7 @@ interface Reference {
 }
 
 /** The document extensions a documentation page may have; an HTML page holds no Markdown references. */
-const MARKDOWN_FILE = /\.(?:md|markdown)$/i;
+const MARKDOWN_FILE = /\.(?:md|mdx|markdown)$/i;
 
 /** The text of a Markdown node's children. */
 function textOf(node: Nodes): string {
@@ -113,8 +115,8 @@ function referencesOf(tree: Root, file: string, codeRefs: readonly CodeRef[]): R
 
 /** The documentation pages: Markdown doc pages whose source is under one of `folders`. */
 export function documentationPages(pages: readonly Page[], folders: readonly string[]): Page[] {
-  const roots = folders.map((folder) => folder.replace(/\\/g, "/").replace(/^\.\/+/, "").replace(/\/+$/, "")).filter((folder) => folder !== "");
-  const within = (file: string): boolean => roots.length === 0 || roots.some((root) => file === root || file.startsWith(`${root}/`));
+  const roots = folders.map((folder) => folder.replace(/\\/g, "/").replace(/^\.\/+/, "").replace(/\/+$/, ""));
+  const within = (file: string): boolean => roots.length === 0 || roots.some((root) => root === "." || root === "" || file === root || file.startsWith(`${root}/`));
   return pages.filter((page) => page.kind === "doc" && MARKDOWN_FILE.test(page.source.file) && within(page.source.file));
 }
 
@@ -210,7 +212,7 @@ export async function matchDocumentation(
   const references: Reference[] = [];
   for (const page of [...options.pages].sort((a, b) => byCodePoint(a.source.file, b.source.file))) {
     try {
-      const tree = await parseMarkdown(page.markdown, page.source.line);
+      const tree = await options.sourceTree?.(page) ?? await parseMarkdown(page.markdown, page.source.line);
       references.push(...referencesOf(tree, page.source.file, codeRefsIn(tree, page.source.file)));
     } catch (error) {
       diagnostics.push({

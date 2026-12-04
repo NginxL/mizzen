@@ -2201,8 +2201,78 @@ const jupyterNotebooks: AcceptanceCase = {
   },
 };
 
+const safeMdx: AcceptanceCase = {
+  id: "acc-030-mdx-runtime-subset",
+  title: "Build, preview, and migrate the safe MDX subset",
+  run(ctx) {
+    const source = join(ctx.dir, "source");
+    const themeRoot = theme(ctx.dir);
+    const inline = '<Badge label="Stable &amp; ready" /> [build](guide.mdx)';
+    const page = `---\ntitle: Safe MDX\n---\nimport { Badge, Note } from 'mizzen:components';\n\n# Safe MDX\n\n${inline}\n\n<Note text="Read carefully." />\n\n\`\`\`js\nexport const sample = {};\n\`\`\`\n`;
+    tree(source, {
+      "mizzen.yml": "title: Safe MDX\n",
+      "index.mdx": page,
+      "guide.mdx": "# Guide\n",
+    });
+    const snapshot = (root: string) => filesUnder(root).map((path) => [
+      path, createHash("sha256").update(readFileSync(join(root, path))).digest("hex"),
+    ]);
+    const original = snapshot(source);
+    const preview = output(ctx.mizzen(["surface", source, "--json"], ctx.dir), "MDX surface preview");
+    deepStrictEqual(snapshot(source), original, "surface preview wrote to its source");
+    check(JSON.parse(preview).matches.some((match: { evidence: { file: string; line: number; column: number }[] }) =>
+      match.evidence.some(({ file, line, column }) => file === "index.mdx" && line === 8 && column === inline.indexOf("[build]") + 1)),
+    "surface did not retain the original link position after a component");
+    const first = build(ctx, source, themeRoot);
+    const second = build(ctx, source, themeRoot);
+    deepStrictEqual(filesUnder(second), filesUnder(first), "rebuilding changed the output file list");
+    const firstHashes = new Map(snapshot(first));
+    for (const [path, hash] of snapshot(second)) equal(hash, firstHashes.get(path), `rebuilding changed ${path}`);
+    const html = read(first, "index.html");
+    check(/<strong>Stable &(?:amp|#x26); ready<\/strong>/.test(html) && html.includes("<blockquote") && html.includes("Read carefully."), "allowed components did not render");
+    check(html.includes('href="/guide/"') && html.includes("export const sample = {};"), "source link or inert code sample was lost");
+    check(!html.includes("mizzen:components") && !existsSync(join(first, "index.mdx")), "MDX source was published");
+
+    const migrated = join(ctx.dir, "migrated");
+    const beforeMigration = snapshot(source);
+    const migration = output(ctx.mizzen(["import", "mdx", source], ctx.dir), "MDX migration preview");
+    check(migration.includes("index.mdx -> index.mdx"), "migration did not map the MDX page");
+    ok(ctx.mizzen(["import", "mdx", source, "--out", migrated], ctx.dir), "MDX migration");
+    const migratedHtml = read(build(ctx, migrated, themeRoot), "index.html");
+    equal(migratedHtml.replace(/ data-src="[^"]*"/g, ""), html.replace(/ data-src="[^"]*"/g, ""));
+    deepStrictEqual(snapshot(source), beforeMigration, "migration wrote to its source");
+
+    tree(source, {
+      "module.mdx": 'import Widget from "./widget.js"\n\n# Unapproved module\n',
+      "expression.mdx": "---\ntitle: Expression\n---\n# Expression\n\n{Date.now()}\n",
+      "remote.mdx": "# Remote image\n\n![logo][remote]\n\n[remote]: https://example.invalid/logo.png\n",
+      "unknown.mdx": '<Widget value="no" />\n',
+      "fence.mdx": "```js test\nconsole.log('example')\n```\n",
+    });
+    const rejected = snapshot(source);
+    const failed = ctx.mizzen(["surface", source, "--json"], ctx.dir);
+    equal(failed.status, 1);
+    deepStrictEqual(snapshot(source), rejected, "invalid surface preview wrote to its source");
+    const problems = JSON.parse(failed.stdout).findings as { code: string; pos: { file: string; line: number } }[];
+    deepStrictEqual(problems.filter(({ code }) => code.startsWith("mdx.")).map(({ code, pos }) => [code, pos.file, pos.line]).sort(), [
+      ["mdx.component", "unknown.mdx", 1], ["mdx.example", "fence.mdx", 1], ["mdx.expression", "expression.mdx", 6],
+      ["mdx.import", "module.mdx", 1], ["mdx.network", "remote.mdx", 5],
+    ], `unexpected MDX findings: ${JSON.stringify(problems.filter(({ code }) => code.startsWith("mdx.")))}`);
+    const refused = join(ctx.dir, "refused");
+    const badBuild = ctx.mizzen(["build", source, "--theme", themeRoot, "--out", refused], ctx.dir);
+    const buildOutput = badBuild.stdout + badBuild.stderr;
+    check(badBuild.status === 1 && buildOutput.includes("mdx.import") && buildOutput.includes("mdx.network"), `unexpected build result (${badBuild.status}): ${JSON.stringify(buildOutput)}`);
+    check(!existsSync(join(refused, "module", "index.html")) && !existsSync(join(refused, "remote", "index.html")), "rejected pages reached rendering");
+    const beforeFailedMigration = snapshot(source);
+    const badMigration = ctx.mizzen(["import", "mdx", source, "--out", `${refused}-migration`], ctx.dir);
+    check(badMigration.status === 1 && badMigration.stdout.includes("mdx.network") && !existsSync(`${refused}-migration`), "migration generated an unsafe project");
+    deepStrictEqual(snapshot(source), beforeFailedMigration, "invalid migration wrote to its source");
+  },
+};
+
 /** Every required case, in the order a release runs them. */
 export const CASES: readonly AcceptanceCase[] = [
+  safeMdx,
   translationReview,
   checkReports,
   { id: "acc-030-redirect-formats", title: "Round-trip hosting redirect formats", run: acceptRedirectFormats },

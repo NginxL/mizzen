@@ -56,7 +56,7 @@ export async function loadMarkdownPlugins(): Promise<readonly MarkdownPlugin[]> 
 }
 
 /** Shift every node's start/end line so body line 1 maps to `bodyLine` in the source file. */
-function offsetPositions(node: Nodes, delta: number): void {
+export function offsetPositions(node: Nodes, delta: number): void {
   if (delta === 0) return;
   if (node.position) {
     node.position.start.line += delta;

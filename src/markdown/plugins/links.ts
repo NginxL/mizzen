@@ -24,7 +24,7 @@ import type { Plugin } from "unified";
  */
 
 /** Source-path extension that marks a link as pointing at a page's source file. */
-const PAGE_LINK = /\.(?:md|markdown)$/i;
+const PAGE_LINK = /\.(?:md|mdx|markdown)$/i;
 
 /** A scheme (`https:`, `mailto:`) or protocol-relative (`//`) URL, which leaves the site. */
 const EXTERNAL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
@@ -51,8 +51,8 @@ function splitAnchor(url: string): { path: string; anchor: string } {
 }
 
 /** The page URL for a relative `.md` link, or `undefined` when the plugin leaves it alone. */
-function pageUrlOf(url: string): string | undefined {
-  if (pagePath === undefined) return undefined;
+function pageUrlOf(url: string, sourcePath: string | undefined): string | undefined {
+  if (sourcePath === undefined) return undefined;
   if (EXTERNAL.test(url)) return undefined;
   const { path, anchor } = splitAnchor(url);
   if (!PAGE_LINK.test(path)) return undefined;
@@ -60,7 +60,7 @@ function pageUrlOf(url: string): string | undefined {
   // one (`../install.md`) resolves against the page's own directory.
   const source = path.startsWith("/")
     ? path.slice(1)
-    : posix.normalize(posix.join(posix.dirname(pagePath.replace(/\\/g, "/")), path));
+    : posix.normalize(posix.join(posix.dirname(sourcePath.replace(/\\/g, "/")), path));
   return permalink(source) + anchor;
 }
 
@@ -173,19 +173,19 @@ export function applyRecordLinks(tree: Root, ctx: RecordLinkContext): void {
   });
 }
 
-export const plugin: Plugin<[], Root> = () => (tree) => {
+export function applyPageLinks(tree: Root, sourcePath: string | undefined): void {
   // Reference-style links resolve through their definitions at HTML time, so definitions are
   // rewritten first and the references read the rewritten target to decide `rel`.
   const targets = new Map<string, string>();
   visit(tree, (node) => {
     if (node.type !== "definition") return;
-    const pageUrl = pageUrlOf(node.url);
+    const pageUrl = pageUrlOf(node.url, sourcePath);
     if (pageUrl !== undefined) node.url = pageUrl;
     targets.set(node.identifier, node.url);
   });
   visit(tree, (node) => {
     if (node.type === "link") {
-      const pageUrl = pageUrlOf(node.url);
+      const pageUrl = pageUrlOf(node.url, sourcePath);
       if (pageUrl !== undefined) node.url = pageUrl;
       else if (EXTERNAL.test(node.url)) markExternal(node);
       return;
@@ -195,4 +195,6 @@ export const plugin: Plugin<[], Root> = () => (tree) => {
       if (target !== undefined && EXTERNAL.test(target)) markExternal(node);
     }
   });
-};
+}
+
+export const plugin: Plugin<[], Root> = () => (tree) => applyPageLinks(tree, pagePath);

@@ -140,7 +140,13 @@ export async function runSurface(args: readonly string[], io: SurfaceIo): Promis
     comparison = compareSurfaceReports(baseline, report);
   }
 
-  const text = parsed.format === "json" ? formatSurfaceJson(report, comparison) : formatSurfaceText(report, comparison);
+  const preview = {
+    ...report,
+    findings: [...report.findings, ...buildErrors.filter(({ id }) => id.startsWith("mdx.")).map(({ id, ...finding }) => ({
+      code: id, ...finding,
+    }))],
+  };
+  const text = parsed.format === "json" ? formatSurfaceJson(preview, comparison) : formatSurfaceText(report, comparison);
   if (parsed.out === undefined) io.log(text.replace(/\n$/, ""));
   else await writeReport(resolve(parsed.out), text);
 

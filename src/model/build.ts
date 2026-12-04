@@ -20,7 +20,8 @@ import { localizeFields, prefixOfLang } from "../data/record-context.ts";
 import { publicFields } from "../data/public.ts";
 import { planUrls, readUrlsLock, urlKey, type PublishedUrl, type UrlsPlan } from "../data/urls-lock.ts";
 import { loadTemplates } from "../data/template.ts";
-import { discover, type DiscoveredFile } from "../content/discover.ts";
+import { discover, MARKDOWN, MDX, type DiscoveredFile } from "../content/discover.ts";
+import { lowerMdx } from "../markdown/mdx.ts";
 import { buildApiReferencePagesFor } from "../content/api-reference.ts";
 import { buildBlogPages } from "../content/blog/pages.ts";
 import { buildBlogRoutes, type BlogPostSource, type BlogRoute } from "../content/blog/routes.ts";
@@ -43,7 +44,7 @@ import type { Block, Diagnostic, FrontMatter, Heading, NavItem, NavTree, Page, P
 import { stripHeadingFlags } from "../markdown/heading-attrs.ts";
 import { markdownToHtml } from "../markdown/to-html.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
-import { applyRecordLinks } from "../markdown/plugins/links.ts";
+import { applyPageLinks, applyRecordLinks } from "../markdown/plugins/links.ts";
 import { navFromFolders, type FolderPage } from "../nav/from-folders.ts";
 import { loadNavigation } from "../nav/from-yaml.ts";
 import { createDiagnostics, sortDiagnostics } from "../pipeline/diagnostics.ts";
@@ -309,7 +310,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     const prefix = `${blog.posts.replace(/\/+$/g, "")}/`;
     const posts: BlogPostSource[] = [];
     for (const file of files) {
-      if (file.kind !== "doc" || !file.path.startsWith(prefix) || !/\.(md|markdown)$/i.test(file.path)) continue;
+      if (file.kind !== "doc" || !file.path.startsWith(prefix) || !(MARKDOWN.test(file.path) || MDX.test(file.path))) continue;
       postFiles.add(file.path);
       posts.push({ file: file.path, text: await readFile(join(sourceDir, file.path), "utf8") });
     }
@@ -453,6 +454,16 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
 
     let frontMatter = withDefaults(fm.data, file.path, config.defaults);
     if (frontMatter.published === false) continue;
+    const isMdx = MDX.test(file.path);
+    const mdx = isMdx ? lowerMdx(fm.body, rel, fm.bodyLine) : undefined;
+    for (const d of mdx?.diagnostics ?? []) diagnostics.report(d);
+    if (mdx !== undefined && mdx.tree === undefined) continue;
+    if (isMdx && frontMatter.example !== undefined) {
+      diagnostics.error("mdx.example", "Interactive examples are outside the MDX subset.", {
+        pos: frontMatterKeySpan(text, rel, "example") ?? posOf(rel, 1),
+      });
+      continue;
+    }
 
     // The page's explicit knowledge status is read here, before the Markdown stage, so a bad value is reported at
     // the exact `knowledge` key. A page without one stays `missing`, which the report keeps apart from the five.
@@ -507,12 +518,12 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       });
     }
 
-    const isMarkdown = /\.(md|markdown)$/i.test(file.path);
+    const isMarkdown = MARKDOWN.test(file.path) || isMdx;
     // Includes expand before the Markdown stage: only here is the site root known, so a Markdown plugin cannot read
     // the included file. The expanded body is the page's Markdown from then on, so twins, search, and links see it.
-    let body = fm.body;
+    let body = mdx?.markdown ?? fm.body;
     let spans: readonly IncludeSpan[] = [];
-    if (isMarkdown) {
+    if (isMarkdown && !isMdx) {
       const included = await expandIncludes({
         body: fm.body,
         bodyLine: fm.bodyLine,
@@ -528,7 +539,11 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       body = transformed.value.markdown;
     }
     let tree: Root;
-    if (!isMarkdown) {
+    if (mdx !== undefined) {
+      tree = mdx.tree;
+      applyPageLinks(tree, file.path);
+      parsedPages += 1;
+    } else if (!isMarkdown) {
       tree = { type: "root", children: [] };
     } else if (cache !== undefined) {
       const result = await parseMarkdownWithCache(body, fm.bodyLine, cache);
@@ -551,7 +566,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
       supported: isMarkdown && !restrictedBlocks && frontMatter.list === undefined && fm.diagnostics.length === 0,
     });
     const pageBlocks = isMarkdown && useBlocks
-      ? blocksOf({ file: rel, tree, markdown: body, bodyLine: fm.bodyLine })
+      ? blocksOf({ file: rel, tree, markdown: isMdx ? fm.body : body, bodyLine: fm.bodyLine })
       : undefined;
     for (const d of pageBlocks?.diagnostics ?? []) diagnostics.report(d);
     const directives = isMarkdown

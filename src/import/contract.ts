@@ -43,7 +43,7 @@ export interface ImportBlock {
 export interface ImportedPage {
   /** Path relative to the source root. */
   readonly source: string;
-  /** Destination path relative to the generated project, ending in `.md`. */
+  /** Destination path relative to the generated project, ending in `.md` or `.mdx`. */
   readonly destination: string;
   /** The destination file's text, front matter included. */
   readonly contents: string;
