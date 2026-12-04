@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unknown evidence map</title>
+</head>
+<body>
+<main>
+<h1>Unknown evidence map</h1>
+<p class="snapshot">Snapshot <code>snap-2</code></p>
+<p class="counts">Unknowns 5, open 3, resolved 2, withheld 1.</p>
+<article class="unknown open" id="unknown-added-gap">
+<h2><code>added-gap</code> <span class="status">open</span></h2>
+<p class="reason"><span class="code">documentation-gap</span> The added surface has no evidence yet.</p>
+<p class="source"><a href="docs/added.md#L5"><code>docs/added.md:5:1-5:21</code></a></p>
+<p class="scope">Scope: surface:docs</p>
+<p class="evidence">Needs <code>evidence-added</code>: missing. No evidence is recorded for this id.</p>
+</article>
+<article class="unknown resolved" id="unknown-changed-gap">
+<h2><code>changed-gap</code> <span class="status">resolved</span></h2>
+<p class="reason"><span class="code">unknown</span> The changed behavior is not proved.</p>
+<p class="source"><a href="docs/changed.md#L3"><code>docs/changed.md:3:1-3:20</code></a></p>
+<p class="scope">Scope: behavior:changed</p>
+<p class="evidence">Needs <code>evidence-changed-new</code>: verified. The evidence is fresh and settles the claim for the snapshot. <a href="https://bench.example.org/runs/13">source</a></p>
+</article>
+<article class="unknown resolved" id="unknown-install-offline">
+<h2><code>install-offline</code> <span class="status">resolved</span></h2>
+<p class="reason"><span class="code">unknown</span> Offline install is not proved for the tarball.</p>
+<p class="source"><a href="docs/install.md#L4"><code>docs/install.md:4:1-4:42</code></a></p>
+<p class="scope">Scope: platform:linux, version:v2</p>
+<p class="evidence">Needs <code>evidence-install</code>: verified. The evidence is fresh and settles the claim for the snapshot. <a href="https://ci.example.org/runs/11">source</a></p>
+</article>
+<article class="unknown open" id="unknown-telemetry-default">
+<h2><code>telemetry-default</code> <span class="status">open</span></h2>
+<p class="reason"><span class="code">review-required</span> The telemetry default changed after the declaration.</p>
+<p class="source"><a href="docs/telemetry.md#L7"><code>docs/telemetry.md:7:1-7:29</code></a></p>
+<p class="scope">Scope: version:v2</p>
+<p class="evidence">Needs <code>evidence-telemetry</code>: missing. No evidence is recorded for this id.</p>
+</article>
+<article class="unknown open" id="unknown-windows-supported">
+<h2><code>windows-supported</code> <span class="status">open</span></h2>
+<p class="reason"><span class="code">documentation-gap</span> The Windows support claim cites no evidence.</p>
+<p class="source"><a href="docs/platforms.md#L12"><code>docs/platforms.md:12:2-12:30</code></a></p>
+<p class="scope">Scope: platform:windows</p>
+<p class="evidence">Needs <code>evidence-windows</code>: invalid. The evidence records a failed outcome. <a href="https://ci.example.org/runs/12">source</a></p>
+</article>
+<p class="withheld">1 unknown withheld from public output.</p>
+</main>
+</body>
+</html>
