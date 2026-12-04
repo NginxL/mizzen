@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "change": {
+    "version": 1,
+    "source": {
+      "repository": {
+        "id": "github.com/velella-sh/example",
+        "commit": "9f2c1a4b8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a",
+        "build": "e844adc60c72d254b27e713b88e72a8338fbb13944b1499c212495e376cd3d11"
+      },
+      "path": "src/surface.ts",
+      "span": {
+        "file": "src/surface.ts",
+        "line": 18,
+        "column": 3,
+        "endLine": 18,
+        "endColumn": 42
+      }
+    },
+    "base": {
+      "id": "eb111bfe4f6a4eb8346710cfbe9a74d8f42a11700bd4b806f9a232132093a7db",
+      "files": {
+        "docs/api/greet.md": "30fa4ec8f4a5fee06fc4cfdf07b9cd159b8c115634efb38f7f272e893e1117b8",
+        "src/surface.ts": "756fb645252f3eb350850b9b718e8c0956f5c5f4e73d3d4c663b87eed34087a8"
+      }
+    },
+    "target": {
+      "id": "0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64",
+      "files": {
+        "docs/api/greet.md": "9cd56918d43a063f647f2198d3ff788cb2c24d55289109660764185de00681cf",
+        "src/surface.ts": "e286f77470ec29e0bdf0ca777ce5e2f263430d4afad3b40d08a46e8d98f9aa42"
+      }
+    },
+    "scope": {
+      "pages": [
+        "api/greet"
+      ],
+      "blocks": [
+        "greet"
+      ],
+      "symbols": [
+        "greet"
+      ],
+      "records": [
+        "api/greet",
+        "api/greet-private"
+      ],
+      "files": [
+        "docs/api/greet.md",
+        "src/surface.ts"
+      ]
+    },
+    "evidence": [
+      {
+        "id": "ev-benchmark",
+        "ref": "receipts/benchmark.json",
+        "snapshot": "0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64"
+      },
+      {
+        "id": "ev-consumer",
+        "ref": "receipts/consumer.json",
+        "snapshot": "0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64"
+      },
+      {
+        "id": "ev-private",
+        "ref": "receipts/private.json",
+        "snapshot": "0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64"
+      },
+      {
+        "id": "ev-test",
+        "ref": "receipts/test.json",
+        "snapshot": "0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64"
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "acc-1",
+        "statement": "The changed signature is documented.",
+        "check": "check-docs",
+        "evidence": [
+          "ev-test"
+        ]
+      }
+    ],
+    "id": "dcb20e5433a0ff2ba9b53a996007d4c4be7d5bb03cdb26da170fc9c489093dcb"
+  },
+  "asOf": "2026-12-04",
+  "maxAgeDays": 7,
+  "public": [
+    "section-greet",
+    "page-api-greet",
+    "consumer-studio"
+  ],
+  "predictions": [
+    {
+      "id": "page-private",
+      "kind": "page",
+      "target": "api/private",
+      "reason": "A page the change does not declare.",
+      "evidence": [
+        "ev-test"
+      ]
+    },
+    {
+      "id": "dup-a",
+      "kind": "section",
+      "target": "greet",
+      "reason": "The first duplicated section prediction.",
+      "evidence": [
+        "ev-test"
+      ]
+    },
+    {
+      "id": "dup-b",
+      "kind": "section",
+      "target": "greet",
+      "reason": "The second duplicated section prediction.",
+      "evidence": [
+        "ev-test"
+      ]
+    },
+    {
+      "id": "record-missing-evidence",
+      "kind": "record",
+      "target": "api/greet",
+      "reason": "A record citing evidence the envelope does not declare.",
+      "evidence": [
+        "ev-missing"
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "kind": "page",
+      "target": "api/greet",
+      "change": "changed",
+      "span": {
+        "file": "docs/api/greet.md",
+        "startLine": 1,
+        "endLine": 20
+      }
+    },
+    {
+      "kind": "page",
+      "target": "api/greet",
+      "change": "changed",
+      "span": {
+        "file": "docs/api/greet.md",
+        "startLine": 1,
+        "endLine": 4
+      }
+    },
+    {
+      "kind": "section",
+      "target": "greet",
+      "change": "changed",
+      "span": {
+        "file": "docs/api/greet.md",
+        "startLine": 18,
+        "endLine": 12
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-test",
+      "source": {
+        "kind": "test",
+        "origin": "https://ci.example.org/runs/7"
+      },
+      "snapshot": "0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64",
+      "executedAt": "2026-11-28T10:00:00Z",
+      "observation": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "ev-benchmark",
+      "source": {
+        "kind": "benchmark",
+        "origin": "https://bench.example.org/runs/3"
+      },
+      "snapshot": "0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64",
+      "executedAt": "2026-11-01T10:00:00Z",
+      "observation": {
+        "outcome": "passed",
+        "metric": "latency",
+        "unit": "ms",
+        "value": 4
+      }
+    },
+    {
+      "id": "ev-private",
+      "source": {
+        "kind": "ci",
+        "origin": "https://ci.internal.example/runs/9"
+      },
+      "snapshot": "0c63bb1a810b1a389dabc55bcc85e70a46f7aa485ebad9381151cfba07b70f64",
+      "executedAt": "2026-11-28T10:00:00Z",
+      "observation": {
+        "outcome": "passed"
+      }
+    }
+  ]
+}

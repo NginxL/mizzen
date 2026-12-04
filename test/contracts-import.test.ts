@@ -53,6 +53,7 @@ test("the packed entry points export version and the contracts, and nothing else
   assert.deepEqual(Object.keys(contracts).sort(), [
     "CHANGE_ATTESTATION_VERSION",
     "CHANGE_CONFORMANCE_VERSION",
+    "CHANGE_IMPACT_STORY_VERSION",
     "CHANGE_PROOF_CARD_VERSION",
     "CLAIM_COVERAGE_VERSION",
     "CONSUMER_SDK_VERSION",
