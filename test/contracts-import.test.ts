@@ -94,11 +94,12 @@ import type {
   AnalyticsConfig, ApiConfig, CalendarConfig, CalendarLink, ChangeEvent, Chrome, Collection, CollectionSnapshot,
   Component, DataRecord, DatesConfig, Diagnostic, Head, Layout, ListProps, NetworkConfig, Output, Page, PageRecord,
   PageStale, Plugin, RecordPos, RecordProps, ScriptTag, Site, SiteConfig, SiteNetwork, SnapshotConfig, SocialConfig,
-  SourcePos, StaleConfig,
+  SourceIdentity, SourceIdentityInput, SourcePos, StaleConfig,
 } from "@velella/mizzen/contracts";
 
 export const engine: string = version;
 export const theme: [number, number] = [THEME_CONTRACT_MAJOR, THEME_CONTRACT_MINOR];
+export type Resolve = (input: SourceIdentityInput) => readonly SourceIdentity[];
 export type Surface = [SourcePos, Diagnostic, SiteConfig, Page, Site, Output, Plugin, Layout, Chrome, Component];
 export type Data = [Collection, DataRecord, RecordPos, PageRecord, RecordProps, ListProps];
 export type Publishing = [ApiConfig, CalendarConfig, CalendarLink, ChangeEvent, CollectionSnapshot, DatesConfig,

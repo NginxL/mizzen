@@ -2,7 +2,8 @@
  * The knowledge graph contract: a versioned snapshot of nodes and edges over the site model, every node and edge
  * carrying the source position it was read from. A snapshot is immutable and identified by `snapshot.id`, so two
  * builds are never merged by accident. An edge whose source or target is not a node of the same snapshot is invalid
- * and is rejected by the builder, never written to a graph.
+ * and is rejected by the builder, never written to a graph. A node or edge read through a namespaced host also
+ * carries its fully qualified source identity, so two repositories that use the same local id stay distinct.
  */
 import type { SourcePos } from "./source.ts";
 
@@ -77,6 +78,8 @@ export interface GraphNode {
   readonly label: string;
   /** Where the node was read from. */
   readonly pos?: SourcePos;
+  /** The fully qualified source identity from {@link resolveSourceIdentities}, when a namespaced host resolved it. */
+  readonly source?: string;
   /** The page URL or evidence address the node points readers at. */
   readonly url?: string;
   /** The node's structured metadata, already public: no secret values or machine-local paths. */
@@ -98,6 +101,8 @@ export interface GraphEdge {
   readonly kind: GraphEdgeKind;
   /** Where the relationship is written in the source. */
   readonly pos?: SourcePos;
+  /** The fully qualified source identity from {@link resolveSourceIdentities}, when a namespaced host resolved it. */
+  readonly source?: string;
   /** The builder unit that owns the edge, so a refresh reuses every unchanged unit. */
   readonly unit?: string;
 }

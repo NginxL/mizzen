@@ -1,0 +1,56 @@
+{
+  "repositories": [
+    {
+      "namespace": "velella-sh-mizzen",
+      "id": "mizzen",
+      "commit": "1a2b3c4d5e6f",
+      "root": "/host/engine",
+      "display": "Mizzen",
+      "pos": { "file": "repos.yml", "line": 1, "column": 1, "endLine": 1, "endColumn": 40 }
+    },
+    {
+      "namespace": "velella-sh-lateen",
+      "id": "lateen",
+      "commit": "6f5e4d3c2b1a",
+      "root": "/host/theme",
+      "display": "Lateen",
+      "pos": { "file": "repos.yml", "line": 2, "column": 1, "endLine": 2, "endColumn": 40 }
+    }
+  ],
+  "references": [
+    {
+      "file": "/host/engine/docs/index.md",
+      "pos": { "file": "docs/index.md", "line": 1, "column": 1, "endLine": 1, "endColumn": 20 },
+      "target": { "kind": "repository" }
+    },
+    {
+      "file": "/host/engine/docs/index.md",
+      "pos": { "file": "docs/index.md", "line": 2, "column": 1, "endLine": 2, "endColumn": 20 },
+      "target": { "kind": "commit" }
+    },
+    {
+      "file": "/host/engine/docs/index.md",
+      "pos": { "file": "docs/index.md", "line": 4, "column": 1, "endLine": 4, "endColumn": 20 },
+      "target": { "kind": "path", "path": "README.md" }
+    },
+    {
+      "file": "/host/engine/docs/index.md",
+      "pos": { "file": "docs/index.md", "line": 6, "column": 1, "endLine": 6, "endColumn": 20 },
+      "target": { "kind": "symbol", "path": "src/source/spans.ts", "symbol": "spanFromPosition" }
+    },
+    {
+      "file": "/host/engine/docs/index.md",
+      "pos": { "file": "docs/index.md", "line": 8, "column": 1, "endLine": 8, "endColumn": 20 },
+      "target": { "kind": "block", "path": "docs/index.md", "block": { "line": 5, "column": 1 } }
+    },
+    {
+      "file": "/host/engine/docs/index.md",
+      "pos": { "file": "docs/index.md", "line": 10, "column": 1, "endLine": 10, "endColumn": 20 },
+      "target": { "kind": "record", "path": "data/findings.yml", "record": "ebb-node-18" }
+    },
+    {
+      "file": "/host/theme/layouts/doc.ts",
+      "pos": { "file": "layouts/doc.ts", "line": 1, "column": 1, "endLine": 1, "endColumn": 40 }
+    }
+  ]
+}

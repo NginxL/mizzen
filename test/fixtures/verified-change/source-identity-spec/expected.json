@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "format": 1,
+  "identities": [
+    {
+      "id": "velella-sh-lateen/lateen@6f5e4d3c2b1a:layouts/doc.ts",
+      "kind": "path",
+      "namespace": "velella-sh-lateen",
+      "repository": "lateen",
+      "commit": "6f5e4d3c2b1a",
+      "pos": {
+        "file": "layouts/doc.ts",
+        "line": 1,
+        "column": 1,
+        "endLine": 1,
+        "endColumn": 40
+      },
+      "path": "layouts/doc.ts"
+    },
+    {
+      "id": "velella-sh-mizzen/mizzen",
+      "kind": "repository",
+      "namespace": "velella-sh-mizzen",
+      "repository": "mizzen",
+      "commit": "1a2b3c4d5e6f",
+      "pos": {
+        "file": "docs/index.md",
+        "line": 1,
+        "column": 1,
+        "endLine": 1,
+        "endColumn": 20
+      }
+    },
+    {
+      "id": "velella-sh-mizzen/mizzen@1a2b3c4d5e6f",
+      "kind": "commit",
+      "namespace": "velella-sh-mizzen",
+      "repository": "mizzen",
+      "commit": "1a2b3c4d5e6f",
+      "pos": {
+        "file": "docs/index.md",
+        "line": 2,
+        "column": 1,
+        "endLine": 2,
+        "endColumn": 20
+      }
+    },
+    {
+      "id": "velella-sh-mizzen/mizzen@1a2b3c4d5e6f:README.md",
+      "kind": "path",
+      "namespace": "velella-sh-mizzen",
+      "repository": "mizzen",
+      "commit": "1a2b3c4d5e6f",
+      "pos": {
+        "file": "docs/index.md",
+        "line": 4,
+        "column": 1,
+        "endLine": 4,
+        "endColumn": 20
+      },
+      "path": "README.md"
+    },
+    {
+      "id": "velella-sh-mizzen/mizzen@1a2b3c4d5e6f:data/findings.yml!ebb-node-18",
+      "kind": "record",
+      "namespace": "velella-sh-mizzen",
+      "repository": "mizzen",
+      "commit": "1a2b3c4d5e6f",
+      "pos": {
+        "file": "docs/index.md",
+        "line": 10,
+        "column": 1,
+        "endLine": 10,
+        "endColumn": 20
+      },
+      "path": "data/findings.yml",
+      "record": "ebb-node-18"
+    },
+    {
+      "id": "velella-sh-mizzen/mizzen@1a2b3c4d5e6f:docs/index.md:5:1",
+      "kind": "block",
+      "namespace": "velella-sh-mizzen",
+      "repository": "mizzen",
+      "commit": "1a2b3c4d5e6f",
+      "pos": {
+        "file": "docs/index.md",
+        "line": 8,
+        "column": 1,
+        "endLine": 8,
+        "endColumn": 20
+      },
+      "path": "docs/index.md",
+      "block": "5:1"
+    },
+    {
+      "id": "velella-sh-mizzen/mizzen@1a2b3c4d5e6f:src/source/spans.ts#spanFromPosition",
+      "kind": "symbol",
+      "namespace": "velella-sh-mizzen",
+      "repository": "mizzen",
+      "commit": "1a2b3c4d5e6f",
+      "pos": {
+        "file": "docs/index.md",
+        "line": 6,
+        "column": 1,
+        "endLine": 6,
+        "endColumn": 20
+      },
+      "path": "src/source/spans.ts",
+      "symbol": "spanFromPosition"
+    }
+  ],
+  "problems": []
+}
