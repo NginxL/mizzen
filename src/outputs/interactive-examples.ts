@@ -64,6 +64,7 @@ export const interactiveExamples: Output = {
         files.push({ path: `examples/${example.name}/fallback.html`, contents: `${example.fallback.html}\n` });
       }
     }
+    if (rows.length === 0) return [];
     files.sort((a, b) => byCodePoint(a.path, b.path));
     return [
       ...files,
