@@ -10,6 +10,7 @@
  * Everything a transaction needs to be checked is in the document: a planner that loses a hash, a
  * span, or an invariant cannot silently turn the edit into an unchecked write.
  */
+import type { RepositoryIdentity, SourcePos } from "./source.ts";
 
 /** The transaction format version. Only 1 exists. */
 export type EditTransactionVersion = 1;
@@ -280,4 +281,96 @@ export interface EditRollbackResult {
   readonly restored: readonly string[];
   /** Files left alone because an independent edit changed them after the transaction. */
   readonly preserved: readonly string[];
+}
+
+/**
+ * The portable Verified Change Envelope (#1581, #1586).
+ *
+ * One envelope names where a change came from, the base and target snapshots it moves between, the
+ * scope it may touch, the evidence it cites, and the acceptance checks that prove it. The base and
+ * target snapshots and the scope are the edit-transaction shapes, so a transaction and an envelope
+ * describe the same change without a second vocabulary.
+ *
+ * `parseChangeEnvelope` in `../verified-change/envelope.ts` validates untrusted input against
+ * `schema/change-envelope.schema.json`, fills every derived id, and sorts every list, so two
+ * producers that assemble the same change give byte-identical canonical JSON.
+ */
+
+/** The ChangeEnvelope format version. Only 1 exists. */
+export type ChangeEnvelopeVersion = 1;
+
+/** Where a change came from: the pinned repository and the file it names. */
+export interface ChangeEnvelopeSource {
+  /** Stable repository id, commit, and build hash; the same triple every snapshot names. */
+  readonly repository: RepositoryIdentity;
+  /** The changed file relative to the repository root, with forward slashes. */
+  readonly path: string;
+  /** The exact source position the change starts at, when the producer has one. */
+  readonly span?: SourcePos;
+}
+
+/** A snapshot with the id the parser derives from its files. */
+export interface ChangeEnvelopeSnapshot extends EditTransactionSnapshot {
+  /** SHA-256 over the sorted file hashes, computed by the parser. */
+  readonly id: string;
+}
+
+/** One evidence reference, bound to the snapshot it was produced from. */
+export interface ChangeEnvelopeEvidence {
+  /** Stable id, unique in the envelope. */
+  readonly id: string;
+  /** Where the evidence lives: a repository path, receipt id, or public URL. */
+  readonly ref: string;
+  /** The snapshot id the evidence was produced against. */
+  readonly snapshot: string;
+}
+
+/** One acceptance check and the evidence that proves it. */
+export interface ChangeEnvelopeAcceptance {
+  /** Stable id, unique in the envelope. */
+  readonly id: string;
+  /** What must be true, in one sentence. */
+  readonly statement: string;
+  /** The id of the check that proves the statement. */
+  readonly check: string;
+  /** The evidence ids that back the check; every id must exist in `evidence`. */
+  readonly evidence?: readonly string[];
+}
+
+/** The canonical, validated envelope. */
+export interface ChangeEnvelope {
+  /** The format version, always 1. */
+  readonly version: ChangeEnvelopeVersion;
+  /** SHA-256 of the canonical envelope without this field; the same content gives the same id. */
+  readonly id: string;
+  /** The pinned repository and the changed file. */
+  readonly source: ChangeEnvelopeSource;
+  /** The snapshot before the change. */
+  readonly base: ChangeEnvelopeSnapshot;
+  /** The snapshot after the change. */
+  readonly target: ChangeEnvelopeSnapshot;
+  /** The semantic references the change may touch. */
+  readonly scope: EditTransactionScope;
+  /** Cited evidence, sorted by id. */
+  readonly evidence: readonly ChangeEnvelopeEvidence[];
+  /** Acceptance checks, sorted by id. */
+  readonly acceptance: readonly ChangeEnvelopeAcceptance[];
+}
+
+/** One reason an envelope was refused. */
+export interface ChangeEnvelopeProblem {
+  /** JSON Pointer to the offending value, such as `/base`; `""` is the whole document. */
+  readonly path: string;
+  /** Stable identifier, such as `change-envelope.missing-base`. */
+  readonly code: string;
+  /** What is wrong and what to write instead, in one sentence. */
+  readonly message: string;
+}
+
+/** The result of parsing an untrusted envelope document. */
+export interface ChangeEnvelopeParseResult {
+  /** The validated envelope; present exactly when `problems` is empty. */
+  readonly envelope?: ChangeEnvelope;
+  /** Every problem found, in document order; empty when the envelope is valid. */
+  readonly problems: readonly ChangeEnvelopeProblem[];
 }

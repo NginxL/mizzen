@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "description": "Every fixture and the result the installed schema and parser must give for it; problems record the JSON Pointer and the stable code, and the test reads the message from the parser.",
+  "cases": [
+    {
+      "fixture": "valid.json",
+      "id": "505f517661a711081a8b18a5619109987fca1a29c3c650c85133ebb11a77b516",
+      "canonical": "valid.canonical.json",
+      "problems": []
+    },
+    {
+      "fixture": "missing-base.json",
+      "problems": [
+        {
+          "path": "/base",
+          "code": "change-envelope.missing-base"
+        }
+      ]
+    },
+    {
+      "fixture": "invalid-scope.json",
+      "problems": [
+        {
+          "path": "/scope/pages/0",
+          "code": "change-envelope.invalid-scope"
+        },
+        {
+          "path": "/scope/files/0",
+          "code": "change-envelope.invalid-scope"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "source": {
+    "repository": {
+      "id": "velella-sh-mizzen",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "build": "5555555555555555555555555555555555555555555555555555555555555555"
+    },
+    "path": "docs/guide/install.md"
+  },
+  "base": {
+    "files": {
+      "docs/guide/install.md": "1111111111111111111111111111111111111111111111111111111111111111",
+      "mizzen.yml": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  },
+  "target": {
+    "files": {
+      "docs/guide/install.md": "3333333333333333333333333333333333333333333333333333333333333333",
+      "mizzen.yml": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  },
+  "scope": {
+    "pages": ["  "],
+    "blocks": ["install-steps"],
+    "symbols": [],
+    "records": [],
+    "files": ["../outside.md"]
+  },
+  "evidence": [],
+  "acceptance": [
+    {
+      "id": "install-tests",
+      "statement": "The install page still builds and its tests pass.",
+      "check": "test/install.test.ts"
+    }
+  ]
+}

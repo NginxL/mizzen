@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://velella.sh/mizzen/schema/change-envelope.schema.json",
+  "title": "Mizzen change envelope",
+  "description": "One portable, verified change: a pinned source, base and target snapshots, scope, evidence references, and acceptance checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "source", "base", "target", "scope", "evidence", "acceptance"],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).*\\S.*$"
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "path"],
+      "properties": {
+        "repository": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "commit", "build"],
+          "properties": {
+            "id": { "$ref": "#/$defs/text" },
+            "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+            "build": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        },
+        "path": { "$ref": "#/$defs/path" },
+        "span": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "line", "column", "endLine", "endColumn"],
+          "properties": {
+            "file": { "$ref": "#/$defs/path" },
+            "line": { "type": "integer", "minimum": 1 },
+            "column": { "type": "integer", "minimum": 1 },
+            "endLine": { "type": "integer", "minimum": 1 },
+            "endColumn": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "files": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/path" },
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "files": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/path" },
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pages", "blocks", "symbols", "records", "files"],
+      "properties": {
+        "pages": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "blocks": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "symbols": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "records": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "files": { "type": "array", "items": { "$ref": "#/$defs/path" } }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "ref", "snapshot"],
+        "properties": {
+          "id": { "$ref": "#/$defs/text" },
+          "ref": { "$ref": "#/$defs/text" },
+          "snapshot": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "acceptance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "statement", "check"],
+        "properties": {
+          "id": { "$ref": "#/$defs/text" },
+          "statement": { "$ref": "#/$defs/text" },
+          "check": { "$ref": "#/$defs/text" },
+          "evidence": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+        }
+      }
+    }
+  }
+}
