@@ -222,6 +222,14 @@ test("#1632 a private source path and an absolute span are left out of the repor
   assert.ok(!verifiedDiffShareJson(report).includes("/Users/"));
 });
 
+test("#1632 a content path outside the repository root is refused before it can reach public output", () => {
+  const input = copy(fixture<VerifiedDiffShareInput>("input.json"));
+  input.base["/absolute.md"] = "secret\n";
+  const result = createVerifiedDiffShare(input as unknown as VerifiedDiffShareInput);
+  assert.equal(result.report, undefined);
+  assert.deepEqual(observed(result.problems), [{ path: "/base//absolute.md", code: "verified-diff-share.invalid-path" }]);
+});
+
 test("#1632 every refused variant carries its pinned code and pointer", () => {
   const expected = fixture<{ problems: Record<string, readonly { path: string; code: string }[]> }>("expected.json");
   const base = fixture<VerifiedDiffShareInput>("input.json") as unknown as MutableInput;
