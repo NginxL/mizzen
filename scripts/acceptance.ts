@@ -254,8 +254,8 @@ export async function run(argv: readonly string[]): Promise<number> {
         const dir = join(base, id);
         mkdirSync(dir, { recursive: true });
         try {
-          entry.run({ dir, mizzen: runner(bin) });
-          results.push({ id, ok: true });
+          const detail = entry.run({ dir, mizzen: runner(bin) });
+          results.push({ id, ok: true, ...(detail === undefined ? {} : { detail }) });
         } catch (error) {
           results.push({ id, ok: false, detail: error instanceof Error ? error.message.split("\n")[0] : String(error) });
         }

@@ -2671,6 +2671,13 @@
       "epic": 1462
     },
     {
+      "id": "jupyter-notebooks",
+      "title": "Import saved Jupyter notebooks",
+      "status": "shipped",
+      "case": "acc-030-jupyter-notebooks",
+      "epic": 1569
+    },
+    {
       "id": "fix-the-data-benchmark",
       "title": "Gate the data benchmark on CPU time, rebuild one record faster, and publish its history",
       "status": "shipped",
