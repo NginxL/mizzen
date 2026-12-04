@@ -152,7 +152,7 @@ export type Publishing = [ApiConfig, CalendarConfig, CalendarLink, ChangeEvent, 
 });
 
 test("package.json exposes only the public entries and the manifest, all built", () => {
-  assert.deepEqual(Object.keys(manifest.exports).sort(), [".", "./contracts", "./package.json", "./reports"].sort());
+  assert.deepEqual(Object.keys(manifest.exports).sort(), [".", "./contracts", "./package.json", "./redirect-formats", "./reports"]);
   assert.ok(manifest.files.includes("dist"), "dist is packed");
   for (const [subpath, target] of Object.entries(manifest.exports)) {
     if (subpath === "./package.json") {

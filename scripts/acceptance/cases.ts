@@ -14,6 +14,7 @@ import { write as writeOrgPages } from "../../fixtures/org-pages/generate.ts";
 import { deepStrictEqual, equal } from "node:assert/strict";
 import type { TranslationReviewReport } from "../../src/contracts/translation.ts";
 import { algoliaIndexMigration } from "./algolia-index-migration.ts";
+import { acceptRedirectFormats } from "./redirect-formats.ts";
 
 /** Runs one CLI command and returns its exit status and output. */
 export interface RunResult {
@@ -2204,6 +2205,7 @@ const jupyterNotebooks: AcceptanceCase = {
 export const CASES: readonly AcceptanceCase[] = [
   translationReview,
   checkReports,
+  { id: "acc-030-redirect-formats", title: "Round-trip hosting redirect formats", run: acceptRedirectFormats },
   externalEvidence,
   coverageDrivenAuthoring,
   blog,

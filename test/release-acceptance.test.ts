@@ -134,6 +134,12 @@ test("the committed scope preserves the original 290 issue mappings and proofs f
   assert.deepEqual(validateScope(parsed.scope, CASE_IDS, CHANGELOG, files), []);
 });
 
+test("the release gate schedules the redirect formats scenario", () => {
+  const { scope } = parseScope(readFileSync(join(ROOT, "release/scope.json"), "utf8"));
+  assert.ok(scope?.features.some((feature) => feature.case === "acc-030-redirect-formats" && feature.status === "shipped"));
+  assert.ok(CASE_IDS.includes("acc-030-redirect-formats"));
+});
+
 test("the 0.2.7 matrix has exactly 100 features: each epic ships its roadmap count, each with a public case and a test", () => {
   const parsed = parseScope(readFileSync(join(ROOT, "release/scope.json"), "utf8"));
   assert.ok(parsed.scope);

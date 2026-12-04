@@ -67,7 +67,7 @@ function reportedBlocks(source: string, diagnostics: readonly Diagnostic[]): Imp
  * when it does not.
  */
 export function accuracyReport(
-  pages: readonly ImportedPage[],
+  pages: readonly Pick<ImportedPage, "source" | "blocks">[],
   mappings: readonly ImportMapping[],
   diagnostics: readonly Diagnostic[],
 ): AccuracyReport {

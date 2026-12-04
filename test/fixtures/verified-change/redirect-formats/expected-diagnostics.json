@@ -1,0 +1,11 @@
+[
+  ["redirect-format.shadowed-rule", 4, 1],
+  ["redirect-format.incompatible-rule", 5, 1],
+  ["redirect-format.loop", 6, 1],
+  ["redirect-format.loop", 7, 1],
+  ["redirect-format.loop", 8, 1],
+  ["redirect-format.unsupported-rule", 9, 1],
+  ["redirect-format.unsupported-rule", 10, 1],
+  ["redirect-format.unsupported-rule", 11, 1],
+  ["redirect-format.incompatible-rule", 12, 1]
+]

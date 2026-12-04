@@ -264,6 +264,8 @@ export async function run(argv: readonly string[]): Promise<number> {
       rmSync(base, { recursive: true, force: true });
     }
     for (const result of results) if (!result.ok) problems.push(`case ${result.id} failed: ${result.detail ?? ""}`);
+    const executed = new Set(results.map(({ id }) => id));
+    for (const id of selected) if (!executed.has(id)) problems.push(`case ${id} did not run`);
   }
 
   const text = summaryOf({

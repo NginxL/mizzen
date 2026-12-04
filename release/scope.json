@@ -2702,6 +2702,15 @@
       "status": "shipped",
       "test": "test/benchmark-publish.test.ts",
       "epic": 1464
+    },
+    {
+      "id": "redirect-format-interoperability",
+      "title": "Read and write hosting redirect formats",
+      "status": "shipped",
+      "case": "acc-030-redirect-formats",
+      "epic": 1575,
+      "issue": 1727,
+      "release": "0.3.0"
     }
   ]
 }

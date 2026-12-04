@@ -29,7 +29,7 @@ export class JsonPositionError extends Error {
 }
 
 /** Reads `text` into a positioned tree. Throws {@link JsonPositionError} on malformed input. */
-export function parseJsonWithPositions(text: string, file: string): JsonNode {
+export function parseJsonWithPositions(text: string, file: string, rejectDuplicates = false): JsonNode {
   let index = 0;
   let line = 1;
   let column = 1;
@@ -105,6 +105,7 @@ export function parseJsonWithPositions(text: string, file: string): JsonNode {
         const keyStart = point();
         const key = string();
         const keySpan = pos(keyStart, point());
+        if (rejectDuplicates && members.has(key)) throw new JsonPositionError(`Duplicate key ${JSON.stringify(key)}`, keySpan);
         whitespace();
         if (text[index] !== ":") fail("Expected a colon");
         advance();

@@ -1,0 +1,14 @@
+{
+  "redirects": [
+    {
+      "source": "/docs/z-last",
+      "destination": "/docs/final#top",
+      "statusCode": 301
+    },
+    {
+      "source": "/docs/old",
+      "destination": "/docs/new",
+      "statusCode": 302
+    }
+  ]
+}
