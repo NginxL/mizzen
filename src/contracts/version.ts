@@ -36,3 +36,6 @@ export const CONSUMER_SDK_VERSION = 1;
 
 /** The Independent Producer SDK: the assembly, validation, and writing surface an external generator calls. */
 export const PRODUCER_SDK_VERSION = 1;
+
+/** The Public Stability and Migration format: one surface snapshot, its migration, and its compatibility report. */
+export const STABILITY_CONTRACT_VERSION = 1;

@@ -61,6 +61,7 @@ test("the packed entry points export version and the contracts, and nothing else
     "POLICY_DECISION_VERSION",
     "PRODUCER_SDK_VERSION",
     "SANDBOX_PROFILE_VERSION",
+    "STABILITY_CONTRACT_VERSION",
     "THEME_CONTRACT_MAJOR",
     "THEME_CONTRACT_MINOR",
     "TOOL_CONTRACT_VERSION",
