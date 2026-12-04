@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "task": {
+    "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "goal": "Publish a proof from a local file"
+  },
+  "snapshot": {
+    "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "data": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "config": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "tooling": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "id": "b57c9a8375ec215bec29b2ea7e96c0b7b5dffc36812812d8ccce77794a49d1ea"
+  },
+  "events": [
+    {
+      "sequence": 0,
+      "parent": null,
+      "stage": "edit",
+      "kind": "edit",
+      "capability": "edit.apply",
+      "status": "ok",
+      "inputHash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "result": "/Users/armin/private/proof.json"
+    }
+  ],
+  "receipts": []
+}

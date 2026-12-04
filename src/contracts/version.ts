@@ -63,3 +63,6 @@ export const VERIFIED_DIFF_SHARE_VERSION = 1;
 
 /** The local extension manifest format: capabilities, the requested permissions, and the entry digest. */
 export const EXTENSION_MANIFEST_VERSION = 1;
+
+/** The Agent Handoff Proof: the shareable bundle of task, change, evidence, checks, remaining work, and replayable trace. */
+export const AGENT_HANDOFF_VERSION = 1;
