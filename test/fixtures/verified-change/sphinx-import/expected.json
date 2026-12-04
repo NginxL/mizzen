@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "format": "mizzen-sphinx-import",
+  "config": "title: Orbit\n",
+  "files": [
+    {
+      "source": "conf.py",
+      "kind": "config",
+      "destination": "mizzen.yml",
+      "reason": "merged into mizzen.yml"
+    },
+    {
+      "source": "guide/advanced.rst",
+      "kind": "content",
+      "destination": "guide/advanced.md",
+      "url": "/guide/advanced/"
+    },
+    {
+      "source": "guide/setup.rst",
+      "kind": "content",
+      "destination": "guide/setup.md",
+      "url": "/guide/setup/"
+    },
+    {
+      "source": "images/orbit.svg",
+      "kind": "asset",
+      "destination": "images/orbit.svg",
+      "url": "/images/orbit.svg"
+    },
+    {
+      "source": "index.rst",
+      "kind": "content",
+      "destination": "index.md",
+      "url": "/"
+    }
+  ],
+  "navigation": "main:\n  - title: Guide\n    children:\n      - title: Install Orbit\n        url: /guide/setup/\n      - title: Advanced setup\n        url: /guide/advanced/\n",
+  "diagnostics": [
+    {
+      "id": "import.directive-unsupported",
+      "severity": "warning",
+      "message": "directive `raw` has no destination equivalent; its source is kept as a code block.",
+      "pos": {
+        "file": "index.rst",
+        "line": 20,
+        "column": 1,
+        "endLine": 22,
+        "endColumn": 38
+      }
+    }
+  ]
+}
