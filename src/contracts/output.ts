@@ -364,3 +364,56 @@ export interface PreviewComment {
   /** SHA-256 of the body, so a consumer updates only when it differs. */
   readonly hash: string;
 }
+
+/** A format an offline export writes. */
+export type OfflineExportFormat = "pdf" | "html";
+
+/** The selection an offline export is pinned to, so two runs with the same scope produce the same artifact. */
+export interface OfflineExportScope {
+  /** Audiences the export may contain; empty is the public default. */
+  readonly audience: readonly string[];
+  /** The page language the export contains. */
+  readonly locale: string;
+  /** The engine version that wrote the export. */
+  readonly version: string;
+  /** The formats the export writes. */
+  readonly formats: readonly OfflineExportFormat[];
+  /** The reference date the build used, from `--as-of`; absent when the build used no reference date. */
+  readonly asOf?: string;
+}
+
+/** The document metadata a reader sees, derived from site metadata and never from the clock or a local path. */
+export interface OfflineExportMetadata {
+  /** The document title: the site title. */
+  readonly title: string;
+  /** The document language, a BCP 47 tag. */
+  readonly lang: string;
+  /** The engine version that wrote the export. */
+  readonly version: string;
+  /** The site description, when it has one. */
+  readonly description?: string;
+}
+
+/** One page the export contains, in reading order. */
+export interface OfflineExportPage {
+  /** The page's output URL, including `base`. */
+  readonly url: string;
+  /** The source file relative to the site root, with `/` separators. */
+  readonly source: string;
+  readonly title: string;
+  /** The page language, a BCP 47 tag. */
+  readonly lang: string;
+  /** SHA-256 of the page's Markdown, which pins the content the export was built from. */
+  readonly hash: string;
+}
+
+/** The snapshot-bound manifest of one offline export: what it contains and the hashes that identify it. */
+export interface OfflineExportManifest {
+  readonly version: 1;
+  readonly scope: OfflineExportScope;
+  readonly metadata: OfflineExportMetadata;
+  /** Every page, in the declared reading order. */
+  readonly pages: readonly OfflineExportPage[];
+  /** SHA-256 of the manifest without this field. */
+  readonly snapshot: string;
+}

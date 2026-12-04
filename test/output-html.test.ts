@@ -5,6 +5,7 @@ import type { Page, Site } from "../src/contracts/index.ts";
 import type { OutputContext, OutputFile } from "../src/contracts/output.ts";
 import { buildModel } from "../src/model/build.ts";
 import { html } from "../src/outputs/html.ts";
+import { manifestFile } from "../src/outputs/offline/manifest.ts";
 
 const pos = { file: "guide/install.md", line: 1, column: 1, endLine: 1, endColumn: 1 };
 
@@ -121,4 +122,18 @@ test("the files come back sorted by path, whatever order the model listed the pa
   const model = site("", [page("/b/", "doc"), page("/a/c/", "doc"), page("/a/", "doc")]);
   const files = await html.run(model, ctx);
   assert.deepEqual(files.map((f) => f.path), ["a/c/index.html", "a/index.html", "b/index.html"]);
+});
+
+test("an offline export manifest file is LF-terminated JSON whose snapshot pins its own fields", async () => {
+  const root = fileURLToPath(new URL("../fixtures/docs-site", import.meta.url));
+  const { site: model } = await buildModel(root);
+  const first = manifestFile(model, { formats: ["html"] });
+  assert.equal(first.path, "offline-export.json");
+  assert.ok(first.contents.endsWith("\n") && !first.contents.includes("\r"));
+  const parsed = JSON.parse(first.contents) as { snapshot: string; scope: { formats: string[] }; pages: { url: string }[] };
+  assert.deepEqual(parsed.scope.formats, ["html"]);
+  assert.ok(parsed.pages.some((page) => page.url === "/quickstart/"));
+  const second = manifestFile(model, { formats: ["html"] });
+  assert.equal(second.contents, first.contents, "the same model writes the same bytes");
+  assert.match(parsed.snapshot, /^[0-9a-f]{64}$/);
 });
