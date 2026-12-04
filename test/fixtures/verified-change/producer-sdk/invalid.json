@@ -1,0 +1,62 @@
+{
+  "change": {
+    "source": {
+      "repository": {
+        "id": "velella-sh-mizzen",
+        "commit": "0123456789abcdef0123456789abcdef01234567",
+        "build": "5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "path": "docs/guide/install.md"
+    },
+    "base": {
+      "docs/guide/install.md": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "target": {
+      "docs/guide/install.md": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "scope": {
+      "pages": [],
+      "blocks": [],
+      "symbols": [],
+      "records": [],
+      "files": ["docs/guide/install.md"]
+    },
+    "evidence": [],
+    "acceptance": [
+      {
+        "id": "install-tests",
+        "statement": "The install page still builds and its tests pass.",
+        "check": "test/install.test.ts",
+        "evidence": ["test-install"]
+      }
+    ]
+  },
+  "bundle": {
+    "source": {
+      "identity": {
+        "id": "velella-sh-mizzen",
+        "commit": "0123456789abcdef0123456789abcdef01234567",
+        "build": "5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "snapshot": "snapshot-2026-05-01"
+    },
+    "policy": {
+      "public": true,
+      "audiences": []
+    },
+    "graph": {
+      "version": 1
+    },
+    "evidence": {
+      "version": 1
+    },
+    "files": [
+      {
+        "path": "notes/private.md",
+        "mediaType": "text/markdown",
+        "visibility": "restricted",
+        "content": "# Private\n"
+      }
+    ]
+  }
+}
