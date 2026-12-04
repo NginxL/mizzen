@@ -1,4 +1,13 @@
 /** The verification surface: plan, claims, evidence, bounded checks, proof, independent verification, and receipt. */
+export {
+  attestationStatement,
+  canonicalChangeAttestation,
+  changeEnvelopeSubject,
+  parseChangeAttestation,
+  signChangeAttestation,
+  verificationReceiptSubject,
+  verifyChangeAttestation,
+} from "./attestation.ts";
 export { bindClaims, canComplete, completionOf, verificationVerdict, type ClaimEvidenceInput, type CompletionResult, type VerdictInput } from "./evidence.ts";
 export { normalizeExampleOutput, verifyExample, type ExampleVerification, type VerificationExample } from "./examples.ts";
 export { planIsComplete, planVerification, type VerificationCheckSpec } from "./plan.ts";
