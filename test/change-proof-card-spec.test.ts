@@ -1,4 +1,4 @@
-// acc-030-change-proof-card contract: the checked-in inputs are a valid envelope plus a version 2 receipt, the
+// acc-030-change-proof-card contract: the checked-in inputs are a valid envelope plus a version 1 receipt, the
 // expected cases name the status and codes each artifact gives, and the canonical JSON and SVG follow the public
 // shape. The private page in the scope proves the public filter runs; the card files never carry it.
 import assert from "node:assert/strict";
@@ -8,11 +8,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { ChangeProofCard } from "../src/contracts/change-proof-card.ts";
 import type { ChangeEnvelope } from "../src/contracts/edit-transaction.ts";
-import type { VerificationProof } from "../src/contracts/verification.ts";
+import type { VerificationReceipt } from "../src/contracts/verification.ts";
 import { CHANGE_PROOF_CARD_VERSION } from "../src/contracts/version.ts";
 import { canonicalJson } from "../src/data/lock.ts";
 import { readXml } from "../src/social/xml.ts";
-import { proofHashMatches } from "../src/verification/proof.ts";
+import { VERIFICATION_RECEIPT_VERSION, verifyVerificationReceipt } from "../src/verification/receipt.ts";
 import { parseChangeEnvelope } from "../src/verified-change/envelope.ts";
 
 const DIR = fileURLToPath(new URL("./fixtures/verified-change/change-proof-card/", import.meta.url));
@@ -29,7 +29,8 @@ interface Case {
 
 interface Input {
   readonly envelope: unknown;
-  readonly receipt: VerificationProof;
+  readonly receipt: VerificationReceipt;
+  readonly artifacts?: Readonly<Record<string, string>>;
   readonly link: string;
 }
 
@@ -51,20 +52,31 @@ function envelope(input: Input): ChangeEnvelope {
   return parsed.envelope;
 }
 
+/** The status the contracts alone support: receipt verified, subject matched, and every acceptance check required. */
+function derivedStatus(input: Input): ChangeProofCard["verification"]["status"] {
+  const parsed = envelope(input);
+  const verified = verifyVerificationReceipt(input.receipt, input.artifacts ?? {});
+  const required = new Set(input.receipt.required);
+  const subject = input.receipt.subject.id === parsed.id && input.receipt.subject.snapshot === parsed.target.id;
+  return verified.ok && subject && parsed.acceptance.every((acceptance) => required.has(acceptance.check))
+    ? "verified"
+    : "unverified";
+}
+
 /** The stable codes a list reports. */
 function codes(problems: readonly { readonly code: string }[]): readonly string[] {
   return [...new Set(problems.map((problem) => problem.code))].sort();
 }
 
-test("the fixture is versioned and every input envelope is valid", () => {
+test("the fixture is versioned and every input envelope and receipt is valid", () => {
   assert.equal(EXPECTED.version, CHANGE_PROOF_CARD_VERSION);
   assert.equal(CHANGE_PROOF_CARD_VERSION, 1);
-  assert.ok(EXPECTED.cases.length >= 5);
+  assert.ok(EXPECTED.cases.length >= 6);
   for (const entry of EXPECTED.cases) {
     const input = fixture<Input>(entry.input);
     const parsed = envelope(input);
-    assert.equal(input.receipt.version, 2, entry.id);
-    assert.match(input.receipt.proofHash, /^[0-9a-f]{64}$/u);
+    assert.equal(input.receipt.version, VERIFICATION_RECEIPT_VERSION, entry.id);
+    assert.match(input.receipt.id, /^[0-9a-f]{64}$/u);
     assert.ok(parsed.scope.pages.includes("/Users/example/private-page/"), `${entry.id} keeps the private page in the fixture`);
   }
 });
@@ -72,16 +84,7 @@ test("the fixture is versioned and every input envelope is valid", () => {
 test("every case names a derived status, a verification code, and a publication code", () => {
   for (const entry of EXPECTED.cases) {
     const input = fixture<Input>(entry.input);
-    const parsed = envelope(input);
-    const matches = proofHashMatches(input.receipt);
-    const commit = input.receipt.transaction.commit === parsed.source.repository.commit;
-    const changed = new Map(input.receipt.transaction.files.map((file) => [file.path, file]));
-    const snapshots = [...Object.keys(parsed.base.files), ...Object.keys(parsed.target.files)].every((path) => {
-      const file = changed.get(path);
-      return file !== undefined && file.before === (parsed.base.files[path] ?? null) && file.after === (parsed.target.files[path] ?? null);
-    });
-    const derived = matches && commit && snapshots && input.receipt.verdict === "proved" ? "verified" : "unverified";
-    assert.equal(derived, entry.status, `${entry.id} has the derived status`);
+    assert.equal(derivedStatus(input), entry.status, `${entry.id} has the derived status`);
     assert.equal(entry.status === "verified", entry.codes.length === 0, `${entry.id} is verified exactly without problems`);
     for (const code of [...entry.codes, ...entry.publication]) assert.match(code, /^change-proof-card\./u, `${entry.id} names a stable code`);
     if (entry.status === "unverified") assert.ok(entry.codes.length > 0, `${entry.id} names why it is unverified`);

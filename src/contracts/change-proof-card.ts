@@ -2,9 +2,9 @@
  * The versioned public change proof card (#1628).
  *
  * A proof card is one shareable JSON document and one SVG picture built from an already-validated
- * ChangeEnvelope and a versioned verification proof that stands as its receipt. It names what changed
- * and whether a receipt proved it: the repository and commit, the base and target snapshots, the
- * declared scope, the checks that passed, and the receipt links a reader can follow.
+ * ChangeEnvelope and a versioned verification receipt. It names what changed and whether the receipt
+ * proved it: the repository and commit, the base and target snapshots, the declared scope, the
+ * checks that passed, and the receipt links a reader can follow.
  *
  * The card is public by construction. It carries no evidence reference, no check command, no raw
  * output, no failure message, and no file path: base and target are snapshot ids and file counts, and
@@ -16,7 +16,7 @@
  */
 import type { ChangeEnvelope } from "./edit-transaction.ts";
 import type { RepositoryIdentity } from "./source.ts";
-import type { VerificationProof, VerificationVerdict } from "./verification.ts";
+import type { VerificationReceipt } from "./verification.ts";
 
 /** The proof card format this release writes. Only 1 exists. */
 export type ChangeProofCardVersion = 1;
@@ -26,9 +26,9 @@ export type ChangeProofCardStatus = "verified" | "unverified";
 
 /** One reason the card could not publish something, at the JSON Pointer of the field that was affected. */
 export interface ChangeProofCardProblem {
-  /** JSON Pointer into the card's input, such as `/receipt/proofHash`; `""` is the whole input. */
+  /** JSON Pointer into the card's input, such as `/receipt/subject/id`; `""` is the whole input. */
   readonly path: string;
-  /** Stable identifier, such as `change-proof-card.snapshot`. */
+  /** Stable identifier, such as `change-proof-card.subject`. */
   readonly code: string;
   /** What is wrong and what to supply instead, in one sentence. Never quotes a private value. */
   readonly message: string;
@@ -60,7 +60,7 @@ export interface ChangeProofCardScope {
 export interface ChangeProofCardChange {
   /** The envelope id: SHA-256 of the canonical change. */
   readonly id: string;
-  /** The pinned repository, commit, and build. */
+  /** The pinned repository, commit, and build. The envelope id binds all three. */
   readonly repository: RepositoryIdentity;
   /** The snapshot the change started from. */
   readonly base: ChangeProofCardSnapshot;
@@ -82,8 +82,6 @@ export interface ChangeProofCardChecks {
 export interface ChangeProofCardVerification {
   /** `verified` exactly when `problems` is empty. */
   readonly status: ChangeProofCardStatus;
-  /** The receipt's own verdict; `proved` is required for `verified`. */
-  readonly verdict: VerificationVerdict;
   readonly checks: ChangeProofCardChecks;
   /** Every reason the receipt does not prove this change, in a fixed order. */
   readonly problems: readonly ChangeProofCardProblem[];
@@ -91,7 +89,7 @@ export interface ChangeProofCardVerification {
 
 /** One receipt a reader can follow. */
 export interface ChangeProofCardReceipt {
-  /** The receipt's proof hash: SHA-256 of the verification proof without its own hash. */
+  /** The receipt id: SHA-256 of the canonical receipt without its own id. */
   readonly id: string;
   /** A public https URL or site-relative path; absent when the input link was not public. */
   readonly link?: string;
@@ -111,12 +109,14 @@ export interface ChangeProofCard {
   readonly problems: readonly ChangeProofCardProblem[];
 }
 
-/** What a caller hands in: a parsed change and its parsed receipt. */
+/** What a caller hands in: a parsed change, its parsed receipt, and the artifact bytes the receipt names. */
 export interface ChangeProofCardInput {
   /** The validated ChangeEnvelope the card describes. */
   readonly envelope: ChangeEnvelope;
-  /** The versioned verification proof that stands as the receipt. */
-  readonly receipt: VerificationProof;
+  /** The versioned verification receipt that proves the change. */
+  readonly receipt: VerificationReceipt;
+  /** The receipt's artifacts by path; omitted when the receipt names none. */
+  readonly artifacts?: Readonly<Record<string, string | Uint8Array>>;
   /** Where a reader finds the receipt: a public https URL or a site-relative path. */
   readonly link: string;
 }

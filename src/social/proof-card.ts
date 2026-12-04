@@ -1,11 +1,13 @@
 /**
  * Build the public change proof card (#1631).
  *
- * One validated ChangeEnvelope and one versioned verification proof become a card a reader can share:
- * the repository and commit, the base and target snapshot ids, the declared scope, how many checks
- * passed, and the receipt link. The verification status is derived, never taken from the caller: the
- * receipt must hash to its own proof hash, its verdict must be `proved`, and its before and after
- * files must be exactly the envelope's base and target. Changing either artifact drops the card to
+ * One validated ChangeEnvelope and one versioned verification receipt become a card a reader can
+ * share: the repository and commit, the base and target snapshot ids, the declared scope, how many
+ * checks passed, and the receipt link. The verification status is derived, never taken from the
+ * caller. The receipt must read and hash to its own id, every artifact byte it names must be
+ * supplied, every required check must have passed, its subject id must be the envelope id (which
+ * binds the repository commit), its subject snapshot must be the envelope target, and the receipt
+ * must require every envelope acceptance check. Changing either artifact drops the card to
  * `unverified` instead of keeping a stale badge.
  *
  * The builder is a public filter as well as a renderer. It copies no evidence reference, check
@@ -23,9 +25,9 @@ import type {
   ChangeProofCardScope,
   ChangeProofCardStatus,
 } from "../contracts/change-proof-card.ts";
-import type { VerificationChange } from "../contracts/verification.ts";
+import type { VerificationReceiptProblem } from "../contracts/verification.ts";
 import { canonicalJson } from "../data/lock.ts";
-import { proofHashMatches } from "../verification/proof.ts";
+import { verifyVerificationReceipt } from "../verification/receipt.ts";
 import { escapeXml } from "./xml.ts";
 
 /** Prefixes of a machine-local absolute path this card refuses to publish. */
@@ -64,14 +66,13 @@ export function proofCardOf(input: ChangeProofCardInput): ChangeProofCard {
     },
     verification: {
       status,
-      verdict: receipt.verdict,
       checks: {
         passed: receipt.checks.filter((check) => check.status === "passed").length,
         total: receipt.checks.length,
       },
       problems: verificationProblems,
     },
-    receipts: [{ id: receipt.proofHash, ...(link === undefined ? {} : { link }), status }],
+    receipts: [{ id: receipt.id, ...(link === undefined ? {} : { link }), status }],
     problems,
   };
 }
@@ -109,55 +110,60 @@ export function changeProofCardSvg(card: ChangeProofCard): string {
 `;
 }
 
-/** Every reason the receipt does not prove this exact change, in a fixed order. */
+/** Every reason the receipt does not prove this change, in a fixed order. */
 function receiptProblems(input: ChangeProofCardInput): readonly ChangeProofCardProblem[] {
   const { envelope, receipt } = input;
-  const problems: ChangeProofCardProblem[] = [];
-  if (!proofHashMatches(receipt)) {
+  const verified = verifyVerificationReceipt(receipt, input.artifacts ?? {});
+  const problems: ChangeProofCardProblem[] = verified.problems.map(cardProblemOf);
+
+  if (receipt.subject.id !== envelope.id) {
     problems.push({
-      path: "/receipt/proofHash",
-      code: "change-proof-card.receipt-hash",
-      message: "`receipt.proofHash` must be the SHA-256 of the receipt without that field; rebuild the receipt.",
+      path: "/receipt/subject/id",
+      code: "change-proof-card.subject",
+      message: "`receipt.subject.id` must be the envelope id; a receipt for another change cannot prove this one.",
     });
   }
-  if (receipt.verdict !== "proved") {
+  if (receipt.subject.snapshot !== envelope.target.id) {
     problems.push({
-      path: "/receipt/verdict",
-      code: "change-proof-card.verdict",
-      message: "The receipt's verdict must be `proved`; a card cannot claim a change the receipt did not prove.",
+      path: "/receipt/subject/snapshot",
+      code: "change-proof-card.subject",
+      message: "`receipt.subject.snapshot` must be the envelope's target snapshot; issue the receipt for this change.",
     });
   }
-  if (receipt.transaction.commit !== envelope.source.repository.commit) {
+  const required = new Set(receipt.required);
+  const missing = envelope.acceptance.map((acceptance) => acceptance.check).filter((check) => !required.has(check));
+  if (missing.length > 0) {
     problems.push({
-      path: "/receipt/transaction/commit",
-      code: "change-proof-card.commit",
-      message: "The receipt must be bound to the envelope's repository commit; issue it for this change.",
-    });
-  }
-  if (!snapshotsMatch(receipt.transaction.files, envelope.base.files, envelope.target.files)) {
-    problems.push({
-      path: "/receipt/transaction/files",
-      code: "change-proof-card.snapshot",
-      message: "The receipt's before and after files must be exactly the envelope's base and target; issue it for this change.",
+      path: "/receipt/required",
+      code: "change-proof-card.check",
+      message: "`receipt.required` must name every acceptance check the envelope relies on; add the missing checks.",
     });
   }
   return problems;
 }
 
-/** True when every base and target path has the receipt's before or after hash and no other path does. */
-function snapshotsMatch(
-  files: readonly VerificationChange[],
-  base: Readonly<Record<string, string>>,
-  target: Readonly<Record<string, string>>,
-): boolean {
-  const changed = new Map(files.map((change) => [change.path, change]));
-  const paths = new Set([...Object.keys(base), ...Object.keys(target)]);
-  if (paths.size !== changed.size) return false;
-  for (const path of paths) {
-    const change = changed.get(path);
-    if (change === undefined || change.before !== (base[path] ?? null) || change.after !== (target[path] ?? null)) return false;
+/** One receipt problem as a stable card problem with a fixed message; no receipt text or path is copied. */
+function cardProblemOf(problem: VerificationReceiptProblem): ChangeProofCardProblem {
+  const path = `/receipt${problem.path}`;
+  if (problem.code === "verification-receipt.check-failed" || problem.code === "verification-receipt.check-incomplete") {
+    return {
+      path,
+      code: "change-proof-card.check",
+      message: "Every required check must be recorded as passed before a change is verified.",
+    };
   }
-  return true;
+  if (problem.code === "verification-receipt.missing-content" || problem.code === "verification-receipt.content-mismatch") {
+    return {
+      path,
+      code: "change-proof-card.artifact",
+      message: "Every artifact the receipt names must be supplied with the recorded byte length and SHA-256.",
+    };
+  }
+  return {
+    path,
+    code: "change-proof-card.receipt",
+    message: "The receipt must read, hash to its own id, and pass every shape check before it can prove a change.",
+  };
 }
 
 /** Every scope reference this card may publish, sorted and without a local absolute path. */

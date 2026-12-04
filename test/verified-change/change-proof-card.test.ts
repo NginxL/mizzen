@@ -1,7 +1,7 @@
 // acc-030-change-proof-card: the compiled package builds the checked-in JSON card and SVG from a real envelope and
-// receipt, refuses to keep verified status when the target hash or receipt hash changes, and keeps a private page and
-// a local receipt path out of the public artifact. The package is compiled into a temporary folder, so this exercises
-// what a consumer installs, not the test sources.
+// versioned verification receipt, refuses to keep verified status when the envelope, a required check, or an artifact
+// changes, and keeps a private page and a local receipt path out of the public artifact. The package is compiled into a
+// temporary folder, so this exercises what a consumer installs, not the test sources.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ChangeProofCard } from "../../src/contracts/change-proof-card.ts";
 import type { ChangeEnvelope } from "../../src/contracts/edit-transaction.ts";
-import type { VerificationProof } from "../../src/contracts/verification.ts";
+import type { VerificationReceipt } from "../../src/contracts/verification.ts";
 import type * as EnvelopeModule from "../../src/verified-change/envelope.ts";
 import type * as ProofCardModule from "../../src/social/proof-card.ts";
 
@@ -28,9 +28,10 @@ interface Case {
   readonly svg?: string;
 }
 
-interface Input {
+interface RawInput {
   readonly envelope: unknown;
-  readonly receipt: VerificationProof;
+  readonly receipt: VerificationReceipt;
+  readonly artifacts?: Readonly<Record<string, string>>;
   readonly link: string;
 }
 
@@ -45,12 +46,12 @@ function fixture<T>(name: string): T {
 }
 
 /** One checked-in input with its envelope validated by the compiled parser. */
-function input(name: string): { readonly envelope: ChangeEnvelope; readonly receipt: VerificationProof; readonly link: string } {
-  const raw = fixture<Input>(name);
+function input(name: string): { readonly envelope: ChangeEnvelope; readonly receipt: VerificationReceipt; readonly artifacts: Readonly<Record<string, string>>; readonly link: string } {
+  const raw = fixture<RawInput>(name);
   const parsed = envelopes.parseChangeEnvelope(raw.envelope);
   assert.deepEqual(parsed.problems, []);
   assert.ok(parsed.envelope);
-  return { envelope: parsed.envelope, receipt: raw.receipt, link: raw.link };
+  return { envelope: parsed.envelope, receipt: raw.receipt, artifacts: raw.artifacts ?? {}, link: raw.link };
 }
 
 /** The stable codes a list reports. */
@@ -90,9 +91,9 @@ test("the installed package builds the checked-in JSON card and SVG", () => {
   assert.match(card.changeProofCardSvg(built), />verified</u);
 });
 
-test("changing the target hash or the receipt hash loses verified status", () => {
+test("changing the envelope, a required check, or an artifact loses verified status", () => {
   const expected = fixture<{ readonly cases: readonly Case[] }>("expected.json");
-  for (const id of ["tampered-envelope", "tampered-receipt", "incomplete-receipt"]) {
+  for (const id of ["tampered-envelope", "tampered-receipt", "failed-check", "incomplete-receipt", "missing-artifact", "bad-artifact"]) {
     const entry = expected.cases.find((candidate) => candidate.id === id);
     assert.ok(entry);
     const built = card.proofCardOf(input(entry.input));
@@ -114,7 +115,7 @@ test("the public artifact keeps private pages and local receipt paths out in bot
   for (const built of [verified, privateLink]) {
     const text = card.changeProofCardJson(built);
     const svg = card.changeProofCardSvg(built);
-    for (const secret of ["/Users/", "private-page", "docs/install.md"]) {
+    for (const secret of ["/Users/", "private-page", "docs/install.md", "site/index.html"]) {
       assert.equal(text.includes(secret), false, `${secret} is absent from the installed JSON card`);
       assert.equal(svg.includes(secret), false, `${secret} is absent from the installed SVG card`);
     }

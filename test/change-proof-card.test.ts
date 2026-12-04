@@ -1,6 +1,6 @@
-// acc-030-change-proof-card-2: the builder derives verified status from the envelope and receipt, writes
-// byte-identical JSON and SVG whatever order the input arrays arrive in, keeps machine-local paths out of the
-// public card, and drops to unverified when either artifact changes.
+// acc-030-change-proof-card-2: the builder derives verified status from the envelope and the versioned receipt,
+// writes byte-identical JSON and SVG whatever order the input arrays arrive in, keeps machine-local paths out of the
+// public card, and drops to unverified when the envelope, a required check, or an artifact changes.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,12 +8,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { ChangeProofCard } from "../src/contracts/change-proof-card.ts";
 import type { ChangeEnvelope } from "../src/contracts/edit-transaction.ts";
-import type { VerificationProof } from "../src/contracts/verification.ts";
+import type { VerificationReceipt } from "../src/contracts/verification.ts";
 import { canonicalJson, sha256 } from "../src/data/lock.ts";
 import { changeProofCardJson, changeProofCardSvg, proofCardOf } from "../src/social/proof-card.ts";
 import { readXml } from "../src/social/xml.ts";
-import { proofHashOf } from "../src/verification/proof.ts";
-import { parseChangeEnvelope } from "../src/verified-change/envelope.ts";
+import { createVerificationReceipt } from "../src/verification/receipt.ts";
+import { canonicalChangeEnvelope, parseChangeEnvelope } from "../src/verified-change/envelope.ts";
 
 const DIR = fileURLToPath(new URL("./fixtures/verified-change/change-proof-card/", import.meta.url));
 
@@ -29,7 +29,8 @@ interface Case {
 
 interface Input {
   readonly envelope: ChangeEnvelope;
-  readonly receipt: VerificationProof;
+  readonly receipt: VerificationReceipt;
+  readonly artifacts?: Readonly<Record<string, string>>;
   readonly link: string;
 }
 
@@ -50,25 +51,35 @@ function codes(problems: readonly { readonly code: string }[]): readonly string[
 
 /** A checked-in input as the builder takes it. */
 function input(name: string): Input {
-  const raw = fixture<{ envelope: unknown; receipt: VerificationProof; link: string }>(name);
+  const raw = fixture<{ envelope: unknown; receipt: VerificationReceipt; artifacts?: Readonly<Record<string, string>>; link: string }>(name);
   const parsed = parseChangeEnvelope(raw.envelope);
   assert.deepEqual(parsed.problems, []);
   assert.ok(parsed.envelope);
-  return { envelope: parsed.envelope, receipt: raw.receipt, link: raw.link };
+  return { envelope: parsed.envelope, receipt: raw.receipt, artifacts: raw.artifacts ?? {}, link: raw.link };
 }
 
-/** A copy of an input with its receipt re-hashed, so only the field under test is inconsistent. */
-function rehashed(source: Input, receipt: Partial<VerificationProof>): Input {
-  const changed = { ...source.receipt, ...receipt } as VerificationProof;
-  return { ...source, receipt: { ...changed, proofHash: proofHashOf(changed) } };
-}
-
-/** A copy of an input with another envelope, re-parsed so its derived ids stay valid. */
-function reenveloped(source: Input, body: unknown): Input {
-  const parsed = parseChangeEnvelope(body);
-  assert.deepEqual(parsed.problems, []);
-  assert.ok(parsed.envelope);
-  return { ...source, envelope: parsed.envelope };
+/** A copy of an input with its receipt rebuilt, so the reason under test is the only inconsistency left. */
+function rebuilt(
+  source: Input,
+  changes: {
+    readonly subject?: VerificationReceipt["subject"];
+    readonly checks?: VerificationReceipt["checks"];
+    readonly required?: readonly string[];
+  } = {},
+): Input {
+  const created = createVerificationReceipt({
+    subject: changes.subject ?? source.receipt.subject,
+    proofs: [{ id: "change-envelope", kind: "edit", ref: "change-envelope.json", content: canonicalChangeEnvelope(source.envelope) }],
+    checks: (changes.checks ?? source.receipt.checks).map((check) => ({
+      id: check.id,
+      status: check.status,
+      output: check.id === "doctor" ? "ok\n" : "0 errors\n",
+    })),
+    artifacts: [{ path: "site/index.html", content: "<!doctype html>\n" }],
+    required: changes.required ?? source.receipt.required,
+  });
+  assert.ok(created.receipt);
+  return { ...source, receipt: created.receipt };
 }
 
 test("every checked-in case gives the expected status, codes, and receipt status", () => {
@@ -88,48 +99,37 @@ test("every checked-in case gives the expected status, codes, and receipt status
   }
 });
 
-test("a changed envelope or receipt loses verified status instead of keeping the badge", () => {
-  const verified = input("input.json");
-  assert.equal(proofCardOf(verified).verification.status, "verified");
-
-  const tamperedEnvelope = input("tampered-envelope.json");
-  assert.equal(proofCardOf(tamperedEnvelope).verification.status, "unverified");
-  assert.deepEqual(codes(proofCardOf(tamperedEnvelope).verification.problems), ["change-proof-card.snapshot"]);
-
-  const tamperedReceipt = input("tampered-receipt.json");
-  assert.equal(proofCardOf(tamperedReceipt).verification.status, "unverified");
-  assert.deepEqual(codes(proofCardOf(tamperedReceipt).verification.problems), ["change-proof-card.receipt-hash"]);
-  assert.match(changeProofCardSvg(proofCardOf(tamperedReceipt)), /not proved: change-proof-card\.receipt-hash/u);
+test("a changed envelope, check, or artifact loses verified status instead of keeping the badge", () => {
+  assert.equal(proofCardOf(input("input.json")).verification.status, "verified");
+  for (const id of ["tampered-envelope", "tampered-receipt", "failed-check", "incomplete-receipt", "missing-artifact", "bad-artifact"]) {
+    const entry = EXPECTED.cases.find((candidate) => candidate.id === id);
+    assert.ok(entry);
+    const card = proofCardOf(input(entry.input));
+    assert.equal(card.verification.status, "unverified", id);
+    assert.deepEqual(codes(card.verification.problems), [...entry.codes], id);
+    assert.match(changeProofCardSvg(card), />unverified</u, id);
+    assert.match(changeProofCardSvg(card), /not proved:/u, id);
+  }
 });
 
-test("a receipt bound to another commit, another base, or another file set is unverified", () => {
-  const verified = input("input.json");
-  const commit = rehashed(verified, {
-    transaction: { ...verified.receipt.transaction, commit: "def5678" },
-  });
-  assert.deepEqual(codes(proofCardOf(commit).verification.problems), ["change-proof-card.commit"]);
+test("a receipt for another change, snapshot, or acceptance check is unverified", () => {
+  const source = input("input.json");
 
-  const changedBase = reenveloped(verified, {
-    ...JSON.parse(JSON.stringify(verified.envelope)),
-    id: undefined,
-    base: { files: { "docs/install.md": "a".repeat(64) } },
-  });
-  assert.deepEqual(codes(proofCardOf(changedBase).verification.problems), ["change-proof-card.snapshot"]);
+  const otherChange = rebuilt(source, { subject: { ...source.receipt.subject, id: "f".repeat(64) } });
+  assert.deepEqual(codes(proofCardOf(otherChange).verification.problems), ["change-proof-card.subject"]);
 
-  const extraPath = reenveloped(verified, {
-    ...JSON.parse(JSON.stringify(verified.envelope)),
-    id: undefined,
-    target: { files: { ...verified.envelope.target.files, "docs/extra.md": "b".repeat(64) } },
-  });
-  assert.deepEqual(codes(proofCardOf(extraPath).verification.problems), ["change-proof-card.snapshot"]);
+  const otherSnapshot = rebuilt(source, { subject: { ...source.receipt.subject, snapshot: "e".repeat(64) } });
+  assert.deepEqual(codes(proofCardOf(otherSnapshot).verification.problems), ["change-proof-card.subject"]);
 
-  const extraReceiptPath = rehashed(verified, {
-    transaction: {
-      ...verified.receipt.transaction,
-      files: [...verified.receipt.transaction.files, { path: "docs/extra.md", before: null, after: "b".repeat(64) }],
-    },
+  const uncovered = rebuilt(source, { required: ["site"] });
+  assert.deepEqual(codes(proofCardOf(uncovered).verification.problems), ["change-proof-card.check"]);
+
+  const extraCheck = rebuilt(source, {
+    checks: [...source.receipt.checks, { id: "extra", status: "skipped", output: "not run\n" }],
   });
-  assert.deepEqual(codes(proofCardOf(extraReceiptPath).verification.problems), ["change-proof-card.snapshot"]);
+  const card = proofCardOf(extraCheck);
+  assert.equal(card.verification.status, "verified", "a non-required check may be incomplete");
+  assert.deepEqual(card.verification.checks, { passed: 2, total: 3 });
 });
 
 test("the same change gives byte-identical JSON and SVG whatever order the input arrives in", () => {
@@ -161,7 +161,7 @@ test("the public card carries counts and references, never a file path, private 
   const card = proofCardOf(input("input.json"));
   const text = changeProofCardJson(card);
   const svg = changeProofCardSvg(card);
-  for (const secret of ["/Users/", "private-page", "docs/install.md", sha256("before\n")]) {
+  for (const secret of ["/Users/", "private-page", "docs/install.md", "site/index.html", sha256("before\n")]) {
     assert.equal(text.includes(secret), false, `${secret} never reaches the JSON card`);
     assert.equal(svg.includes(secret), false, `${secret} never reaches the SVG card`);
   }
@@ -179,12 +179,12 @@ test("the public card carries counts and references, never a file path, private 
 
 test("a scope reference or receipt link that is not public is omitted", () => {
   const source = input("input.json");
-  const scope = source.envelope.scope;
-  const scoped = reenveloped(source, {
-    ...JSON.parse(JSON.stringify(source.envelope)),
+  const body = JSON.parse(JSON.stringify(source.envelope)) as Record<string, unknown>;
+  const scoped = parseChangeEnvelope({
+    ...body,
     id: undefined,
     scope: {
-      ...scope,
+      ...source.envelope.scope,
       pages: [
         "/docs/install/",
         "/Users/example/private/",
@@ -197,7 +197,8 @@ test("a scope reference or receipt link that is not public is omitted", () => {
       ],
     },
   });
-  const card = proofCardOf(scoped);
+  assert.ok(scoped.envelope);
+  const card = proofCardOf({ ...source, envelope: scoped.envelope });
   assert.deepEqual(card.change.scope.pages, ["/docs/install/", "https://docs.example/install/"]);
   const text = changeProofCardJson(card);
   for (const secret of ["/Users/", "/home/", "private", "C:\\", "server", "\u0000"]) assert.equal(text.includes(secret), false);
