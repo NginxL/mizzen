@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "format": "notion",
+  "title": "Notion handbook",
+  "url": "https://docs.example.test",
+  "permissions": {
+    "visibility": "public"
+  },
+  "pages": [
+    {
+      "path": "Guide/Intro.md",
+      "title": "Intro",
+      "destination": "guide/intro.md",
+      "parent": "Guide",
+      "blocks": [
+        {
+          "line": 1,
+          "type": "heading",
+          "supported": true
+        },
+        {
+          "line": 7,
+          "type": "synced_block",
+          "supported": false,
+          "note": "copy the synced notes into this page"
+        }
+      ]
+    },
+    {
+      "path": "Guide/Setup.md",
+      "title": "Setup",
+      "destination": "guide/setup.md",
+      "parent": "Guide",
+      "permissions": {
+        "visibility": [
+          "staff"
+        ]
+      }
+    },
+    {
+      "path": "Private.md",
+      "title": "Private notes",
+      "destination": "private.md",
+      "permissions": {
+        "visibility": "team"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "path": "assets/diagram.svg",
+      "kind": "image"
+    }
+  ],
+  "links": [
+    {
+      "from": "Guide/Intro.md",
+      "to": "Guide/Setup.md",
+      "anchor": "install",
+      "text": "Setup"
+    }
+  ],
+  "redirects": [
+    {
+      "from": "/legacy/intro/",
+      "to": "Guide/Intro.md"
+    }
+  ],
+  "hashes": {
+    "Guide/Intro.md": "30ea1d9db2db2b1a78a80201da1412ea480db3428232d6ac47110a46eb8b6dd1",
+    "Guide/Setup.md": "edee8d150fac33e0bbd4f38e11655cb6808d7fdeae731deb83f491fd3cb0e994",
+    "Private.md": "59df4e88c66136d76327104b31d33d1db5ace74e6946d5df3b6219ce58063d96",
+    "assets/diagram.svg": "fba75b513afe0af56d69375768e62a2350dda8fd33a2871ac575aacce5e12f43"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "format": "gitbook",
+  "title": "GitBook guide",
+  "url": "https://book.example.test",
+  "permissions": {
+    "visibility": "public"
+  },
+  "pages": [
+    {
+      "path": "Intro.md",
+      "title": "Intro",
+      "destination": "index.md"
+    },
+    {
+      "path": "Guide/Install.md",
+      "title": "Install",
+      "destination": "guide/install.md",
+      "parent": "Guide"
+    },
+    {
+      "path": "Guide/Deploy.md",
+      "title": "Deploy",
+      "destination": "guide/deploy.md",
+      "parent": "Guide"
+    }
+  ],
+  "links": [
+    {
+      "from": "Intro.md",
+      "to": "Guide/Install.md",
+      "anchor": "install",
+      "text": "Install"
+    }
+  ],
+  "variants": [
+    {
+      "name": "v2",
+      "parent": "v1",
+      "pages": [
+        "Guide/Deploy.md"
+      ],
+      "note": "the v2 deploy step runs after migration"
+    }
+  ],
+  "hashes": {
+    "Guide/Deploy.md": "4090d16d83ed6549e0df25a73560f205a8c43ad6818a4490ee92a47f1ced190e",
+    "Guide/Install.md": "6a8f2fbbf9b669d95dec1fdc3dbcdc9a3c445a61968dd67f0b9428384c22fc6d",
+    "Intro.md": "319b48f5566819d178379d3ad2fd432f9179bc368ab0bc4d13f04d640658e235"
+  }
+}
