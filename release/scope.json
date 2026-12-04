@@ -1618,6 +1618,15 @@
       "release": "0.2.5"
     },
     {
+      "id": "algolia-index-migration",
+      "title": "Migrate a locked Algolia search snapshot",
+      "status": "shipped",
+      "case": "acc-030-algolia-index-migration",
+      "epic": 1578,
+      "issue": 1733,
+      "release": "0.3.0"
+    },
+    {
       "id": "import-mkdocs",
       "title": "MkDocs and Material migration",
       "status": "shipped",

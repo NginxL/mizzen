@@ -3,7 +3,7 @@
  * provider. An adapter reads this form and maps it to its own schema, so all providers keep the same document identity.
  * This file exports no output, so the pipeline skips it.
  */
-import type { Page, Site, VisibilityValue } from "../contracts/index.ts";
+import type { Page, SearchDocument, SearchIndex, Site } from "../contracts/index.ts";
 import { discoverVersions } from "../content/versions.ts";
 import { canonicalJson, sha256 } from "../data/lock.ts";
 import { visibleTo } from "../permissions/visibility.ts";
@@ -16,45 +16,18 @@ import {
   type SearchableRecord,
 } from "./search-shared.ts";
 
+export type { SearchDocument, SearchIndex } from "../contracts/search-migration.ts";
+
 /** The index manifest version; a reader refuses any other value. */
 export const SEARCH_INDEX_VERSION = 1;
 
 /** The characters of a page body the index keeps when the config sets no `search.text`. */
 const DEFAULT_TEXT = 300;
 
-/** One page in the index, in the form every provider adapter reads. */
-export interface SearchDocument {
-  /** Stable identity across builds: a page's language and source path, or a record's collection, id, and language. */
-  readonly id: string;
-  /** The page's output URL, including `base`. */
-  readonly url: string;
-  /** The first block id when the site locks blocks, else `null`. */
-  readonly block: string | null;
-  /** The page's language, a BCP 47 tag. */
-  readonly lang: string;
-  /** The documentation version folder, or `null` for a page outside every version. */
-  readonly version: string | null;
-  /** The page's resolved visibility rule; `public` is written explicitly so an adapter never guesses. */
-  readonly visibility: VisibilityValue;
-  readonly title: string;
-  /** The page's body, trimmed to the configured number of characters. */
-  readonly text: string;
-  /** Filter values by facet name, in a stable order: `section`, then a record's collection and declared filters. */
-  readonly facets: Readonly<Record<string, readonly string[]>>;
-}
-
-/** The provider-neutral index: the documents and the facts an adapter needs to compare two builds. */
-export interface SearchIndex {
-  readonly version: typeof SEARCH_INDEX_VERSION;
-  /** The audiences this build serves; an empty list is the public default. */
-  readonly audience: readonly string[];
-  /** SHA-256 of `documents` as canonical JSON. */
-  readonly digest: string;
-  readonly documents: readonly SearchDocument[];
-}
-
 /** The index for one audience's documents, with its digest recomputed. */
-function indexOf(audience: readonly string[], documents: readonly SearchDocument[]): SearchIndex {
+export function indexOf<T extends SearchDocument>(
+  audience: readonly string[], documents: readonly T[],
+): SearchIndex<T> {
   return {
     version: SEARCH_INDEX_VERSION,
     audience,

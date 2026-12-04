@@ -1,0 +1,23 @@
+{
+  "records": [
+    {
+      "objectID": "install-fa",
+      "url": "/fa/setup/#node",
+      "content": "نصب با Node.js",
+      "lang": "fa",
+      "hierarchy": { "lvl0": "راهنما", "lvl2": "نصب" },
+      "facets": { "area": "guide", "platform": ["Linux", "macOS"] }
+    },
+    {
+      "objectID": "install-en",
+      "url": "https://docs.example.test/setup/#node",
+      "title": "Install",
+      "content": null,
+      "lang": "en-US",
+      "hierarchy": { "lvl0": "Guide", "lvl1": "Install" },
+      "facets": { "platform": "Linux", "area": "guide" }
+    }
+  ],
+  "index": "orbit-docs",
+  "version": 1
+}
