@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "snapshot": "snap-1",
+  "asOf": "2026-05-02",
+  "maxAgeDays": 30,
+  "public": ["install-offline", "missing-claim"],
+  "claims": [
+    {
+      "id": "install-offline",
+      "statement": "Installing works offline.",
+      "span": { "file": "docs/install.md", "line": 4, "column": 1, "endLine": 4, "endColumn": 25 }
+    }
+  ],
+  "evidence": []
+}

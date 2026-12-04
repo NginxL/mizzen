@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claim coverage map</title>
+</head>
+<body>
+<main>
+<h1>Claim coverage map</h1>
+<p class="snapshot">Snapshot <code>snap-1</code></p>
+<p class="coverage">33.33% of 3 public claims covered by verified evidence.</p>
+<p class="counts">Covered 1, unknown 2, uncited 1, broken 1.</p>
+<article class="claim covered" id="claim-install-supported">
+<h2><code>install-supported</code> <span class="status">covered</span></h2>
+<p class="statement">Installing from the tarball works offline.</p>
+<p class="source"><a href="docs/install.md#L4"><code>docs/install.md:4:1-4:42</code></a></p>
+<ul class="citations">
+<li class="citation verified"><code>evidence-install</code>: verified. The evidence is fresh and settles the claim for the snapshot. <a href="https://ci.example.org/runs/7">source</a></li>
+</ul>
+</article>
+<article class="claim unknown" id="claim-telemetry-default">
+<h2><code>telemetry-default</code> <span class="status">unknown</span></h2>
+<p class="statement">Telemetry is opt-in.</p>
+<p class="source"><a href="docs/telemetry.md#L7"><code>docs/telemetry.md:7:1-7:29</code></a></p>
+<p class="citations empty">No evidence is cited; the claim stays unknown.</p>
+</article>
+<article class="claim unknown" id="claim-windows-supported">
+<h2><code>windows-supported</code> <span class="status">unknown</span></h2>
+<p class="statement">Windows is a supported platform.</p>
+<p class="source"><a href="docs/platforms.md#L12"><code>docs/platforms.md:12:2-12:30</code></a></p>
+<ul class="citations">
+<li class="citation invalid"><code>evidence-windows</code>: invalid. The evidence names snapshot &quot;snap-2&quot;, not &quot;snap-1&quot;. <a href="https://ci.example.org/runs/8">source</a></li>
+</ul>
+</article>
+<p class="withheld">1 claim withheld from public output.</p>
+</main>
+</body>
+</html>

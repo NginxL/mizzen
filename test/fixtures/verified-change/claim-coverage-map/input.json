@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "snapshot": "snap-1",
+  "asOf": "2026-05-02",
+  "maxAgeDays": 30,
+  "public": ["install-supported", "windows-supported", "telemetry-default"],
+  "claims": [
+    {
+      "id": "install-supported",
+      "statement": "Installing from the tarball works offline.",
+      "span": { "file": "docs/install.md", "line": 4, "column": 1, "endLine": 4, "endColumn": 42 },
+      "citations": ["evidence-install"]
+    },
+    {
+      "id": "windows-supported",
+      "statement": "Windows is a supported platform.",
+      "span": { "file": "docs/platforms.md", "line": 12, "column": 2, "endLine": 12, "endColumn": 30 },
+      "citations": ["evidence-windows"]
+    },
+    {
+      "id": "telemetry-default",
+      "statement": "Telemetry is opt-in.",
+      "span": { "file": "docs/telemetry.md", "line": 7, "column": 1, "endLine": 7, "endColumn": 29 }
+    },
+    {
+      "id": "internal-rollout",
+      "statement": "The internal rollout starts in June.",
+      "span": { "file": "internal/rollout.md", "line": 3, "column": 1, "endLine": 3, "endColumn": 25 },
+      "citations": ["evidence-internal"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-install",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/7" },
+      "snapshot": "snap-1",
+      "executedAt": "2026-05-01T09:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "evidence-windows",
+      "source": { "kind": "ci", "origin": "https://ci.example.org/runs/8" },
+      "snapshot": "snap-2",
+      "executedAt": "2026-05-01T09:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "evidence-internal",
+      "source": { "kind": "benchmark", "origin": "file:///Users/example/private" },
+      "snapshot": "snap-1",
+      "executedAt": "2026-05-01T09:00:00Z",
+      "observation": { "metric": "rollout", "unit": "count", "value": 2 }
+    }
+  ]
+}

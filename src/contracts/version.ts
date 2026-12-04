@@ -42,3 +42,6 @@ export const STABILITY_CONTRACT_VERSION = 1;
 
 /** The public change proof card: the shareable JSON document and SVG picture built from an envelope and a receipt. */
 export const CHANGE_PROOF_CARD_VERSION = 1;
+
+/** The Claim Coverage Map: the public claims-to-evidence map, its JSON document, and its HTML page. */
+export const CLAIM_COVERAGE_VERSION = 1;
