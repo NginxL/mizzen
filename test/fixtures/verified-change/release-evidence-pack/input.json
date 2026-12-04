@@ -1,0 +1,47 @@
+{
+  "release": {
+    "version": "0.2.8",
+    "commit": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "provenance": {
+    "version": 1,
+    "source": {
+      "identity": {
+        "id": "velella-mizzen",
+        "commit": "0123456789abcdef0123456789abcdef01234567",
+        "build": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "snapshot": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "builder": {
+      "id": "https://build.example.org/mizzen"
+    }
+  },
+  "checks": [
+    {
+      "id": "check:code",
+      "kind": "code",
+      "status": "passed",
+      "output": "code checks passed\n"
+    },
+    {
+      "id": "check:docs",
+      "kind": "docs",
+      "status": "passed",
+      "output": "docs check passed\n"
+    }
+  ],
+  "required": ["check:code", "check:docs"],
+  "artifacts": [
+    {
+      "name": "velella-mizzen-0.2.8.tgz",
+      "kind": "tarball",
+      "path": "tarball/velella-mizzen-0.2.8.tgz"
+    },
+    {
+      "name": "build.provenance.json",
+      "kind": "attestation",
+      "path": "attestation/build.provenance.json"
+    }
+  ]
+}
