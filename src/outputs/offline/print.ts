@@ -11,9 +11,24 @@ export function escapeHtml(text: string): string {
 /** Elements whose content has no place in a printed document. */
 const DROPPED = "script|style|noscript|template|form|select|textarea|button";
 
+/** The handler attributes a printed page never carries, quoted or bare. */
+const HANDLER = /\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+
+/** Removes every handler attribute until none is left: removing one can expose another. */
+function stripHandlers(html: string): string {
+  let text = html;
+  let next = text.replace(HANDLER, "");
+  while (next !== text) {
+    text = next;
+    next = text.replace(HANDLER, "");
+  }
+  return text;
+}
+
 /** Removes interactive and non-printing elements, and turns embedded media into a link a printed page can carry. */
 export function printableBody(html: string): string {
-  return html
+  return stripHandlers(
+    html
     .replace(new RegExp(`<(${DROPPED})\\b[^>]*>[\\s\\S]*?<\\/\\1>`, "gi"), "")
     .replace(new RegExp(`<(${DROPPED})\\b[^>]*\\/>`, "gi"), "")
     .replace(/<input\b[^>]*>/gi, "")
@@ -22,8 +37,8 @@ export function printableBody(html: string): string {
     )
     .replace(/<(iframe|video|audio)\b[^>]*\bsrc="([^"]*)"[^>]*\/?>/gi, (_match, kind: string, src: string) =>
       `<p class="export-media">${kind === "iframe" ? "Frame" : "Media"}: <a href="${src}">${src}</a></p>`,
-    )
-    .replace(/\son[a-z]+="[^"]*"/gi, "");
+    ),
+  );
 }
 
 /** The table of contents: one entry per exported page and its listed headings, in the declared reading order. */

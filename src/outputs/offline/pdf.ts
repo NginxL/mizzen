@@ -31,10 +31,20 @@ interface Section {
   readonly blocks: readonly Block[];
 }
 
+/** Removes every tag until none is left: removing one can expose another. */
+function stripTags(html: string): string {
+  let text = html;
+  let next = text.replace(/<[^>]*>/g, "");
+  while (next !== text) {
+    text = next;
+    next = text.replace(/<[^>]*>/g, "");
+  }
+  return text;
+}
+
 /** Decodes the HTML entities the print document writes into text a PDF can carry. */
 function plainText(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, "")
+  return stripTags(html)
     .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCodePoint(parseInt(code, 16)))
     .replace(/&nbsp;/g, " ")
