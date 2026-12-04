@@ -1618,6 +1618,15 @@
       "release": "0.2.5"
     },
     {
+      "id": "rustdoc-reference",
+      "title": "Import locked rustdoc reference snapshots",
+      "status": "shipped",
+      "case": "acc-030-rustdoc-reference",
+      "epic": 1573,
+      "issue": 1714,
+      "release": "0.3.0"
+    },
+    {
       "id": "algolia-index-migration",
       "title": "Migrate a locked Algolia search snapshot",
       "status": "shipped",

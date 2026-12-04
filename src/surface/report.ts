@@ -21,11 +21,13 @@ import type {
   SurfaceItem,
   SurfaceMatch,
   SurfaceReport,
+  RustdocLock,
 } from "../contracts/surface.ts";
 import { SURFACE_AREAS, byCodePoint, sortItems } from "./contract.ts";
 import { discoverSymbols } from "./adapters/symbols.ts";
 import { discoverConfig } from "./adapters/config.ts";
 import { discoverOpenApi } from "./adapters/openapi.ts";
+import { discoverRustdoc } from "./adapters/rustdoc.ts";
 import { discoverData } from "./adapters/data.ts";
 import { discoverVersions } from "./adapters/versions.ts";
 import { documentationPages, matchDocumentation } from "./match.ts";
@@ -103,11 +105,6 @@ async function externalAdapter(root: string, source: string, area: SurfaceArea):
   }
 }
 
-/** The OpenAPI document the site pins, from its `apiReference` key's `source`. */
-function openApiSource(site: Site): string | undefined {
-  return site.config.apiReference?.source;
-}
-
 /**
  * Builds the report from a built site: runs the built-in adapters, the site's `surface.adapters`, and any external
  * OpenAPI document the site pins, matches the documentation, and computes the gaps and the coverage.
@@ -143,8 +140,14 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
   if (entry !== undefined) {
     await run("api", () => discoverSymbols({ entry, root, ...(version === undefined ? {} : { version }) }));
   }
-  if (openApiSource(site) !== undefined) {
-    await run("openapi", () => discoverOpenApi({ source: openApiSource(site)!, root, ...(version === undefined ? {} : { version }) }));
+  let rustdoc: RustdocLock | undefined;
+  const reference = site.config.apiReference;
+  if (reference?.format === "rustdoc") {
+    const result = await discoverRustdoc(root, reference.source);
+    rustdoc = result.lock;
+    results.push(result);
+  } else if (reference !== undefined) {
+    await run("openapi", () => discoverOpenApi({ source: reference.source, root, ...(version === undefined ? {} : { version }) }));
   }
   await run("data", () => discoverData({ root, config: site.config, collections: site.collections, ...(version === undefined ? {} : { version }) }));
   await run("version", () => discoverVersions({ root, config: site.config, ...(options.configFile === undefined ? {} : { configFile: options.configFile }), ...(version === undefined ? {} : { version }) }));
@@ -204,7 +207,7 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
   const translationReview = translationReviewOf(options.translationPages === undefined ? site : { ...site, pages: options.translationPages });
   const report: SurfaceReport = {
     version: 1,
-    source: version === undefined ? {} : { version },
+    source: { ...(version === undefined ? {} : { version }), ...(rustdoc === undefined ? {} : { rustdoc }) },
     items,
     matches: matched.matches,
     gaps: gaps.sort((a, b) => byCodePoint(a.area, b.area) || byCodePoint(a.item, b.item)),

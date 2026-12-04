@@ -705,7 +705,7 @@ export async function buildModel(root: string, options: BuildModelOptions = {}):
     add(hooked, hooked.source.file, hooked.frontMatter.order, false);
   }
 
-  // The OpenAPI reference is ordinary doc pages: one index and one page per operation, both kept out of folder
+  // The API reference is ordinary doc pages: one index and one page per entry, both kept out of folder
   // navigation and added as one group below.
   let apiReferenceGroup: NavItem | undefined;
   if (config.apiReference !== undefined) {

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "features": ["fast", "alloc"],
+  "rustdoc": {
+    "format_version": 56,
+    "root": 0,
+    "crate_version": "1.0.0",
+    "includes_private": false,
+    "target": {"triple": "x86_64-unknown-linux-gnu", "target_features": []},
+    "external_crates": {},
+    "index": {
+      "0": {"id": 0, "crate_id": 0, "name": "widget", "docs": "Widget crate.", "links": {}, "inner": {"module": {"is_crate": true, "items": [1], "is_stripped": false}}},
+      "1": {"id": 1, "crate_id": 0, "name": "io", "docs": "See [`Read`] and [`legacy`].", "links": {"Read": 3, "legacy": 2}, "inner": {"module": {"is_crate": false, "items": [2, 3], "is_stripped": false}}},
+      "2": {"id": 2, "crate_id": 0, "name": "legacy", "docs": "The legacy reader.", "links": {}, "inner": {"function": {}}},
+      "3": {"id": 3, "crate_id": 0, "name": "Read", "docs": "A reader.", "links": {}, "inner": {"trait": {"items": [4]}}},
+      "4": {"id": 4, "crate_id": 0, "name": "read", "docs": null, "links": {}, "inner": {"function": {}}}
+    },
+    "paths": {
+      "0": {"crate_id": 0, "path": ["widget"], "kind": "module"},
+      "1": {"crate_id": 0, "path": ["widget", "io"], "kind": "module"},
+      "2": {"crate_id": 0, "path": ["widget", "io", "legacy"], "kind": "function"},
+      "3": {"crate_id": 0, "path": ["widget", "io", "Read"], "kind": "trait"}
+    }
+  }
+}

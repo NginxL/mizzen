@@ -6,9 +6,10 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Diagnostic, NavItem, Page, SiteConfig, SourcePos } from "../contracts/index.ts";
-import { buildApiReferencePages, type ApiReferencePage } from "../api-reference/pages.ts";
+import { buildApiReferencePages, rustdocPages, type ApiReferencePage } from "../api-reference/pages.ts";
 import { buildPlaygroundManifest } from "../api-reference/playground.ts";
 import { readApiReference } from "../api-reference/read.ts";
+import { readRustdoc, sameRustdocLock } from "../api-reference/rustdoc.ts";
 import { DEFAULT_TOC } from "../model/toc.ts";
 
 /** What the build gets from one reference. */
@@ -29,6 +30,50 @@ function sourceOf(file: string): SourcePos {
 /** Escapes the text the theme may not render, so a search index and a Markdown twin stay readable. */
 function escapeHtml(text: string): string {
   return text.replace(/[&<>]/g, (char) => (char === "&" ? "&amp;" : char === "<" ? "&lt;" : "&gt;"));
+}
+
+function htmlLink(label: string, url: string): string {
+  return `<a href="${escapeHtml(url).replaceAll('"', "&quot;")}">${escapeHtml(label)}</a>`;
+}
+
+async function buildRustdoc(root: string, config: SiteConfig): Promise<BuiltApiReference> {
+  const reference = config.apiReference!;
+  const [current, baseline] = await Promise.all([
+    readRustdoc(root, reference.source),
+    reference.baseline === undefined ? undefined : readRustdoc(root, reference.baseline),
+  ]);
+  const diagnostics = [...current.diagnostics, ...(baseline?.diagnostics ?? [])];
+  const snapshot = current.snapshot;
+  const previous = baseline?.snapshot;
+  if (snapshot === undefined || (baseline !== undefined && previous === undefined)) {
+    return { title: "Rust reference", pages: [], navigation: [], diagnostics };
+  }
+  if (previous !== undefined && !sameRustdocLock(snapshot.lock, previous.lock)) {
+    diagnostics.push({ id: "rustdoc.baseline", severity: "error", message: "The rustdoc baseline must have the same crate, target and enabled features.", pos: sourceOf(reference.baseline!) });
+    return { title: "Rust reference", pages: [], navigation: [], diagnostics };
+  }
+
+  const prefix = `${config.base}${reference.path ?? "/reference/"}`;
+  const entries = rustdocPages(snapshot, previous, prefix);
+  const title = `${snapshot.lock.crate} Rust reference`;
+  const features = `Enabled features: ${snapshot.lock.features.join(", ") || "none"}`;
+  const navigation: NavItem[] = entries.map((entry) => ({ title: entry.removed ? `${entry.name} (removed)` : entry.name, url: entry.url }));
+  const page = (url: string, heading: string, source: SourcePos, html: string, markdown: string): Page => ({
+    url, title: heading, source, html, markdown, frontMatter: { title: heading },
+    lang: config.lang, dir: config.dir, headings: [], toc: DEFAULT_TOC, kind: "doc",
+  });
+  const index = page(prefix, title, sourceOf(reference.source),
+    `<p>${escapeHtml(features)}</p><ul>${entries.map((entry) => `<li>${htmlLink(entry.name, entry.url)}${entry.removed ? " (removed)" : ""}</li>`).join("")}</ul>`,
+    `${features}\n\n${entries.map((entry) => `- [${entry.name}](${entry.url})${entry.removed ? " (removed)" : ""}`).join("\n")}\n`);
+  const pages = entries.map((entry) => {
+    const summary = entry.removed ? `Removed from the current snapshot: ${entry.name}` : `${entry.kind} ${entry.name}`;
+    const docs = entry.removed ? "" : entry.docs;
+    const links = entry.links.map(({ label, url }) => url === undefined ? `${escapeHtml(label)} (unresolved)` : htmlLink(label, url));
+    const html = `<p>${escapeHtml(summary)}</p>${docs === "" ? "" : `<pre>${escapeHtml(docs)}</pre>`}${links.length === 0 ? "" : `<p>References</p><ul>${links.map((link) => `<li>${link}</li>`).join("")}</ul>`}`;
+    const markdown = [summary, docs, ...entry.links.map(({ label, url }) => url === undefined ? `${label} (unresolved)` : `[${label}](${url})`)].filter(Boolean).join("\n\n");
+    return page(entry.url, entry.name, entry.source, html, markdown);
+  });
+  return { title, pages: [index, ...pages], navigation, diagnostics };
 }
 
 /** A one-line description for the head: the first paragraph with its whitespace collapsed, at most 200 characters. */
@@ -66,6 +111,7 @@ function operationPage(page: ApiReferencePage, config: SiteConfig, file: string)
 export async function buildApiReferencePagesFor(root: string, config: SiteConfig): Promise<BuiltApiReference> {
   const reference = config.apiReference;
   if (reference === undefined) return { pages: [], title: "API reference", navigation: [], diagnostics: [] };
+  if (reference.format === "rustdoc") return buildRustdoc(root, config);
   const file = reference.source;
   const path = reference.path ?? "/reference/";
   let text: string;

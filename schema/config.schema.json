@@ -157,7 +157,16 @@
         "source": {
           "type": "string",
           "minLength": 1,
-          "description": "One pinned OpenAPI 3.1 or 3.0 document, YAML or JSON, relative to the site root. A build reads this file and nothing over the network."
+          "description": "One pinned OpenAPI 3.1 or 3.0 document (YAML or JSON), or a locked rustdoc snapshot (JSON), relative to the site root."
+        },
+        "format": {
+          "enum": ["openapi", "rustdoc"],
+          "default": "openapi"
+        },
+        "baseline": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Earlier rustdoc snapshot with the same crate, target and feature lock."
         },
         "path": {
           "type": "string",
@@ -166,7 +175,10 @@
           "description": "URL path the reference lives under, starting and ending with `/`. Default /reference/."
         }
       },
-      "description": "A static, searchable reference built from one OpenAPI document."
+      "dependentSchemas": {
+        "baseline": { "required": ["format"], "properties": { "format": { "const": "rustdoc" } } }
+      },
+      "description": "A static, searchable reference built from pinned OpenAPI or rustdoc output."
     },
     "defaults": {
       "type": "array",

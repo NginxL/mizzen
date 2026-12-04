@@ -69,10 +69,14 @@ export interface BlogConfig {
   readonly pageSize?: number;
 }
 
-/** The `apiReference` block: the pinned OpenAPI document and the path its pages live under. */
+/** The pinned API reference and the path its pages live under. */
 export interface ApiReferenceConfig {
-  /** One YAML or JSON OpenAPI 3.1 or 3.0 file, relative to the site root. */
+  /** One OpenAPI document or locked rustdoc snapshot, relative to the site root. */
   readonly source: string;
+  /** OpenAPI is the default. */
+  readonly format?: "openapi" | "rustdoc";
+  /** Earlier rustdoc snapshot under the same lock, used for removed reference pages. */
+  readonly baseline?: string;
   /** Path the reference lives under, starting and ending with `/`. Default `/reference/`. */
   readonly path?: string;
 }
