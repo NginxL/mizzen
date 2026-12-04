@@ -106,8 +106,10 @@ bytes regardless of the order the configured paths were listed in.
 | `extension.version` | `/version` | the manifest is not version 1 |
 | `extension.name` | `/name` | the name is not a non-empty string |
 | `extension.entry` | `/entry` | the entry is absolute, uses `\`, or has an empty, `.`, or `..` segment |
-| `extension.capabilities` | `/capabilities`, `/capabilities/<i>` | the list is not an array of known, unique capabilities |
-| `extension.permissions` | `/permissions`, `/permissions/<i>` | the list is not an array of known, unique permissions |
+| `extension.capabilities` | `/capabilities` | the list is not an array |
+| `extension.permissions` | `/permissions` | the list is not an array |
+| `extension.unsupported` | `/capabilities/<i>`, `/permissions/<i>` | a value is not a known capability or permission |
+| `extension.duplicate` | `/capabilities/<i>`, `/permissions/<i>` | a capability or permission is listed twice |
 | `extension.integrity` | `/integrity`, `/integrity/algorithm`, `/integrity/digest` | the algorithm is not `sha256` or the digest is not 64 lowercase hex |
 | `extension.permission` | `/permissions/<i>` | a requested permission is outside the grant |
 | `extension.integrity-mismatch` | `/integrity/digest` | the entry bytes do not hash to the declared digest |
