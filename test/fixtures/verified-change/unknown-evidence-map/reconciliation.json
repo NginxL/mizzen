@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "baseline": "snap-1",
+  "current": "snap-2",
+  "changes": [
+    {
+      "id": "added-gap",
+      "change": "added",
+      "to": "open"
+    },
+    {
+      "id": "changed-gap",
+      "change": "changed",
+      "from": "open",
+      "to": "resolved"
+    },
+    {
+      "id": "install-offline",
+      "change": "resolved",
+      "from": "open",
+      "to": "resolved"
+    },
+    {
+      "id": "removed-gap",
+      "change": "removed",
+      "from": "open"
+    }
+  ],
+  "stable": [
+    {
+      "id": "telemetry-default",
+      "source": {
+        "file": "docs/telemetry.md",
+        "line": 7,
+        "column": 1,
+        "endLine": 7,
+        "endColumn": 29
+      },
+      "scope": [
+        {
+          "kind": "version",
+          "value": "v2"
+        }
+      ],
+      "reason": {
+        "code": "review-required",
+        "message": "The telemetry default changed after the declaration."
+      },
+      "neededEvidence": "evidence-telemetry",
+      "status": "open",
+      "evidence": {
+        "id": "evidence-telemetry",
+        "state": "missing",
+        "resolved": false,
+        "reason": "No evidence is recorded for this id."
+      }
+    },
+    {
+      "id": "windows-supported",
+      "source": {
+        "file": "docs/platforms.md",
+        "line": 12,
+        "column": 2,
+        "endLine": 12,
+        "endColumn": 30
+      },
+      "scope": [
+        {
+          "kind": "platform",
+          "value": "windows"
+        }
+      ],
+      "reason": {
+        "code": "documentation-gap",
+        "message": "The Windows support claim cites no evidence."
+      },
+      "neededEvidence": "evidence-windows",
+      "status": "open",
+      "evidence": {
+        "id": "evidence-windows",
+        "state": "invalid",
+        "resolved": false,
+        "reason": "The evidence records a failed outcome.",
+        "source": "https://ci.example.org/runs/12",
+        "snapshot": "snap-2"
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "snapshot": "snap-2",
+  "asOf": "2026-05-02",
+  "maxAgeDays": 30,
+  "public": ["added-gap", "changed-gap", "install-offline", "telemetry-default", "windows-supported"],
+  "unknowns": [
+    {
+      "id": "install-offline",
+      "source": { "file": "docs/install.md", "line": 4, "column": 1, "endLine": 4, "endColumn": 42 },
+      "scope": [
+        { "kind": "version", "value": "v2" },
+        { "kind": "platform", "value": "linux" }
+      ],
+      "reason": { "code": "unknown", "message": "Offline install is not proved for the tarball." },
+      "neededEvidence": "evidence-install"
+    },
+    {
+      "id": "windows-supported",
+      "source": { "file": "docs/platforms.md", "line": 12, "column": 2, "endLine": 12, "endColumn": 30 },
+      "scope": [{ "kind": "platform", "value": "windows" }],
+      "reason": { "code": "documentation-gap", "message": "The Windows support claim cites no evidence." },
+      "neededEvidence": "evidence-windows"
+    },
+    {
+      "id": "telemetry-default",
+      "source": { "file": "docs/telemetry.md", "line": 7, "column": 1, "endLine": 7, "endColumn": 29 },
+      "scope": [{ "kind": "version", "value": "v2" }],
+      "reason": { "code": "review-required", "message": "The telemetry default changed after the declaration." },
+      "neededEvidence": "evidence-telemetry"
+    },
+    {
+      "id": "changed-gap",
+      "source": { "file": "docs/changed.md", "line": 3, "column": 1, "endLine": 3, "endColumn": 20 },
+      "scope": [{ "kind": "behavior", "value": "changed" }],
+      "reason": { "code": "unknown", "message": "The changed behavior is not proved." },
+      "neededEvidence": "evidence-changed-new"
+    },
+    {
+      "id": "added-gap",
+      "source": { "file": "docs/added.md", "line": 5, "column": 1, "endLine": 5, "endColumn": 21 },
+      "scope": [{ "kind": "surface", "value": "docs" }],
+      "reason": { "code": "documentation-gap", "message": "The added surface has no evidence yet." },
+      "neededEvidence": "evidence-added"
+    },
+    {
+      "id": "internal-rollout",
+      "source": { "file": "internal/rollout.md", "line": 3, "column": 1, "endLine": 3, "endColumn": 25 },
+      "scope": [{ "kind": "version", "value": "internal" }],
+      "reason": { "code": "unknown", "message": "The internal rollout date stays private." },
+      "neededEvidence": "evidence-internal"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-install",
+      "source": { "kind": "test", "origin": "https://ci.example.org/runs/11" },
+      "snapshot": "snap-2",
+      "executedAt": "2026-05-02T08:00:00Z",
+      "observation": { "outcome": "passed" }
+    },
+    {
+      "id": "evidence-windows",
+      "source": { "kind": "ci", "origin": "https://ci.example.org/runs/12" },
+      "snapshot": "snap-2",
+      "executedAt": "2026-05-02T08:00:00Z",
+      "observation": { "outcome": "failed" }
+    },
+    {
+      "id": "evidence-changed-new",
+      "source": { "kind": "benchmark", "origin": "https://bench.example.org/runs/13" },
+      "snapshot": "snap-2",
+      "executedAt": "2026-05-02T08:00:00Z",
+      "observation": { "metric": "heap", "unit": "MiB", "value": 42 }
+    },
+    {
+      "id": "evidence-internal",
+      "source": { "kind": "test", "origin": "https://internal.example.org/runs/5" },
+      "snapshot": "snap-2",
+      "executedAt": "2026-05-02T08:00:00Z",
+      "observation": { "outcome": "passed" }
+    }
+  ]
+}
