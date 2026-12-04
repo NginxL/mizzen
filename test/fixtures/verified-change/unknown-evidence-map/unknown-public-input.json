@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "snapshot": "snap-1",
+  "asOf": "2026-05-02",
+  "maxAgeDays": 30,
+  "public": ["install-offline", "missing-unknown"],
+  "unknowns": [
+    {
+      "id": "install-offline",
+      "source": { "file": "docs/install.md", "line": 4, "column": 1, "endLine": 4, "endColumn": 42 },
+      "scope": [{ "kind": "platform", "value": "linux" }],
+      "reason": { "code": "unknown", "message": "Offline install is not proved for the tarball." },
+      "neededEvidence": "evidence-install"
+    }
+  ],
+  "evidence": []
+}

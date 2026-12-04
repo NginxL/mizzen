@@ -45,3 +45,6 @@ export const CHANGE_PROOF_CARD_VERSION = 1;
 
 /** The Claim Coverage Map: the public claims-to-evidence map, its JSON document, and its HTML page. */
 export const CLAIM_COVERAGE_VERSION = 1;
+
+/** The Unknown Evidence Map: the public unknowns report, its JSON document, its HTML page, and its reconciliation. */
+export const UNKNOWN_EVIDENCE_MAP_VERSION = 1;

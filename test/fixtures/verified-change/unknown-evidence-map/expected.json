@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "baseline",
+      "input": "baseline-input.json",
+      "report": true,
+      "snapshot": "snap-1",
+      "counts": { "unknowns": 5, "open": 5, "resolved": 0, "withheld": 1 },
+      "unknowns": [
+        { "id": "changed-gap", "status": "open", "neededEvidence": "evidence-changed-old", "evidenceState": "missing" },
+        { "id": "install-offline", "status": "open", "neededEvidence": "evidence-install", "evidenceState": "unknown" },
+        { "id": "removed-gap", "status": "open", "neededEvidence": "evidence-removed", "evidenceState": "missing" },
+        { "id": "telemetry-default", "status": "open", "neededEvidence": "evidence-telemetry", "evidenceState": "stale" },
+        { "id": "windows-supported", "status": "open", "neededEvidence": "evidence-windows", "evidenceState": "missing" }
+      ],
+      "withheld": 1,
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "current",
+      "input": "current-input.json",
+      "report": true,
+      "snapshot": "snap-2",
+      "counts": { "unknowns": 5, "open": 3, "resolved": 2, "withheld": 1 },
+      "unknowns": [
+        { "id": "added-gap", "status": "open", "neededEvidence": "evidence-added", "evidenceState": "missing" },
+        { "id": "changed-gap", "status": "resolved", "neededEvidence": "evidence-changed-new", "evidenceState": "verified" },
+        { "id": "install-offline", "status": "resolved", "neededEvidence": "evidence-install", "evidenceState": "verified" },
+        { "id": "telemetry-default", "status": "open", "neededEvidence": "evidence-telemetry", "evidenceState": "missing" },
+        { "id": "windows-supported", "status": "open", "neededEvidence": "evidence-windows", "evidenceState": "invalid" }
+      ],
+      "withheld": 1,
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "reconciliation",
+      "baseline": "baseline-input.json",
+      "current": "current-input.json",
+      "changes": [
+        { "id": "added-gap", "change": "added", "to": "open" },
+        { "id": "changed-gap", "change": "changed", "from": "open", "to": "resolved" },
+        { "id": "install-offline", "change": "resolved", "from": "open", "to": "resolved" },
+        { "id": "removed-gap", "change": "removed", "from": "open" }
+      ],
+      "stable": ["telemetry-default", "windows-supported"],
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "duplicate-unknown",
+      "input": "duplicate-unknown-input.json",
+      "report": false,
+      "codes": ["unknown-evidence.duplicate-unknown"],
+      "paths": ["/unknowns/1/id"],
+      "pos": { "file": "docs/install.md", "line": 9, "column": 1, "endLine": 9, "endColumn": 32 }
+    },
+    {
+      "id": "unknown-public",
+      "input": "unknown-public-input.json",
+      "report": false,
+      "codes": ["unknown-evidence.unknown-public"],
+      "paths": ["/public/1"]
+    }
+  ]
+}
