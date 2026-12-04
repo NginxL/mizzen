@@ -174,6 +174,23 @@ The contract is pinned by `test/release-evidence-pack-contract.test.ts` without 
 reading, verification, and each diagnostic are covered by `test/release-evidence-pack.test.ts`. The installed case is
 `acc-030-release-evidence-pack` in `test/verified-change/release-evidence-pack.test.ts`.
 
+## Compiled evidence
+
+`node --test test/verified-change/release-evidence-pack.test.ts` compiles the package with `tsconfig.build.json` into a
+temporary folder, links the schema and dependency folder the provenance mapper reads, and imports
+`verification/release-evidence.js` from it as a consumer of the artifact does, then reports:
+
+```text
+✔ #1666 the installed package verifies the candidate pack offline from the checked-in bytes
+✔ #1666 the installed package detects a tarball changed after the pack was written
+✔ #1666 the installed package detects a required check the pack lost
+✔ #1666 the installed package assembles the same canonical bytes in any input order
+```
+
+The installed case id is `acc-030-release-evidence-pack`. A `tampered.tgz` that differs from the packed tarball reports
+`release-evidence-pack.artifact-mismatch` at `/artifacts/1/sha256`, and a consumer policy naming `check:security`
+reports `release-evidence-pack.missing-check` at `/required/2`.
+
 ## Conformance
 
 A producer conforms when an independent implementation writes the same canonical pack, with the tarball as the single
