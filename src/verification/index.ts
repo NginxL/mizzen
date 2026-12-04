@@ -27,7 +27,15 @@ export {
   VerificationError,
   type VerificationProofInput,
 } from "./proof.ts";
-export { verifyReceipt, type ReceiptInput } from "./receipt.ts";
+export {
+  canonicalVerificationReceipt,
+  createVerificationReceipt,
+  readVerificationReceipt,
+  verifyReceipt,
+  verifyVerificationReceipt,
+  VERIFICATION_RECEIPT_VERSION,
+  type ReceiptInput,
+} from "./receipt.ts";
 export {
   compareReferences,
   referenceKey,

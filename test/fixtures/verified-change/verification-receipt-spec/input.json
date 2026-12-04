@@ -1,0 +1,67 @@
+{
+  "subject": {
+    "kind": "build",
+    "id": "build-2026-05-01",
+    "snapshot": "snap-2026-05-01"
+  },
+  "proofs": [
+    {
+      "id": "build-report",
+      "kind": "build",
+      "ref": "proofs/build-report.json",
+      "content": "{\"status\":\"passed\",\"artifacts\":2}\n"
+    },
+    {
+      "id": "check-report",
+      "kind": "check",
+      "ref": "proofs/check-report.json",
+      "content": "{\"errors\":0,\"warnings\":0}\n"
+    },
+    {
+      "id": "edit-audit",
+      "kind": "edit",
+      "ref": "proofs/edit-audit.json",
+      "content": "{\"applied\":true,\"files\":1}\n"
+    },
+    {
+      "id": "publish-proposal",
+      "kind": "publish",
+      "ref": "proofs/publish-proposal.json",
+      "content": "{\"target\":\"production\",\"approved\":true}\n"
+    },
+    {
+      "id": "test-report",
+      "kind": "test",
+      "ref": "proofs/test-report.json",
+      "content": "{\"passed\":4280,\"failed\":0}\n"
+    }
+  ],
+  "checks": [
+    {
+      "id": "artifact-digest",
+      "status": "passed",
+      "output": "artifact-digest: passed\n"
+    },
+    {
+      "id": "installed-package",
+      "status": "passed",
+      "output": "installed-package: passed\n"
+    },
+    {
+      "id": "unit-tests",
+      "status": "passed",
+      "output": "unit-tests: 4280 passed, 0 failed\n"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "pages/index.html",
+      "content": "<!doctype html><title>Receipt</title>\n"
+    },
+    {
+      "path": "receipt.json",
+      "content": "{\"receipt\":true}\n"
+    }
+  ],
+  "required": ["artifact-digest", "installed-package", "unit-tests"]
+}

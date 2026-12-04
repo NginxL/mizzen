@@ -1,0 +1,34 @@
+{
+  "id": "d0c58f9414ea0bef9a6d62eb01ba0f5634fd39df508880a726470c52713055f6",
+  "receipt": "valid.receipt.json",
+  "created": {
+    "fixture": "input.json"
+  },
+  "missingCheck": {
+    "fixture": "missing-check.json",
+    "problems": [
+      {
+        "path": "/required/1",
+        "code": "verification-receipt.missing-check"
+      }
+    ]
+  },
+  "modifiedCheck": {
+    "fixture": "modified-check.json",
+    "problems": [
+      {
+        "path": "/id",
+        "code": "verification-receipt.digest"
+      }
+    ]
+  },
+  "changedArtifact": {
+    "artifact": "pages/index.html",
+    "problems": [
+      {
+        "path": "/artifacts/0/sha256",
+        "code": "verification-receipt.content-mismatch"
+      }
+    ]
+  }
+}

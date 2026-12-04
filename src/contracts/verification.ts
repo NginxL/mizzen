@@ -482,8 +482,136 @@ export interface ProvenanceProblem {
   readonly message: string;
 }
 
+/**
+ * The Versioned Verification Receipt (#1599, #1602): one portable record that binds a check, build, edit, test, or
+ * publish proposal to the existing proofs it maps, the checks a verifier must find passed, and the build artifacts it
+ * produced. A receipt is plain JSON; producing or verifying one reads no clock, network, environment, or producer state.
+ */
+
+/** The receipt format only version 1 writes and reads. */
+export type VerificationReceiptFormat = 1;
+
+/** What the receipt attests to: one check, build, edit, test, or publish proposal. */
+export type VerificationReceiptKind = "build" | "check" | "edit" | "publish" | "test";
+
+/** How one recorded check ended. `unrun` is explicit so a missing run is never read as a pass. */
+export type VerificationReceiptCheckStatus = "passed" | "failed" | "skipped" | "unrun";
+
+/** The proposal or task a receipt is bound to. */
+export interface VerificationReceiptSubject {
+  /** The kind of proposal the receipt attests. */
+  readonly kind: VerificationReceiptKind;
+  /** The stable id of the check, build, edit, test, or publish proposal. */
+  readonly id: string;
+  /** The source snapshot the receipt was produced from. */
+  readonly snapshot: string;
+}
+
+/** One existing proof, mapped into the receipt by reference and byte digest. */
+export interface VerificationReceiptProof {
+  readonly id: string;
+  /** The kind of existing proof this entry maps. */
+  readonly kind: VerificationReceiptKind;
+  /** A relative path to the proof document, forward slashes, no `..` segment. */
+  readonly ref: string;
+  /** Lowercase SHA-256 of the proof document's bytes. */
+  readonly sha256: string;
+}
+
+/** One check result the receipt records. */
+export interface VerificationReceiptCheck {
+  readonly id: string;
+  readonly status: VerificationReceiptCheckStatus;
+  /** Lowercase SHA-256 of the check's output. */
+  readonly output: string;
+}
+
+/** One build artifact the receipt binds by path, byte length, and digest. */
+export interface VerificationReceiptArtifact {
+  /** A relative path, forward slashes, no `..` segment. */
+  readonly path: string;
+  /** Lowercase SHA-256 of the artifact's bytes. */
+  readonly sha256: string;
+  /** Byte length of the artifact. */
+  readonly bytes: number;
+}
+
+/** The receipt a producer writes and a consumer verifies offline. */
+export interface VerificationReceipt {
+  readonly version: VerificationReceiptFormat;
+  /** SHA-256 of the canonical receipt without `id`; the same input gives the same id. */
+  readonly id: string;
+  readonly subject: VerificationReceiptSubject;
+  /** Every existing proof the receipt maps, sorted by id. */
+  readonly proofs: readonly VerificationReceiptProof[];
+  /** Every recorded check, sorted by id. */
+  readonly checks: readonly VerificationReceiptCheck[];
+  /** Every build artifact, sorted by path. */
+  readonly artifacts: readonly VerificationReceiptArtifact[];
+  /** The check ids a verifier must find passed, sorted by id. */
+  readonly required: readonly string[];
+}
+
+/** One existing proof a producer hands to the receipt writer; a string is hashed as UTF-8. */
+export interface VerificationReceiptProofInput {
+  readonly id: string;
+  readonly kind: VerificationReceiptKind;
+  readonly ref: string;
+  readonly content: string | Uint8Array;
+}
+
+/** One check a producer hands to the receipt writer; a string output is hashed as UTF-8. */
+export interface VerificationReceiptCheckInput {
+  readonly id: string;
+  readonly status: VerificationReceiptCheckStatus;
+  readonly output: string | Uint8Array;
+}
+
+/** One artifact a producer hands to the receipt writer; a string is hashed as UTF-8. */
+export interface VerificationReceiptArtifactInput {
+  readonly path: string;
+  readonly content: string | Uint8Array;
+}
+
+/** The unvalidated input a producer passes to `createVerificationReceipt`. */
+export interface VerificationReceiptInput {
+  readonly subject: VerificationReceiptSubject;
+  readonly proofs: readonly VerificationReceiptProofInput[];
+  readonly checks: readonly VerificationReceiptCheckInput[];
+  readonly artifacts?: readonly VerificationReceiptArtifactInput[];
+  /** The check ids that must be present and passed for the receipt to verify. */
+  readonly required: readonly string[];
+}
+
+/** One reason a receipt or its input was refused. */
+export interface VerificationReceiptProblem {
+  /** JSON Pointer to the offending value, such as `/checks/1/status`; `""` is the whole document. */
+  readonly path: string;
+  /** Stable identifier, such as `verification-receipt.missing-check`. */
+  readonly code: string;
+  /** What is wrong and what to write instead, in one sentence. */
+  readonly message: string;
+}
+
 /** The result of mapping: the statement only when every field was valid. */
 export interface ProvenanceBuildResult {
   readonly statement?: ProvenanceStatement;
   readonly problems: readonly ProvenanceProblem[];
+}
+
+/** The result of creating: the receipt only when every input value passed. */
+export interface VerificationReceiptCreateResult {
+  readonly receipt?: VerificationReceipt;
+  readonly problems: readonly VerificationReceiptProblem[];
+}
+
+/** The result of reading or verifying: the receipt only when every check passed. */
+export interface VerificationReceiptReadResult {
+  readonly receipt?: VerificationReceipt;
+  readonly problems: readonly VerificationReceiptProblem[];
+}
+
+/** The result of verifying a receipt and its artifact bytes offline. */
+export interface VerificationReceiptVerification extends VerificationReceiptReadResult {
+  readonly ok: boolean;
 }
