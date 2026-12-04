@@ -113,7 +113,7 @@ function linkTarget(target: string): string {
 
 /** Alt text that a `]` cannot close early. */
 function altText(value: string): string {
-  return value.replace(/\r?\n/gu, " ").replace(/\]/gu, "\\]");
+  return value.replace(/\\/gu, "\\\\").replace(/\r?\n/gu, " ").replace(/\]/gu, "\\]");
 }
 
 function indentOf(text: string): number {
@@ -227,7 +227,7 @@ export function convertSphinxPage(rst: string, options: SphinxPageOptions): Sphi
           return `[${target.title ?? page.title}](${pageUrl(page.destination)})`;
         }
         warn("import.role-unsupported", `role \`:${roleName}:\` has no destination equivalent; its text is kept as code.`, line, column, line, endColumn);
-        return `\`${roleBody.replace(/`/gu, "\\`")}\``;
+        return `\`${roleBody.replace(/\\/gu, "\\\\").replace(/`/gu, "\\`")}\``;
       }
       if (link !== undefined && linkHref !== undefined) return `[${linkText === "" || linkText === undefined ? linkHref : linkText}](${linkTarget(linkHref)})`;
       if (reference !== undefined) {
