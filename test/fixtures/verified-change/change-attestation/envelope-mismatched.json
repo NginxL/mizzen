@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "source": {
+    "repository": {
+      "id": "velella-sh-mizzen",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "build": "5555555555555555555555555555555555555555555555555555555555555555"
+    },
+    "path": "docs/verified-change/change-attestation.md"
+  },
+  "base": {
+    "files": {
+      "docs/verified-change/change-attestation.md": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "target": {
+    "files": {
+      "docs/verified-change/change-attestation.md": "3333333333333333333333333333333333333333333333333333333333333333",
+      "schema/change-attestation.json": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  },
+  "scope": {
+    "pages": [
+      "/verified-change/change-attestation/"
+    ],
+    "blocks": [],
+    "symbols": [],
+    "records": [],
+    "files": [
+      "docs/verified-change/change-attestation.md"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "attestation-tests",
+      "ref": "test/other.test.ts",
+      "snapshot": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "trusted",
+      "statement": "A pinned signature verifies.",
+      "check": "test/change-attestation.test.ts",
+      "evidence": [
+        "attestation-tests"
+      ]
+    }
+  ]
+}
