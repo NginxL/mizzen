@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "paths": [
+    "extensions/valid",
+    "extensions/excess",
+    "extensions/mismatch",
+    "extensions/traversal",
+    "extensions/absolute",
+    "extensions/missing"
+  ],
+  "status": "refused",
+  "extensions": [
+    {
+      "version": 1,
+      "status": "refused",
+      "name": "absolute-extension",
+      "path": "extensions/absolute/mizzen.extension.json",
+      "entry": "/tmp/extension.mjs",
+      "capabilities": ["markdown"],
+      "permissions": ["read"],
+      "integrity": {
+        "algorithm": "sha256",
+        "digest": "151c2f3037bf884f869822a7d1b40f571516198b1ae1a0212bb15d56d616c0ca"
+      },
+      "problems": [
+        {
+          "path": "/entry",
+          "code": "extension.entry",
+          "message": "`entry` must be a relative path inside the extension, with no `.` or `..` segment and no leading `/`."
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "status": "refused",
+      "name": "excess-extension",
+      "path": "extensions/excess/mizzen.extension.json",
+      "entry": "index.mjs",
+      "capabilities": ["markdown", "outputs"],
+      "permissions": ["read", "execute"],
+      "integrity": {
+        "algorithm": "sha256",
+        "digest": "151c2f3037bf884f869822a7d1b40f571516198b1ae1a0212bb15d56d616c0ca"
+      },
+      "problems": [
+        {
+          "path": "/permissions/1",
+          "code": "extension.permission",
+          "message": "The extension requests `execute`, which the configured grant does not allow."
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "status": "refused",
+      "name": "mismatch-extension",
+      "path": "extensions/mismatch/mizzen.extension.json",
+      "entry": "index.mjs",
+      "capabilities": ["content"],
+      "permissions": ["read"],
+      "integrity": {
+        "algorithm": "sha256",
+        "digest": "33b0ff20496158f9f20516f4af9061639748fd23ce01bc2b86488116125aa101"
+      },
+      "problems": [
+        {
+          "path": "/integrity/digest",
+          "code": "extension.integrity-mismatch",
+          "message": "The entry file does not match the manifest's SHA-256 digest."
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "status": "ready",
+      "name": "sample-extension",
+      "path": "extensions/valid/mizzen.extension.json",
+      "entry": "index.mjs",
+      "capabilities": ["markdown"],
+      "permissions": ["read"],
+      "integrity": {
+        "algorithm": "sha256",
+        "digest": "151c2f3037bf884f869822a7d1b40f571516198b1ae1a0212bb15d56d616c0ca"
+      },
+      "problems": []
+    },
+    {
+      "version": 1,
+      "status": "refused",
+      "name": "traversal-extension",
+      "path": "extensions/traversal/mizzen.extension.json",
+      "entry": "../outside.mjs",
+      "capabilities": ["markdown"],
+      "permissions": ["read"],
+      "integrity": {
+        "algorithm": "sha256",
+        "digest": "151c2f3037bf884f869822a7d1b40f571516198b1ae1a0212bb15d56d616c0ca"
+      },
+      "problems": [
+        {
+          "path": "/entry",
+          "code": "extension.entry",
+          "message": "`entry` must be a relative path inside the extension, with no `.` or `..` segment and no leading `/`."
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "path": "",
+      "code": "extension.missing",
+      "message": "The configured extension directory `extensions/missing` has no mizzen.extension.json."
+    }
+  ]
+}

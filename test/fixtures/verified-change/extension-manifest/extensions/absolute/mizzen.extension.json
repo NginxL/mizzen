@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "absolute-extension",
+  "entry": "/tmp/extension.mjs",
+  "capabilities": ["markdown"],
+  "permissions": ["read"],
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "151c2f3037bf884f869822a7d1b40f571516198b1ae1a0212bb15d56d616c0ca"
+  }
+}

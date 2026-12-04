@@ -57,3 +57,6 @@ export const SOURCE_TOUR_VERSION = 1;
 
 /** The Shareable Verified Semantic Diff: the public input, JSON report, and HTML rendering of a verified change. */
 export const VERIFIED_DIFF_SHARE_VERSION = 1;
+
+/** The local extension manifest format: capabilities, the requested permissions, and the entry digest. */
+export const EXTENSION_MANIFEST_VERSION = 1;
