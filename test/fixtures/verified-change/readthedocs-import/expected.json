@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "file": ".readthedocs.yaml",
+  "docsRoot": "docs",
+  "builder": "dirhtml",
+  "tools": [
+    {
+      "tool": "python",
+      "version": "3.11",
+      "line": 6
+    }
+  ],
+  "settings": [
+    {
+      "key": "version",
+      "line": 1,
+      "state": "supported"
+    },
+    {
+      "key": "build",
+      "line": 3,
+      "state": "unsupported",
+      "reason": "the host picks its image and tool versions; Mizzen runs the build"
+    },
+    {
+      "key": "sphinx.configuration",
+      "line": 9,
+      "state": "supported"
+    },
+    {
+      "key": "sphinx.builder",
+      "line": 10,
+      "state": "supported"
+    },
+    {
+      "key": "formats",
+      "line": 12,
+      "state": "unsupported",
+      "reason": "the host builds PDF, ePub, and htmlzip; Mizzen writes HTML"
+    },
+    {
+      "key": "submodules",
+      "line": 15,
+      "state": "unsupported",
+      "reason": "the host checks out submodules; Mizzen reads the folder it is given"
+    }
+  ],
+  "languages": [
+    {
+      "code": "de",
+      "name": "de",
+      "prefix": "/de"
+    },
+    {
+      "code": "fa",
+      "name": "fa",
+      "prefix": "/fa"
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "readthedocs.unsupported",
+      "severity": "warning",
+      "line": 3
+    },
+    {
+      "id": "readthedocs.unsupported",
+      "severity": "warning",
+      "line": 12
+    },
+    {
+      "id": "readthedocs.unsupported",
+      "severity": "warning",
+      "line": 15
+    }
+  ],
+  "unsupported": [
+    {
+      "path": "README.md",
+      "reason": "outside the Sphinx docs folder"
+    },
+    {
+      "path": "docs/reference.rst",
+      "reason": "not a Markdown page, a gettext catalog, or a static file"
+    }
+  ],
+  "pages": {
+    "docs/guide/install.md": {
+      "destination": "guide/install.md",
+      "contents": "# Install\n\nRun the command.\n"
+    },
+    "docs/index.md": {
+      "destination": "index.md",
+      "contents": "# Read the Docs import\n\nA page built by Read the Docs.\n"
+    },
+    "docs/locale/de/LC_MESSAGES/index.po": {
+      "destination": "de/index.md",
+      "contents": "---\nlang: \"de\"\ntranslation_key: \"index.md\"\n---\n# Read-the-Docs-Import\n\nA page built by Read the Docs.\n"
+    },
+    "docs/locale/fa/LC_MESSAGES/guide/install.po": {
+      "destination": "fa/guide/install.md",
+      "contents": "---\nlang: \"fa\"\ntranslation_key: \"guide/install.md\"\n---\n# نصب\n\nRun the command.\n",
+      "blocks": [
+        {
+          "line": 9,
+          "status": "approximate",
+          "note": "untranslated message; the source text stays"
+        }
+      ]
+    },
+    "docs/locale/fa/LC_MESSAGES/index.po": {
+      "destination": "fa/index.md",
+      "contents": "---\nlang: \"fa\"\ntranslation_key: \"index.md\"\n---\n# درآمد Read the Docs\n\nصفحه‌ای که Read the Docs می‌سازد.\n"
+    }
+  }
+}

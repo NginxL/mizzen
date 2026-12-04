@@ -19,7 +19,7 @@ decides a value, and the same text gives the same document bytes in any run.
 - Version 1 reads a Read the Docs configuration file with `version: 2`. A file that declares any other version is
   refused with `readthedocs.version`, because the v1 file means different keys.
 - The keys version 1 knows are the v2 reference: `version`, `formats`, `python`, `conda`, `build`, `sphinx`, `mkdocs`,
-  `submodules`, `search`, and `doctype`. A key outside that set is refused with `readthedocs.unknown` rather than
+  `submodules`, `search`, and `doctype`. A key outside that set is reported with `readthedocs.unknown` rather than
   guessed.
 - An added field keeps version 1. Removing a field, or changing what `docsRoot`, `builder`, or a setting's `state`
   means, bumps the version.
