@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { main } from "../../src/cli/index.ts";
 import { buildModel } from "../../src/model/build.ts";
 import { exportOffline } from "../../src/outputs/offline/export.ts";
+import { printableBody } from "../../src/outputs/offline/print.ts";
 import { guideNavigation, offlinePage, offlineSite } from "./offline-export-fixture.ts";
 
 test("#1955 print HTML follows the reading order and drops interactive controls", async () => {
@@ -95,4 +96,10 @@ test("#1955 the export command writes the same print bytes twice and refuses a b
   } finally {
     rmSync(parent, { recursive: true, force: true });
   }
+});
+
+test("#1955 a handler attribute is removed without cutting a quoted value", () => {
+  assert.equal(printableBody('<p onclick="alert(1)">Read</p>'), "<p>Read</p>");
+  assert.equal(printableBody('<p title="a > b" onmouseover="x">Read</p>'), '<p title="a > b">Read</p>');
+  assert.equal(printableBody('<p data-on="kept">Read</p>'), '<p data-on="kept">Read</p>');
 });

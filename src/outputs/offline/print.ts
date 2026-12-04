@@ -11,16 +11,62 @@ export function escapeHtml(text: string): string {
 /** Elements whose content has no place in a printed document. */
 const DROPPED = "script|style|noscript|template|form|select|textarea|button";
 
-/** The handler attributes a printed page never carries, quoted or bare. */
-const HANDLER = /\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+/** Rewrites one tag without its `on…` attributes, scanning characters so a quoted value never ends it. */
+function withoutHandlers(tag: string): string {
+  const closing = tag.startsWith("</");
+  const inner = tag.replace(/^<\/?/, "").replace(/\/?>$/, "");
+  const kept: string[] = [];
+  let at = 0;
+  while (at < inner.length) {
+    while (at < inner.length && /\s/.test(inner[at]!)) at += 1;
+    const start = at;
+    let quote: string | undefined;
+    while (at < inner.length) {
+      const char = inner[at]!;
+      if (quote !== undefined) {
+        if (char === quote) quote = undefined;
+      } else if (char === '"' || char === "'") {
+        quote = char;
+      } else if (/\s/.test(char)) {
+        break;
+      }
+      at += 1;
+    }
+    const attribute = inner.slice(start, at);
+    if (attribute !== "" && !/^on[a-z]/i.test(attribute)) kept.push(attribute);
+  }
+  return `<${closing ? "/" : ""}${kept.join(" ")}${tag.endsWith("/>") ? "/>" : ">"}`;
+}
 
-/** Removes every handler attribute until none is left: removing one can expose another. */
+/** The index of the `>` that ends a tag, ignoring one inside a quoted value. */
+function tagEnd(html: string, open: number): number {
+  let quote: string | undefined;
+  for (let at = open + 1; at < html.length; at += 1) {
+    const char = html[at]!;
+    if (quote !== undefined) {
+      if (char === quote) quote = undefined;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === ">") {
+      return at;
+    }
+  }
+  return -1;
+}
+
+/** Rewrites every tag of a fragment, so no event-handler attribute reaches a printed or bundled page. */
 function stripHandlers(html: string): string {
-  let text = html;
-  let next = text.replace(HANDLER, "");
-  while (next !== text) {
-    text = next;
-    next = text.replace(HANDLER, "");
+  let text = "";
+  let at = 0;
+  while (at < html.length) {
+    const open = html.indexOf("<", at);
+    const close = open === -1 ? -1 : tagEnd(html, open);
+    if (open === -1 || close === -1) {
+      text += html.slice(at);
+      break;
+    }
+    text += html.slice(at, open) + withoutHandlers(html.slice(open, close + 1));
+    at = close + 1;
   }
   return text;
 }
@@ -33,10 +79,10 @@ export function printableBody(html: string): string {
     .replace(new RegExp(`<(${DROPPED})\\b[^>]*\\/>`, "gi"), "")
     .replace(/<input\b[^>]*>/gi, "")
     .replace(/<(iframe|video|audio)\b[^>]*\bsrc="([^"]*)"[^>]*>[\s\S]*?<\/\1>/gi, (_match, kind: string, src: string) =>
-      `<p class="export-media">${kind === "iframe" ? "Frame" : "Media"}: <a href="${src}">${src}</a></p>`,
+      `<p class="export-media">${kind === "iframe" ? "Frame" : "Media"}: <a href="${escapeHtml(src)}">${escapeHtml(src)}</a></p>`,
     )
     .replace(/<(iframe|video|audio)\b[^>]*\bsrc="([^"]*)"[^>]*\/?>/gi, (_match, kind: string, src: string) =>
-      `<p class="export-media">${kind === "iframe" ? "Frame" : "Media"}: <a href="${src}">${src}</a></p>`,
+      `<p class="export-media">${kind === "iframe" ? "Frame" : "Media"}: <a href="${escapeHtml(src)}">${escapeHtml(src)}</a></p>`,
     ),
   );
 }

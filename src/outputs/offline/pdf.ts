@@ -31,13 +31,18 @@ interface Section {
   readonly blocks: readonly Block[];
 }
 
-/** Removes every tag until none is left: removing one can expose another. */
+/** The text of an HTML fragment, scanning characters so no tag marker survives. */
 function stripTags(html: string): string {
-  let text = html;
-  let next = text.replace(/<[^>]*>/g, "");
-  while (next !== text) {
-    text = next;
-    next = text.replace(/<[^>]*>/g, "");
+  let text = "";
+  let inTag = false;
+  for (const char of html) {
+    if (inTag) {
+      if (char === ">") inTag = false;
+    } else if (char === "<") {
+      inTag = true;
+    } else {
+      text += char;
+    }
   }
   return text;
 }
