@@ -42,7 +42,6 @@
     "bundle-size",
     "docs-example",
     "install-offline",
-    "node-22",
     "telemetry-default",
     "windows-supported"
   ],
@@ -79,7 +78,7 @@
   ],
   "limitations": [
     {
-      "id": "bundle-size",
+      "id": "private-rollout",
       "statement": "Node 22 is untested.",
       "needs": "an install check on Node 22."
     },

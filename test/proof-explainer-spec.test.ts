@@ -134,5 +134,5 @@ test("the failure inputs are the named receipt, public-id, and duplicate-id faul
 
   const duplicate = fixture<ProofExplainerInput>("duplicate-id-input.json");
   const assertionIds = new Set(duplicate.assertions.map((assertion) => assertion.id));
-  assert.deepEqual(duplicate.limitations.filter((limitation) => assertionIds.has(limitation.id)).map((limitation) => limitation.id), ["bundle-size"]);
+  assert.deepEqual(duplicate.limitations.filter((limitation) => assertionIds.has(limitation.id)).map((limitation) => limitation.id), ["private-rollout"]);
 });
