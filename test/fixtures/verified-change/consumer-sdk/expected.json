@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "baseline": "snapshot-2026-05-01",
+  "current": "snapshot-2026-06-01",
+  "identical": false,
+  "fields": [
+    {
+      "path": "artifacts",
+      "change": "changed",
+      "from": "pages/install.html",
+      "to": "pages/install.html,pages/setup.html"
+    },
+    {
+      "path": "evidence.sha256",
+      "change": "changed",
+      "from": "42e565a63763447b1b69bc5420e14643d34141dc076642fc44f2ac8f7c2e2f2e",
+      "to": "da139a6d5844ea7dc84d2d138367b013af811b7d5f4ba6b6bf38e2eb071c5e23"
+    },
+    {
+      "path": "graph.sha256",
+      "change": "changed",
+      "from": "f1f2adcbc56c814ea810d1dd5919498e37fa4bebcec15581122dd43f83ebc151",
+      "to": "b4aafd537d69480d9c1b0d321b785fefb397534d8ca09bf458d94b3e1584df43"
+    },
+    {
+      "path": "policy.audiences",
+      "change": "changed",
+      "from": "partners,team-docs",
+      "to": ""
+    },
+    {
+      "path": "policy.public",
+      "change": "changed",
+      "from": "false",
+      "to": "true"
+    },
+    {
+      "path": "source.identity.build",
+      "change": "changed",
+      "from": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "to": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "path": "source.identity.commit",
+      "change": "changed",
+      "from": "0123456789abcdef0123456789abcdef01234567",
+      "to": "89abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "path": "source.snapshot",
+      "change": "changed",
+      "from": "snapshot-2026-05-01",
+      "to": "snapshot-2026-06-01"
+    }
+  ],
+  "entries": [
+    {
+      "path": "data/install.json",
+      "change": "removed",
+      "from": {
+        "path": "data/install.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "f84760c2341ce99fcf0531dc41e16c2dca77f7d8c37e4c63b7a6591379a34d87",
+        "bytes": 12
+      }
+    },
+    {
+      "path": "evidence.json",
+      "change": "changed",
+      "from": {
+        "path": "evidence.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "42e565a63763447b1b69bc5420e14643d34141dc076642fc44f2ac8f7c2e2f2e",
+        "bytes": 59
+      },
+      "to": {
+        "path": "evidence.json",
+        "mediaType": "application/json",
+        "visibility": "public",
+        "sha256": "da139a6d5844ea7dc84d2d138367b013af811b7d5f4ba6b6bf38e2eb071c5e23",
+        "bytes": 59
+      }
+    },
+    {
+      "path": "graph.json",
+      "change": "changed",
+      "from": {
+        "path": "graph.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "f1f2adcbc56c814ea810d1dd5919498e37fa4bebcec15581122dd43f83ebc151",
+        "bytes": 57
+      },
+      "to": {
+        "path": "graph.json",
+        "mediaType": "application/json",
+        "visibility": "public",
+        "sha256": "b4aafd537d69480d9c1b0d321b785fefb397534d8ca09bf458d94b3e1584df43",
+        "bytes": 57
+      }
+    },
+    {
+      "path": "pages/install.html",
+      "change": "changed",
+      "from": {
+        "path": "pages/install.html",
+        "mediaType": "text/html",
+        "visibility": "restricted",
+        "sha256": "b8d5b08e4998ea3a2efce83524793e3e744590b3a10001d97bb1251645d2fcdb",
+        "bytes": 56
+      },
+      "to": {
+        "path": "pages/install.html",
+        "mediaType": "text/html",
+        "visibility": "public",
+        "sha256": "40d4ae455fe2aaa94b0e36d45fb5587221d2f82313158890350045c99aedffd7",
+        "bytes": 63
+      }
+    },
+    {
+      "path": "pages/setup.html",
+      "change": "added",
+      "to": {
+        "path": "pages/setup.html",
+        "mediaType": "text/html",
+        "visibility": "public",
+        "sha256": "c3a3ea66710e0e70417272f0881aca954561aa72ce0b807b7705e1cf5b7e9303",
+        "bytes": 52
+      }
+    }
+  ]
+}

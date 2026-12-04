@@ -1,0 +1,72 @@
+{
+  "document": {
+    "version": 1,
+    "source": {
+      "identity": {
+        "id": "velella-sh-mizzen",
+        "commit": "89abcdef0123456789abcdef0123456789abcdef",
+        "build": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "snapshot": "snapshot-2026-06-01"
+    },
+    "policy": {
+      "public": true,
+      "audiences": []
+    },
+    "graph": {
+      "path": "graph.json",
+      "sha256": "b4aafd537d69480d9c1b0d321b785fefb397534d8ca09bf458d94b3e1584df43"
+    },
+    "evidence": {
+      "path": "evidence.json",
+      "sha256": "da139a6d5844ea7dc84d2d138367b013af811b7d5f4ba6b6bf38e2eb071c5e23"
+    },
+    "artifacts": [
+      {
+        "path": "pages/install.html",
+        "sha256": "40d4ae455fe2aaa94b0e36d45fb5587221d2f82313158890350045c99aedffd7"
+      },
+      {
+        "path": "pages/setup.html",
+        "sha256": "c3a3ea66710e0e70417272f0881aca954561aa72ce0b807b7705e1cf5b7e9303"
+      }
+    ],
+    "entries": [
+      {
+        "path": "evidence.json",
+        "mediaType": "application/json",
+        "visibility": "public",
+        "sha256": "da139a6d5844ea7dc84d2d138367b013af811b7d5f4ba6b6bf38e2eb071c5e23",
+        "bytes": 59
+      },
+      {
+        "path": "graph.json",
+        "mediaType": "application/json",
+        "visibility": "public",
+        "sha256": "b4aafd537d69480d9c1b0d321b785fefb397534d8ca09bf458d94b3e1584df43",
+        "bytes": 57
+      },
+      {
+        "path": "pages/install.html",
+        "mediaType": "text/html",
+        "visibility": "public",
+        "sha256": "40d4ae455fe2aaa94b0e36d45fb5587221d2f82313158890350045c99aedffd7",
+        "bytes": 63
+      },
+      {
+        "path": "pages/setup.html",
+        "mediaType": "text/html",
+        "visibility": "public",
+        "sha256": "c3a3ea66710e0e70417272f0881aca954561aa72ce0b807b7705e1cf5b7e9303",
+        "bytes": 52
+      }
+    ],
+    "id": "1030c9eea697575938dbc7705a1ec48dd51fa4b230d9076149d73e890b111a48"
+  },
+  "files": {
+    "evidence.json": "{\"records\":[],\"snapshot\":\"snapshot-2026-06-01\",\"version\":1}",
+    "graph.json": "{\"nodes\":[],\"snapshot\":\"snapshot-2026-06-01\",\"version\":1}",
+    "pages/install.html": "<!doctype html>\n<title>Install</title>\n<h1>Install Mizzen</h1>\n",
+    "pages/setup.html": "<!doctype html>\n<title>Setup</title>\n<h1>Setup</h1>\n"
+  }
+}

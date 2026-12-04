@@ -27,3 +27,6 @@ export const CHANGE_CONFORMANCE_VERSION = 1;
 
 /** The offline change attestation format: one detached signature over an envelope or receipt and its snapshot. */
 export const CHANGE_ATTESTATION_VERSION = 1;
+
+/** The Independent Read-only Consumer SDK format: reading, verifying, and diffing Portable Knowledge Bundles. */
+export const CONSUMER_SDK_VERSION = 1;

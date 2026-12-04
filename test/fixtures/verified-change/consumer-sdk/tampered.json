@@ -1,0 +1,71 @@
+{
+  "document": {
+    "version": 1,
+    "source": {
+      "identity": {
+        "id": "velella-sh-mizzen",
+        "commit": "0123456789abcdef0123456789abcdef01234567",
+        "build": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "snapshot": "snapshot-2026-05-01"
+    },
+    "policy": {
+      "public": false,
+      "audiences": [
+        "partners",
+        "team-docs"
+      ]
+    },
+    "graph": {
+      "path": "graph.json",
+      "sha256": "f1f2adcbc56c814ea810d1dd5919498e37fa4bebcec15581122dd43f83ebc151"
+    },
+    "evidence": {
+      "path": "evidence.json",
+      "sha256": "42e565a63763447b1b69bc5420e14643d34141dc076642fc44f2ac8f7c2e2f2e"
+    },
+    "artifacts": [
+      {
+        "path": "pages/install.html",
+        "sha256": "b8d5b08e4998ea3a2efce83524793e3e744590b3a10001d97bb1251645d2fcdb"
+      }
+    ],
+    "entries": [
+      {
+        "path": "data/install.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "f84760c2341ce99fcf0531dc41e16c2dca77f7d8c37e4c63b7a6591379a34d87",
+        "bytes": 12
+      },
+      {
+        "path": "evidence.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "42e565a63763447b1b69bc5420e14643d34141dc076642fc44f2ac8f7c2e2f2e",
+        "bytes": 59
+      },
+      {
+        "path": "graph.json",
+        "mediaType": "application/json",
+        "visibility": "restricted",
+        "sha256": "f1f2adcbc56c814ea810d1dd5919498e37fa4bebcec15581122dd43f83ebc151",
+        "bytes": 57
+      },
+      {
+        "path": "pages/install.html",
+        "mediaType": "text/html",
+        "visibility": "restricted",
+        "sha256": "b8d5b08e4998ea3a2efce83524793e3e744590b3a10001d97bb1251645d2fcdb",
+        "bytes": 56
+      }
+    ],
+    "id": "b4dea431c1397493eeadf47995592615fcc7102cb6b9f1171628d7bad0a5f6b5"
+  },
+  "files": {
+    "data/install.json": "{\"steps\":3}\n",
+    "evidence.json": "{\"records\":[],\"snapshot\":\"snapshot-2026-05-01\",\"version\":1}",
+    "graph.json": "{\"nodes\":[],\"snapshot\":\"snapshot-2026-05-01\",\"version\":1}",
+    "pages/install.html": "<!doctype html>\n<title>Install</title>\n<h1>Tamper!</h1>\n"
+  }
+}
