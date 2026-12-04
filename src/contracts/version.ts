@@ -72,3 +72,6 @@ export const AGENT_HANDOFF_VERSION = 1;
 
 /** The Multi-repository Trust Map: the combined map of knowledge, evidence, verification, and unknowns, its JSON, and its HTML. */
 export const ORGANIZATION_TRUST_MAP_VERSION = 1;
+
+/** The public release evidence pack: release provenance, docs and code checks, and the carried file digests. */
+export const RELEASE_EVIDENCE_PACK_VERSION = 1;
