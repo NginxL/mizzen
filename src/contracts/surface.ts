@@ -177,6 +177,14 @@ export interface SurfaceCoverage {
 export interface SurfaceReportSource {
   /** The product version the adapters inventoried, when one was known. */
   readonly version?: string;
+  readonly rustdoc?: RustdocLock;
+}
+
+/** Comparison scope for a pinned rustdoc export. */
+export interface RustdocLock {
+  readonly crate: string;
+  readonly target: string;
+  readonly features: readonly string[];
 }
 
 /** The versioned report `mizzen surface` prints and the page JSON publishes. */

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "features": ["alloc", "fast"],
+  "rustdoc": {
+    "format_version": 56,
+    "root": 4,
+    "crate_version": "2.0.0",
+    "includes_private": false,
+    "target": {"triple": "x86_64-unknown-linux-gnu", "target_features": []},
+    "external_crates": {},
+    "index": {
+      "4": {"id": 4, "crate_id": 0, "name": "widget", "docs": "Widget crate.", "links": {}, "inner": {"module": {"is_crate": true, "items": [6], "is_stripped": false}}},
+      "6": {"id": 6, "crate_id": 0, "name": "io", "docs": "See [`Read`].", "links": {"Read": 7}, "inner": {"module": {"is_crate": false, "items": [7], "is_stripped": false}}},
+      "7": {"id": 7, "crate_id": 0, "name": "Read", "docs": "A reader.", "links": {}, "inner": {"trait": {"items": [8]}}},
+      "8": {"id": 8, "crate_id": 0, "name": "read", "docs": null, "links": {}, "inner": {"function": {}}}
+    },
+    "paths": {
+      "4": {"crate_id": 0, "path": ["widget"], "kind": "module"},
+      "6": {"crate_id": 0, "path": ["widget", "io"], "kind": "module"},
+      "7": {"crate_id": 0, "path": ["widget", "io", "Read"], "kind": "trait"}
+    }
+  }
+}

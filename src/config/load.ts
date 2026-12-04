@@ -745,7 +745,11 @@ function applyDefaults(raw: Record<string, unknown>, folderTitle: string): SiteC
 function apiReferenceFrom(value: unknown): ApiReferenceConfig | undefined {
   if (!isPlainObject(value) || typeof value.source !== "string" || value.source.trim() === "") return undefined;
   const path = typeof value.path === "string" && /^\/(?:[^./][^/]*\/)*$/.test(value.path) ? value.path : "/reference/";
-  return { source: value.source.trim(), path };
+  return {
+    source: value.source.trim(), path,
+    ...(value.format === "rustdoc" ? { format: "rustdoc" as const } : {}),
+    ...(value.format === "rustdoc" && typeof value.baseline === "string" ? { baseline: value.baseline.trim() } : {}),
+  };
 }
 
 const PROVIDERS: readonly string[] = ["goatcounter", "plausible", "umami", "cloudflare", "custom"];

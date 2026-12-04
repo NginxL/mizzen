@@ -14,6 +14,7 @@ import { write as writeOrgPages } from "../../fixtures/org-pages/generate.ts";
 import { deepStrictEqual, equal } from "node:assert/strict";
 import type { TranslationReviewReport } from "../../src/contracts/translation.ts";
 import { algoliaIndexMigration } from "./algolia-index-migration.ts";
+import { rustdocReference } from "./rustdoc-reference.ts";
 import { acceptRedirectFormats } from "./redirect-formats.ts";
 
 /** Runs one CLI command and returns its exit status and output. */
@@ -2210,6 +2211,7 @@ export const CASES: readonly AcceptanceCase[] = [
   coverageDrivenAuthoring,
   blog,
   apiReference,
+  rustdocReference,
   annotations,
   versions,
   imports,

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "features": ["alloc", "fast"],
+  "rustdoc": {
+    "format_version": 57
+  }
+}

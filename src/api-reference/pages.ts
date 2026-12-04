@@ -8,6 +8,8 @@
  */
 import type { Diagnostic } from "../contracts/index.ts";
 import type { NavGroup, NavItem, NavLink } from "../contracts/nav.ts";
+import { createHash } from "node:crypto";
+import type { RustdocSnapshot } from "./rustdoc.ts";
 import type {
   ApiDocument,
   ApiExample,
@@ -164,4 +166,20 @@ export function buildApiReferencePages(document: ApiDocument): ApiReferencePages
     text: textOf(operation),
   }));
   return { pages, navigation: navigationOf(pages), diagnostics };
+}
+
+/** Routes depend on canonical identity, including Rust's case-sensitive spelling. */
+export function rustdocPages(current: RustdocSnapshot, baseline: RustdocSnapshot | undefined, prefix: string) {
+  const urlOf = (id: string): string => `${prefix}${createHash("sha256").update(id).digest("hex")}/`;
+  const ids = new Set(current.items.map(({ id }) => id));
+  const removed = (baseline?.items ?? []).filter(({ id }) => !ids.has(id));
+  return [...current.items, ...removed].sort((a, b) => byCodePoint(a.id, b.id)).map((item) => {
+    const isRemoved = !ids.has(item.id);
+    return {
+      ...item,
+      url: urlOf(item.id),
+      removed: isRemoved,
+      links: isRemoved ? [] : item.links.map(({ label, target }) => ({ label, url: target === undefined ? undefined : urlOf(target) })),
+    };
+  });
 }
