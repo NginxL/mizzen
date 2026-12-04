@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "description": "The producer input, the canonical bytes it must give, and the positioned problems an invalid input must report. The test reads each message from the SDK.",
+  "change": {
+    "id": "505f517661a711081a8b18a5619109987fca1a29c3c650c85133ebb11a77b516",
+    "canonical": "change.canonical.json",
+    "problems": []
+  },
+  "invalidChange": {
+    "fixture": "invalid.json",
+    "problems": [
+      {
+        "path": "/acceptance/0/evidence",
+        "code": "change-envelope.evidence-unknown"
+      }
+    ]
+  },
+  "bundle": {
+    "id": "c653e671a6d00af4e0de1413cec9b1a6bb5386ee9545482543a56baf67dcf2c5",
+    "manifest": "bundle.canonical.json",
+    "entries": [
+      {
+        "path": "data/install.json",
+        "sha256": "f84760c2341ce99fcf0531dc41e16c2dca77f7d8c37e4c63b7a6591379a34d87",
+        "bytes": 12
+      },
+      {
+        "path": "evidence.json",
+        "sha256": "21c37aee5e66af21ee3a1d47addf14bdd194975a3e033ef8ec4f58fa022cb1d3",
+        "bytes": 206
+      },
+      {
+        "path": "graph.json",
+        "sha256": "353a37d2a4f2c5108d89bcf41ab436735686cd0059d7883d3b3014c9a07d4d33",
+        "bytes": 242
+      },
+      {
+        "path": "pages/install.html",
+        "sha256": "b8d5b08e4998ea3a2efce83524793e3e744590b3a10001d97bb1251645d2fcdb",
+        "bytes": 56
+      }
+    ],
+    "artifacts": [
+      {
+        "path": "pages/install.html",
+        "sha256": "b8d5b08e4998ea3a2efce83524793e3e744590b3a10001d97bb1251645d2fcdb"
+      }
+    ],
+    "problems": []
+  },
+  "invalidBundle": {
+    "fixture": "invalid.json",
+    "problems": [
+      {
+        "path": "/files/0/visibility",
+        "code": "knowledge-bundle.invalid-policy"
+      }
+    ]
+  }
+}

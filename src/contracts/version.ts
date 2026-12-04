@@ -30,3 +30,6 @@ export const CHANGE_ATTESTATION_VERSION = 1;
 
 /** The Independent Read-only Consumer SDK format: reading, verifying, and diffing Portable Knowledge Bundles. */
 export const CONSUMER_SDK_VERSION = 1;
+
+/** The Independent Producer SDK: the assembly, validation, and writing surface an external generator calls. */
+export const PRODUCER_SDK_VERSION = 1;
