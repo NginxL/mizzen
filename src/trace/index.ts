@@ -31,6 +31,11 @@ export {
   replayAgentHandoffProof,
   verifyAgentHandoffProof,
 } from "./handoff-proof.ts";
+export {
+  buildVerificationTimeline,
+  verificationTimelineHtml,
+  verificationTimelineJsonl,
+} from "./verification-timeline.ts";
 export { auditSpans, exportOtel, type AuditOtelSender } from "./otel.ts";
 export {
   AUDIT_VERSION,
