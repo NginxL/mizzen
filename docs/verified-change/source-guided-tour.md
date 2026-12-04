@@ -31,7 +31,7 @@ environment value, or local absolute path deciding anything.
 | `version` | yes | `1`. |
 | `snapshot` | yes | The current snapshot id every stop is compared against, non-empty. |
 | `public` | yes | The stop ids a public artifact may name. Every other stop is withheld. |
-| `stops` | yes | `[{ id, title, page, source }]`; one stop per id. |
+| `stops` | yes | `[{ id, title, page, source }]`; one stop per id. An id uses letters, digits, dot, dash, or underscore and starts with a letter or digit, so it is a stable fragment. |
 
 `source` is `{ kind, span, snapshot, symbol?, record?, decision? }`:
 
@@ -94,7 +94,7 @@ the exact input `span` when one is valid.
 | `source-tour.unknown-key` | A top-level field version 1 does not name. |
 | `source-tour.type` | `snapshot`, `public`, or `stops` has the wrong shape. |
 | `source-tour.snapshot` | `snapshot` is empty. |
-| `source-tour.stop` | A stop is not an object, or its id or title is empty. |
+| `source-tour.stop` | A stop is not an object, or its id is not a stable id, or its title is empty. |
 | `source-tour.page` | A stop page is not a public page reference. |
 | `source-tour.source` | `source` is not an object, its snapshot is empty, or an optional name is empty. |
 | `source-tour.kind` | `source.kind` is not one of the five kinds. |
