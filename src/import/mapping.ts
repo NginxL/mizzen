@@ -127,7 +127,7 @@ export function buildMappings(
     if (page !== undefined) {
       const destination = claim(file.path, page.destination);
       if (destination === undefined) mappings.push({ source: file.path, kind: file.kind, reason: file.reason ?? "the destination is invalid" });
-      else mappings.push({ source: file.path, kind: file.kind, destination, url: pageUrl(destination, urls, base) });
+      else mappings.push({ source: file.path, kind: file.kind, destination, url: page.url ?? pageUrl(destination, urls, base) });
       continue;
     }
     if (file.kind === "content") {

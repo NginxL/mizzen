@@ -47,6 +47,11 @@ export interface ImportedPage {
   readonly destination: string;
   /** The destination file's text, front matter included. */
   readonly contents: string;
+  /**
+   * The site-root URL the source answered at, base included. An importer that cannot derive the URL from the
+   * destination sets it; when absent the shared command derives a pretty or file URL from the destination.
+   */
+  readonly url?: string;
   /** The page's blocks, when the importer needs to report more than the whole page. */
   readonly blocks?: readonly ImportBlock[];
 }
