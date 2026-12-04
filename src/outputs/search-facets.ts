@@ -11,7 +11,7 @@ function countsMap(): Record<string, number> {
 }
 
 /** A counts map with its keys in code-point order, so two builds write the same bytes. */
-function sortedCounts(values: Readonly<Record<string, number>>): Record<string, number> {
+export function sortedCounts(values: Readonly<Record<string, number>>): Record<string, number> {
   const out = countsMap();
   for (const value of Object.keys(values).sort(byCodePoint)) out[value] = values[value]!;
   return out;

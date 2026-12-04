@@ -11,6 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { write as writeOrgPages } from "../../fixtures/org-pages/generate.ts";
+import { algoliaIndexMigration } from "./algolia-index-migration.ts";
 
 /** Runs one CLI command and returns its exit status and output. */
 export interface RunResult {
@@ -2082,6 +2083,7 @@ export const CASES: readonly AcceptanceCase[] = [
   annotations,
   versions,
   imports,
+  algoliaIndexMigration,
   apiFetch,
   dbInput,
   collections,

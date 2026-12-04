@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "index": "orbit-docs",
+  "records": [
+    { "objectID": "install-fa", "url": "/fa/install/", "title": "نصب" },
+    { "objectID": "install-fa", "url": "/fa/two/", "title": "نصب" },
+    { "objectID": "bad-url", "url": "https://user:test-credential-must-not-leak@example.test/", "title": "Bad URL" },
+    { "objectID": "bad-lang", "url": "/guide/", "title": "Guide", "lang": "not_a_tag" }
+  ]
+}
