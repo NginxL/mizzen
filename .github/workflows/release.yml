@@ -130,14 +130,15 @@ jobs:
           scripts/smoke-package.sh ../mizzen ../lateen
           --mizzen-tarball "$RUNNER_TEMP"/dist/velella-mizzen-*.tgz
           --lateen-tarball "$RUNNER_TEMP"/theme/velella-lateen-*.tgz
-      - name: Compare with the published 0.2.7 package and 0.2.3 theme
+      - name: Compare with the published 0.2.8 package and theme
         if: steps.meta.outputs.published != 'true'
         working-directory: mizzen
         run: >-
           node scripts/release-compat.ts
           --candidate "$RUNNER_TEMP"/dist/velella-mizzen-*.tgz
+          --baseline @velella/mizzen@0.2.8
           --theme "$RUNNER_TEMP"/theme/velella-lateen-*.tgz
-          --intended fixtures/compat-0.2.7/intended.json
+          --intended fixtures/compat-0.2.8/intended.json
           --report "$RUNNER_TEMP"/release-evidence/compat-report.json
       - name: Install the tested tarball in a clean project
         if: steps.meta.outputs.published != 'true'

@@ -93,10 +93,11 @@ test("a release run needs a candidate, the exact tarball digest, and the release
   }
 });
 
-test("the summary names the candidate, the digest, every case, and its result", () => {
+test("the summary names the candidate, the Node version, the digest, every case, and its result", () => {
   const text = summaryOf({
     scope: scope([{ id: "blog", title: "Blog", status: "shipped", case: "blog" }]),
     candidate: "c".repeat(40),
+    node: "v24.12.0",
     digest: "d".repeat(64),
     results: [
       { id: "blog", ok: true },
@@ -105,6 +106,7 @@ test("the summary names the candidate, the digest, every case, and its result", 
     problems: ["case diff failed: the paragraph edit was not reported"],
   });
   assert.match(text, /Candidate: `c{40}`/);
+  assert.match(text, /Node: `v24\.12\.0`/);
   assert.match(text, /Tarball SHA-256: `d{64}`/);
   assert.match(text, /\| `blog` \| pass \|/);
   assert.match(text, /\| `diff` \| fail \| the paragraph edit was not reported \|/);

@@ -443,6 +443,7 @@ function probeCli(dir: string): CliSurface {
     { name: "check site", ...capture(dir, bin, ["check", "site", "--theme", TEST_THEME, "--format", "json"]) },
     { name: "doctor site", ...capture(dir, bin, ["doctor", "site", "--theme", TEST_THEME, "--format", "json"]) },
     { name: "urls check site", ...capture(dir, bin, ["urls", "check", "site", "--format", "json"]) },
+    { name: "mcp --print-config", ...capture(dir, bin, ["mcp", "site", "--theme", TEST_THEME, "--print-config", "claude-code"]) },
   ];
   return {
     ...inventory,

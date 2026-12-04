@@ -157,11 +157,13 @@ export function summaryOf(options: {
   readonly scope: Scope;
   readonly candidate?: string;
   readonly digest?: string;
+  readonly node?: string;
   readonly results: readonly CaseResult[];
   readonly problems: readonly string[];
 }): string {
   const lines = ["## Release acceptance", ""];
   if (options.candidate !== undefined) lines.push(`- Candidate: \`${options.candidate}\``);
+  if (options.node !== undefined) lines.push(`- Node: \`${options.node}\``);
   if (options.digest !== undefined) lines.push(`- Tarball SHA-256: \`${options.digest}\``);
   lines.push(`- Scope: \`${options.scope.version}\`, ${options.scope.features.length} features`, "");
   if (options.problems.length > 0) {
@@ -266,6 +268,7 @@ export async function run(argv: readonly string[]): Promise<number> {
 
   const text = summaryOf({
     scope,
+    node: process.version,
     ...(candidate === undefined ? {} : { candidate }),
     ...(digest === undefined ? {} : { digest }),
     results,
