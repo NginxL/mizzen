@@ -55,8 +55,8 @@
     {
       "source": "_media/orbit.svg",
       "kind": "asset",
-      "destination": "_media/orbit.svg",
-      "url": "/_media/orbit.svg"
+      "destination": "assets/media/orbit.svg",
+      "url": "/assets/media/orbit.svg"
     },
     {
       "source": "_navbar.md",

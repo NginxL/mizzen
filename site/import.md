@@ -8,8 +8,7 @@ permalink: /import/
 # Import external docs
 
 `mizzen import <format> <dir>` reads a locked export named by a `bundle.json` manifest. The four external formats are
-`notion`, `confluence`, `gitbook`, and `readme`; `plain`, `mkdocs`, `starlight`, `docusaurus`, `vitepress`,
-`readthedocs`, `hugo`, `jekyll`, and `nextra` read a source project instead. An import reads only the folder, never the
+`notion`, `confluence`, `gitbook`, and `readme`; `plain`, `mkdocs`, `sphinx`, `starlight`, `docusaurus`, `vitepress`, `readthedocs`, `hugo`, `jekyll`, `nextra`, and `docsify` read a source project instead. An import reads only the folder, never the
 network, and writes nothing unless `--out` names an
 empty folder outside the source.
 

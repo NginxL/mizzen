@@ -26,6 +26,7 @@ import { nextraImporter } from "../import/nextra/index.ts";
 import { EXTERNAL_IMPORTERS } from "../import/external.ts";
 import { inventoryOf } from "../import/inventory.ts";
 import { readImportSource } from "../import/source.ts";
+import { docsifyImporter } from "../import/docsify/index.ts";
 
 /** The importers `mizzen import <name>` can select. */
 export const IMPORTERS: readonly Importer[] = [
@@ -39,6 +40,7 @@ export const IMPORTERS: readonly Importer[] = [
   hugoImporter,
   jekyllImporter,
   nextraImporter,
+  docsifyImporter,
   ...EXTERNAL_IMPORTERS,
 ];
 
