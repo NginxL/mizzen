@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "snapshot": "snap-9",
+  "public": ["answer-plausible"],
+  "blocks": [
+    {
+      "id": "b-cache",
+      "snapshot": "snap-9",
+      "source": { "file": "docs/cache.md", "line": 3, "column": 1, "endLine": 3, "endColumn": 38 },
+      "text": "The cache is disabled by default."
+    }
+  ],
+  "answers": [
+    {
+      "id": "answer-plausible",
+      "question": "Is the cache disabled by default?",
+      "claims": [
+        {
+          "id": "cache-default",
+          "text": "The cache is disabled by default.",
+          "source": { "file": "answers.json", "line": 1, "column": 1, "endLine": 1, "endColumn": 33 },
+          "citations": [{ "block": "b-cache", "quote": "The cache is disabled by default." }]
+        }
+      ]
+    },
+    {
+      "id": "answer-plausible",
+      "question": "Is the cache really disabled?",
+      "claims": [
+        {
+          "id": "cache-repeat",
+          "text": "The cache is disabled by default.",
+          "source": { "file": "answers.json", "line": 5, "column": 1, "endLine": 5, "endColumn": 33 },
+          "citations": [{ "block": "b-cache", "quote": "disabled by default" }]
+        }
+      ]
+    }
+  ]
+}

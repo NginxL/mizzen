@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "snapshot": "snap-7",
+  "public": ["answer-install", "answer-api"],
+  "blocks": [
+    {
+      "id": "b-api",
+      "snapshot": "snap-7",
+      "source": { "file": "docs/api.md", "line": 4, "column": 1, "endLine": 4, "endColumn": 49 },
+      "text": "The server reads no remote schema at request time."
+    },
+    {
+      "id": "b-install",
+      "snapshot": "snap-7",
+      "source": { "file": "docs/install.md", "line": 12, "column": 1, "endLine": 12, "endColumn": 38 },
+      "text": "Run npm ci before the first build."
+    },
+    {
+      "id": "b-legacy",
+      "snapshot": "snap-6",
+      "source": { "file": "docs/legacy.md", "line": 8, "column": 1, "endLine": 8, "endColumn": 36 },
+      "text": "The CLI supports the --fast flag."
+    },
+    {
+      "id": "b-offline",
+      "snapshot": "snap-7",
+      "source": { "file": "docs/install.md", "line": 20, "column": 1, "endLine": 20, "endColumn": 45 },
+      "text": "The build reads no network after install."
+    },
+    {
+      "id": "b-private",
+      "snapshot": "snap-7",
+      "source": { "file": "internal/rollout.md", "line": 1, "column": 1, "endLine": 1, "endColumn": 40 },
+      "text": "Rollout begins on the internal date."
+    }
+  ],
+  "answers": [
+    {
+      "id": "answer-api",
+      "question": "Does the CLI support a fast flag?",
+      "claims": [
+        {
+          "id": "api-fast",
+          "text": "Yes, the CLI supports the --fast flag.",
+          "source": { "file": "answers.json", "line": 1, "column": 1, "endLine": 1, "endColumn": 39 },
+          "citations": [{ "block": "b-legacy", "quote": "The CLI supports the --fast flag." }]
+        },
+        {
+          "id": "api-network",
+          "text": "The server reads no remote schema at request time.",
+          "source": { "file": "answers.json", "line": 2, "column": 1, "endLine": 2, "endColumn": 49 },
+          "citations": [{ "block": "b-api", "quote": "reads no remote schema at request time" }]
+        },
+        {
+          "id": "api-quote",
+          "text": "The server has a fast flag.",
+          "source": { "file": "answers.json", "line": 3, "column": 1, "endLine": 3, "endColumn": 30 },
+          "citations": [{ "block": "b-api", "quote": "has a fast flag" }]
+        }
+      ]
+    },
+    {
+      "id": "answer-install",
+      "question": "How do I install offline?",
+      "claims": [
+        {
+          "id": "install-ci",
+          "text": "Run npm ci before the first build.",
+          "source": { "file": "answers.json", "line": 5, "column": 1, "endLine": 5, "endColumn": 34 },
+          "citations": [{ "block": "b-install", "quote": "Run npm ci before the first build." }]
+        },
+        {
+          "id": "install-env",
+          "text": "Set MIZZEN_MODE=production.",
+          "source": { "file": "answers.json", "line": 6, "column": 1, "endLine": 6, "endColumn": 29 },
+          "citations": []
+        },
+        {
+          "id": "install-offline",
+          "text": "The build reads no network after install.",
+          "source": { "file": "answers.json", "line": 7, "column": 1, "endLine": 7, "endColumn": 41 },
+          "citations": [{ "block": "b-offline", "quote": "reads no network after install" }]
+        },
+        {
+          "id": "install-unknown",
+          "text": "The minimum Node version is 24.",
+          "source": { "file": "answers.json", "line": 8, "column": 1, "endLine": 8, "endColumn": 34 },
+          "citations": [],
+          "unknown": "The supplied blocks record no minimum Node version."
+        }
+      ]
+    },
+    {
+      "id": "answer-internal",
+      "question": "When does the rollout begin?",
+      "claims": [
+        {
+          "id": "internal-date",
+          "text": "Rollout begins on the internal date.",
+          "source": { "file": "internal-answers.json", "line": 1, "column": 1, "endLine": 1, "endColumn": 38 },
+          "citations": [{ "block": "b-private", "quote": "Rollout begins on the internal date." }]
+        }
+      ]
+    }
+  ]
+}
