@@ -141,12 +141,12 @@ cross-field rules, then the supplied files and policy, so a fixture reports the 
 
 | Code | Reported at | When |
 |---|---|---|
-| `release-evidence-pack.invalid` | `""`, `/input` | the pack or the verification input is not an object, or a required object is missing |
-| `release-evidence-pack.unknown-key` | the unknown field's pointer | a top-level field the contract does not name |
+| `release-evidence-pack.invalid` | `""`, `/input`, `/input/files` | the pack or the verification input is not an object, or a required object is missing |
+| `release-evidence-pack.unknown-key` | the unknown field's pointer | a field the contract does not name |
 | `release-evidence-pack.version` | `/version` | the pack is not version 1 |
 | `release-evidence-pack.format` | `/format` | the format is not `mizzen-release-evidence-pack` |
 | `release-evidence-pack.release` | `/release/version`, `/release/commit` | the version is empty or the commit is not 7 to 64 lowercase hex |
-| `release-evidence-pack.provenance` | `/provenance` and the mapper's pointer | the provenance input is refused; the code and message are mapped to this pack code |
+| `release-evidence-pack.provenance` | `/provenance` and the mapper's pointer | the provenance input or the pack's statement has the wrong `_type`, `predicateType`, `predicate`, or subject shape; the mapper's code and message are mapped to this pack code |
 | `release-evidence-pack.check` | `/checks/<i>/id`, `/kind`, `/status`, `/output` | an id is empty or repeated, a kind or status is unknown, or an output is not hashable |
 | `release-evidence-pack.artifact` | `/artifacts/<i>/name`, `/kind`, `/path`, `/sha256`, `/bytes` | a name is empty or repeated, a kind is unknown, a path is absolute or leaves the pack, or a digest or length is malformed |
 | `release-evidence-pack.artifacts` | `/artifacts` | the pack carries no tarball |
