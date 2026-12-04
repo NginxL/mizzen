@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "snapshot": "snap-9",
+  "public": ["answer-plausible"],
+  "blocks": [
+    {
+      "id": "b-cache",
+      "snapshot": "snap-8",
+      "source": { "file": "docs/cache.md", "line": 3, "column": 1, "endLine": 3, "endColumn": 38 },
+      "text": "The cache is disabled by default."
+    },
+    {
+      "id": "b-limit",
+      "snapshot": "snap-9",
+      "source": { "file": "docs/cache.md", "line": 9, "column": 1, "endLine": 9, "endColumn": 34 },
+      "text": "The cache has a bounded size."
+    }
+  ],
+  "answers": [
+    {
+      "id": "answer-plausible",
+      "question": "Is the cache disabled by default?",
+      "claims": [
+        {
+          "id": "cache-default",
+          "text": "The cache is disabled by default.",
+          "source": { "file": "answers.json", "line": 1, "column": 1, "endLine": 1, "endColumn": 33 },
+          "citations": [{ "block": "b-cache", "quote": "The cache is disabled by default." }]
+        },
+        {
+          "id": "cache-limit",
+          "text": "The cache has no size limit.",
+          "source": { "file": "answers.json", "line": 2, "column": 1, "endLine": 2, "endColumn": 30 },
+          "citations": [{ "block": "b-missing", "quote": "no size limit" }]
+        }
+      ]
+    }
+  ]
+}

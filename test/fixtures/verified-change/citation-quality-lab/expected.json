@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "mixed",
+      "input": "input.json",
+      "report": true,
+      "snapshot": "snap-7",
+      "counts": {
+        "answers": 2,
+        "claims": 7,
+        "supported": 3,
+        "uncited": 1,
+        "unknown": 1,
+        "invalid": 2,
+        "withheld": 1
+      },
+      "score": { "supported": 3, "claims": 7, "percent": 43 },
+      "answers": [
+        {
+          "id": "answer-api",
+          "counts": { "supported": 1, "uncited": 0, "unknown": 0, "invalid": 2 },
+          "score": { "supported": 1, "claims": 3, "percent": 33 },
+          "claims": [
+            {
+              "id": "api-fast",
+              "status": "invalid",
+              "citations": [{ "block": "b-legacy", "state": "stale", "resolved": false }]
+            },
+            {
+              "id": "api-network",
+              "status": "supported",
+              "citations": [{ "block": "b-api", "state": "verified", "resolved": true }]
+            },
+            {
+              "id": "api-quote",
+              "status": "invalid",
+              "citations": [{ "block": "b-api", "state": "verified", "resolved": false }]
+            }
+          ]
+        },
+        {
+          "id": "answer-install",
+          "counts": { "supported": 2, "uncited": 1, "unknown": 1, "invalid": 0 },
+          "score": { "supported": 2, "claims": 4, "percent": 50 },
+          "claims": [
+            {
+              "id": "install-ci",
+              "status": "supported",
+              "citations": [{ "block": "b-install", "state": "verified", "resolved": true }]
+            },
+            { "id": "install-env", "status": "uncited", "citations": [] },
+            {
+              "id": "install-offline",
+              "status": "supported",
+              "citations": [{ "block": "b-offline", "state": "verified", "resolved": true }]
+            },
+            { "id": "install-unknown", "status": "unknown", "citations": [] }
+          ]
+        }
+      ],
+      "withheld": 1,
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "bad-citation",
+      "input": "bad-citation-input.json",
+      "report": true,
+      "snapshot": "snap-9",
+      "counts": {
+        "answers": 1,
+        "claims": 2,
+        "supported": 0,
+        "uncited": 0,
+        "unknown": 0,
+        "invalid": 2,
+        "withheld": 0
+      },
+      "score": { "supported": 0, "claims": 2, "percent": 0 },
+      "answers": [
+        {
+          "id": "answer-plausible",
+          "counts": { "supported": 0, "uncited": 0, "unknown": 0, "invalid": 2 },
+          "score": { "supported": 0, "claims": 2, "percent": 0 },
+          "claims": [
+            {
+              "id": "cache-default",
+              "status": "invalid",
+              "citations": [{ "block": "b-cache", "state": "stale", "resolved": false }]
+            },
+            {
+              "id": "cache-limit",
+              "status": "invalid",
+              "citations": [{ "block": "b-missing", "state": "missing", "resolved": false }]
+            }
+          ]
+        }
+      ],
+      "withheld": 0,
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "duplicate-answer",
+      "input": "duplicate-answer-input.json",
+      "report": false,
+      "codes": ["citation-quality.duplicate-answer"],
+      "paths": ["/answers/1/id"],
+      "pos": { "file": "answers.json", "line": 5, "column": 1, "endLine": 5, "endColumn": 33 }
+    },
+    {
+      "id": "unknown-public",
+      "input": "unknown-public-input.json",
+      "report": false,
+      "codes": ["citation-quality.unknown-public"],
+      "paths": ["/public/1"]
+    }
+  ]
+}
