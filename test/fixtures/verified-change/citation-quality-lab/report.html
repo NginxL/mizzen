@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Citation quality lab</title>
+</head>
+<body>
+<main>
+<h1>Citation quality lab</h1>
+<p class="snapshot">Snapshot <code>snap-7</code></p>
+<p class="counts">Answers 2, claims 7, supported 3, uncited 1, unknown 1, invalid 2, withheld 1.</p>
+<p class="score">Score 3/7 claims supported (43%).</p>
+<section class="answer" id="answer-answer-api">
+<h2><code>answer-api</code> <span class="score">1/3 (33%)</span></h2>
+<p class="question">Does the CLI support a fast flag?</p>
+<article class="claim invalid" id="claim-answer-api-api-fast">
+<h3><code>api-fast</code> <span class="status">invalid</span></h3>
+<p class="text">Yes, the CLI supports the --fast flag.</p>
+<p class="source"><a href="answers.json#L1"><code>answers.json:1:1-1:39</code></a></p>
+<ul class="citations">
+<li><code>b-legacy</code> <span class="state">stale</span>, unresolved. The block was recorded at snapshot &quot;snap-6&quot;, not &quot;snap-7&quot;. Quote: <q>The CLI supports the --fast flag.</q></li>
+</ul>
+</article>
+<article class="claim supported" id="claim-answer-api-api-network">
+<h3><code>api-network</code> <span class="status">supported</span></h3>
+<p class="text">The server reads no remote schema at request time.</p>
+<p class="source"><a href="answers.json#L2"><code>answers.json:2:1-2:49</code></a></p>
+<ul class="citations">
+<li><code>b-api</code> <span class="state">verified</span>, resolved. The quote occurs in block &quot;b-api&quot;. Quote: <q>reads no remote schema at request time</q></li>
+</ul>
+</article>
+<article class="claim invalid" id="claim-answer-api-api-quote">
+<h3><code>api-quote</code> <span class="status">invalid</span></h3>
+<p class="text">The server has a fast flag.</p>
+<p class="source"><a href="answers.json#L3"><code>answers.json:3:1-3:30</code></a></p>
+<ul class="citations">
+<li><code>b-api</code> <span class="state">verified</span>, unresolved. The quote does not occur in block &quot;b-api&quot;. Quote: <q>has a fast flag</q></li>
+</ul>
+</article>
+</section>
+<section class="answer" id="answer-answer-install">
+<h2><code>answer-install</code> <span class="score">2/4 (50%)</span></h2>
+<p class="question">How do I install offline?</p>
+<article class="claim supported" id="claim-answer-install-install-ci">
+<h3><code>install-ci</code> <span class="status">supported</span></h3>
+<p class="text">Run npm ci before the first build.</p>
+<p class="source"><a href="answers.json#L5"><code>answers.json:5:1-5:34</code></a></p>
+<ul class="citations">
+<li><code>b-install</code> <span class="state">verified</span>, resolved. The quote occurs in block &quot;b-install&quot;. Quote: <q>Run npm ci before the first build.</q></li>
+</ul>
+</article>
+<article class="claim uncited" id="claim-answer-install-install-env">
+<h3><code>install-env</code> <span class="status">uncited</span></h3>
+<p class="text">Set MIZZEN_MODE=production.</p>
+<p class="source"><a href="answers.json#L6"><code>answers.json:6:1-6:29</code></a></p>
+</article>
+<article class="claim supported" id="claim-answer-install-install-offline">
+<h3><code>install-offline</code> <span class="status">supported</span></h3>
+<p class="text">The build reads no network after install.</p>
+<p class="source"><a href="answers.json#L7"><code>answers.json:7:1-7:41</code></a></p>
+<ul class="citations">
+<li><code>b-offline</code> <span class="state">verified</span>, resolved. The quote occurs in block &quot;b-offline&quot;. Quote: <q>reads no network after install</q></li>
+</ul>
+</article>
+<article class="claim unknown" id="claim-answer-install-install-unknown">
+<h3><code>install-unknown</code> <span class="status">unknown</span></h3>
+<p class="text">The minimum Node version is 24.</p>
+<p class="source"><a href="answers.json#L8"><code>answers.json:8:1-8:34</code></a></p>
+<p class="unknown">Unknown: The supplied blocks record no minimum Node version.</p>
+</article>
+</section>
+<p class="withheld">1 answer withheld from public output.</p>
+</main>
+</body>
+</html>
