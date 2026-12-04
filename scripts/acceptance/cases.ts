@@ -2216,7 +2216,7 @@ const safeMdx: AcceptanceCase = {
     });
     const snapshot = (root: string) => filesUnder(root).map((path) => [
       path, createHash("sha256").update(readFileSync(join(root, path))).digest("hex"),
-    ]);
+    ] as const);
     const original = snapshot(source);
     const preview = output(ctx.mizzen(["surface", source, "--json"], ctx.dir), "MDX surface preview");
     deepStrictEqual(snapshot(source), original, "surface preview wrote to its source");
