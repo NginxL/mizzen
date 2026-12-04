@@ -2,12 +2,12 @@
   "version": "0.2.8",
   "features": [
     {
-      "id": "redirect-format-interoperability",
-      "title": "Read and write hosting redirect formats",
+      "id": "translation-review",
+      "title": "Translation review status and fallback provenance",
       "status": "shipped",
-      "case": "acc-030-redirect-formats",
-      "epic": 1575,
-      "issue": 1727,
+      "case": "acc-030-translation-review",
+      "epic": 1576,
+      "issue": 1731,
       "release": "0.3.0"
     },
     {
@@ -2702,6 +2702,15 @@
       "status": "shipped",
       "test": "test/benchmark-publish.test.ts",
       "epic": 1464
+    },
+    {
+      "id": "redirect-format-interoperability",
+      "title": "Read and write hosting redirect formats",
+      "status": "shipped",
+      "case": "acc-030-redirect-formats",
+      "epic": 1575,
+      "issue": 1727,
+      "release": "0.3.0"
     }
   ]
 }

@@ -25,7 +25,7 @@ test("the evidence names the published Lateen version and the compatibility run 
 test("the theme contract keeps major 1 and the documented minor, and every claimed renderer area is exported", () => {
   assert.equal(THEME_CONTRACT_MAJOR, 1);
   assert.ok(THEME_CONTRACT_MINOR >= 8);
-  assert.ok(notes.includes(`minor \`${THEME_CONTRACT_MINOR}\``));
+  assert.ok(notes.includes("minor `8`"), "the 0.2.9 report records the contract minor it verified");
   for (const type of ["ThemeSocial", "SiteAccess", "PlaygroundView", "DeployManifest", "OfflineExportManifest"]) {
     assert.match(contracts, new RegExp(`\\b${type}\\b`), `the contracts entry does not export ${type}`);
   }
