@@ -143,7 +143,12 @@ function linkNames(item: SurfaceItem, text: string, href: string | undefined): b
   const fragment = withoutQuery.includes("#") ? withoutQuery.slice(withoutQuery.indexOf("#") + 1) : "";
   const path = withoutQuery.split("#")[0]!;
   const last = path.replace(/\/+$/, "").split("/").pop() ?? "";
-  return fragment === item.name || decodeURIComponent(fragment) === item.name || last === item.name;
+  if (fragment === item.name || last === item.name) return true;
+  try {
+    return decodeURIComponent(fragment) === item.name;
+  } catch {
+    return false;
+  }
 }
 
 /** True when a directive names the item: a data field by `collection.field`, or by its own name. */

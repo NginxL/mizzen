@@ -2208,7 +2208,7 @@ const safeMdx: AcceptanceCase = {
     const source = join(ctx.dir, "source");
     const themeRoot = theme(ctx.dir);
     const inline = '<Badge label="Stable &amp; ready" /> [build](guide.mdx)';
-    const page = `---\ntitle: Safe MDX\n---\nimport { Badge, Note } from 'mizzen:components';\n\n# Safe MDX\n\n${inline}\n\n<Note text="Read carefully." />\n\n\`\`\`js\nexport const sample = {};\n\`\`\`\n`;
+    const page = `---\ntitle: Safe MDX\n---\nimport { Badge, Note } from 'mizzen:components';\n\n# Safe MDX\n\n${inline}\n\n<Note text="Read carefully." />\n\n\`\`\`js\nexport const sample = {};\n\`\`\`\n\n[External reference](https://example.invalid/#%)\n`;
     tree(source, {
       "mizzen.yml": "title: Safe MDX\n",
       "index.mdx": page,
