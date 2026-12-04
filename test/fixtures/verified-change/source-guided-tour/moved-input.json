@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "snapshot": "snap-3",
+  "public": ["install-code", "offline-test"],
+  "stops": [
+    {
+      "id": "install-code",
+      "title": "Read the tour builder",
+      "page": "README.md",
+      "source": {
+        "kind": "code",
+        "span": { "file": "src/graph/build.ts", "line": 1, "column": 1, "endLine": 1, "endColumn": 1 },
+        "snapshot": "snap-3",
+        "symbol": "createSourceTour"
+      }
+    },
+    {
+      "id": "offline-test",
+      "title": "Check the evidence vocabulary fixtures",
+      "page": "docs/verified-change/source-guided-tour.md",
+      "source": {
+        "kind": "test",
+        "span": { "file": "test/evidence-vocabulary.test.ts", "line": 1, "column": 1, "endLine": 6, "endColumn": 3 },
+        "snapshot": "snap-2"
+      }
+    }
+  ]
+}

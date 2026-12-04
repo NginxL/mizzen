@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "snapshot": "snap-2",
+  "public": ["install-code", "config-data", "offline-test", "social-decision", "tour-doc"],
+  "stops": [
+    {
+      "id": "install-code",
+      "title": "Read evidence with the versioned vocabulary",
+      "page": "README.md",
+      "source": {
+        "kind": "code",
+        "span": { "file": "src/evidence/coverage.ts", "line": 1, "column": 1, "endLine": 6, "endColumn": 3 },
+        "snapshot": "snap-2",
+        "symbol": "createClaimCoverage"
+      }
+    },
+    {
+      "id": "config-data",
+      "title": "Inspect the playground API declaration",
+      "page": "docs/verified-change/source-guided-tour.md",
+      "source": {
+        "kind": "data",
+        "span": { "file": "fixtures/api-playground/openapi.yaml", "line": 1, "column": 1, "endLine": 1, "endColumn": 14 },
+        "snapshot": "snap-2",
+        "record": "pet-playground"
+      }
+    },
+    {
+      "id": "offline-test",
+      "title": "Check the evidence vocabulary fixtures",
+      "page": "docs/verified-change/source-guided-tour.md",
+      "source": {
+        "kind": "test",
+        "span": { "file": "test/evidence-vocabulary.test.ts", "line": 1, "column": 1, "endLine": 6, "endColumn": 3 },
+        "snapshot": "snap-1"
+      }
+    },
+    {
+      "id": "social-decision",
+      "title": "Follow the social image decision",
+      "page": "docs/verified-change/source-guided-tour.md",
+      "source": {
+        "kind": "decision",
+        "span": { "file": "docs/adr/social-images.md", "line": 1, "column": 1, "endLine": 1, "endColumn": 1 },
+        "snapshot": "snap-2",
+        "decision": "social-images"
+      }
+    },
+    {
+      "id": "tour-doc",
+      "title": "Read the tour contract",
+      "page": "docs/verified-change/source-guided-tour.md",
+      "source": {
+        "kind": "doc",
+        "span": { "file": "docs/verified-change/source-guided-tour.md", "line": 1, "column": 1, "endLine": 1, "endColumn": 34 },
+        "snapshot": "snap-2"
+      }
+    },
+    {
+      "id": "withheld-plan",
+      "title": "Internal rollout order",
+      "page": "SECURITY.md",
+      "source": {
+        "kind": "decision",
+        "span": { "file": "src/index.ts", "line": 1, "column": 1, "endLine": 1, "endColumn": 20 },
+        "snapshot": "snap-2"
+      }
+    }
+  ]
+}

@@ -51,3 +51,6 @@ export const UNKNOWN_EVIDENCE_MAP_VERSION = 1;
 
 /** The decision provenance story: the shareable JSON document and HTML page that follow a decision through supersession. */
 export const DECISION_PROVENANCE_VERSION = 1;
+
+/** The Source-guided Documentation Tour: the public docs-to-source tour, its JSON document, and its HTML page. */
+export const SOURCE_TOUR_VERSION = 1;

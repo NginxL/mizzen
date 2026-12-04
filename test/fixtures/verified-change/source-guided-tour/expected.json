@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "mixed",
+      "input": "input.json",
+      "report": true,
+      "stops": [
+        { "id": "config-data", "status": "current", "kind": "data" },
+        { "id": "install-code", "status": "current", "kind": "code" },
+        { "id": "offline-test", "status": "stale", "kind": "test" },
+        { "id": "social-decision", "status": "current", "kind": "decision" },
+        { "id": "tour-doc", "status": "current", "kind": "doc" }
+      ],
+      "current": 4,
+      "stale": 1,
+      "withheld": 1,
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "moved",
+      "input": "moved-input.json",
+      "report": true,
+      "stops": [
+        { "id": "install-code", "status": "current", "kind": "code" },
+        { "id": "offline-test", "status": "stale", "kind": "test" }
+      ],
+      "current": 1,
+      "stale": 1,
+      "withheld": 0,
+      "codes": [],
+      "paths": []
+    },
+    {
+      "id": "duplicate-stop",
+      "input": "duplicate-stop-input.json",
+      "report": false,
+      "codes": ["source-tour.duplicate-stop"],
+      "paths": ["/stops/1/id"],
+      "pos": { "file": "src/evidence/vocabulary.ts", "line": 1, "column": 1, "endLine": 2, "endColumn": 3 }
+    },
+    {
+      "id": "unknown-public",
+      "input": "unknown-public-input.json",
+      "report": false,
+      "codes": ["source-tour.unknown-public"],
+      "paths": ["/public/1"]
+    }
+  ]
+}
