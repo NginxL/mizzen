@@ -4,6 +4,66 @@ import { oneLine } from "../reading-order.ts";
 import { bundleLink, bundlePagePath, bundleBody } from "./links.ts";
 import { escapeHtml, printableBody } from "./print.ts";
 
+/** The local search client: reads the index embedded in the index page and filters the static contents. It never
+ * calls a service, so the bundle searches itself from disk. */
+const SEARCH_SCRIPT = `(function () {
+  var data = document.getElementById("search-index");
+  var input = document.getElementById("search-input");
+  var results = document.getElementById("search-results");
+  var nav = document.getElementById("page-contents");
+  if (!data || !input || !results || !nav) return;
+  var index = JSON.parse(data.textContent || "{}");
+  var items = index.pages || [];
+  input.addEventListener("input", function () {
+    var query = input.value.trim().toLowerCase();
+    results.textContent = "";
+    if (query === "") {
+      results.hidden = true;
+      nav.hidden = false;
+      return;
+    }
+    nav.hidden = true;
+    results.hidden = false;
+    var matches = items.filter(function (page) {
+      return (page.title + " " + page.text).toLowerCase().indexOf(query) !== -1;
+    });
+    matches.forEach(function (page) {
+      var li = document.createElement("li");
+      var link = document.createElement("a");
+      link.href = page.path;
+      link.textContent = page.title;
+      li.appendChild(link);
+      results.appendChild(li);
+    });
+  });
+})();
+`;
+
+/** One page's searchable text: its title, headings, and body text with the markup removed. */
+function searchText(html: string): string {
+  return html
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&[a-z]+;|&#\d+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 800);
+}
+
+/** The bundle's local search index: one entry per page, in manifest order, with no service address. */
+export function searchIndex(site: Site, manifest: OfflineExportManifest): { version: 1; pages: readonly { url: string; title: string; path: string; text: string }[] } {
+  const byUrl = new Map(site.pages.map((page) => [page.url, page]));
+  return {
+    version: 1,
+    pages: manifest.pages.map((entry) => ({
+      url: entry.url,
+      title: entry.title,
+      path: bundlePagePath(entry.url, site.config.base),
+      text: searchText(byUrl.get(entry.url)?.html ?? ""),
+    })),
+  };
+}
+
 /** The stylesheet every bundle page shares. */
 const STYLE = `body { font: 16px/1.6 system-ui, sans-serif; max-width: 46em; margin: 0 auto; padding: 1rem; color: #111; }
 a { color: #0b5cad; }
@@ -61,8 +121,9 @@ function pageDocument(
   ].join("\n");
 }
 
-/** The bundle index: the title, the description, and the static contents of every page. */
+/** The bundle index: the title, the description, local search, and the static contents of every page. */
 function indexDocument(site: Site, manifest: OfflineExportManifest): string {
+  const index = JSON.stringify(searchIndex(site, manifest));
   const description =
     manifest.metadata.description === undefined
       ? ""
@@ -81,7 +142,16 @@ function indexDocument(site: Site, manifest: OfflineExportManifest): string {
     `    <main id="main">`,
     `      <h1>${escapeHtml(manifest.metadata.title)}</h1>`,
     ...(description === "" ? [] : [description.replace(/\n$/, "")]),
+    '      <form class="search" role="search" onsubmit="return false">',
+    '        <label>Search <input type="search" id="search-input" autocomplete="off"></label>',
+    "      </form>",
+    '      <noscript><p>Search needs JavaScript. Every page is listed below and needs none.</p></noscript>',
+    '      <ul id="search-results" hidden></ul>',
+    `      <div id="page-contents">`,
     navigation(manifest, site.config.base, "index.html"),
+    "      </div>",
+    `      <script type="application/json" id="search-index">${index.replace(/</g, "\\u003c")}</script>`,
+    '      <script src="search.js" defer></script>',
     "    </main>",
     `    <footer>Version ${escapeHtml(manifest.metadata.version)}</footer>`,
     "  </body>",
@@ -99,6 +169,8 @@ export function bundleFiles(site: Site, manifest: OfflineExportManifest): Output
   const files: OutputFile[] = [
     { path: "index.html", contents: indexDocument(site, manifest) },
     { path: "offline.css", contents: STYLE },
+    { path: "search-index.json", contents: `${JSON.stringify(searchIndex(site, manifest), null, 2)}\n` },
+    { path: "search.js", contents: SEARCH_SCRIPT },
   ];
   for (const entry of manifest.pages) {
     const page = byUrl.get(entry.url);
