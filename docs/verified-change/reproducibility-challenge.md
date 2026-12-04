@@ -91,9 +91,9 @@ difference, so the divergence is attributable.
 ## Public filtering
 
 Only input and output paths named in `public` are rendered. A differing path outside the selection is counted in
-`withheld` and never printed, including in `first` and `reason`. An input field such as `config.sha256` or an
-environment field such as `timezone` is not a file path and is always public, because it carries a digest or a fixed
-label instead of a site path. Tool values are public for the same reason.
+`withheld` and never printed, including in `first` and `reason`. An input field such as `config.sha256`, an
+environment field such as `timezone`, and the whole-output digest `outputs.hash` are not file paths and are always
+public, because they carry a digest or a fixed label instead of a site path. Tool values are public for the same reason.
 
 ## Canonical representation and rendering
 

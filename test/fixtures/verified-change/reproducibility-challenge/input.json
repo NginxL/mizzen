@@ -83,7 +83,7 @@
     }
   ],
   "public": [
-    "content/index.md",
+    "index.md",
     "index.html",
     "assets/site.css"
   ]

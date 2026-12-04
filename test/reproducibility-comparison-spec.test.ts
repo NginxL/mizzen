@@ -113,11 +113,11 @@ test("#1659 the changed pinned input is the first attributable difference", () =
   assert.deepEqual(a.inputs.data, b.inputs.data);
   assert.deepEqual(entry.first, {
     category: "inputs",
-    path: "content/index.md",
+    path: "index.md",
     before: a.inputs.content["index.md"],
     after: b.inputs.content["index.md"],
   });
-  assert.equal(entry.differences?.[0]?.path, "content/index.md");
+  assert.equal(entry.differences?.[0]?.path, "index.md");
   assert.equal(entry.withheld, 1);
   const rendered = JSON.stringify(entry.differences);
   for (const path of entry.hidden ?? []) assert.equal(rendered.includes(path), false);
