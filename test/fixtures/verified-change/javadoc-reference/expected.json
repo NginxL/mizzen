@@ -1,0 +1,11 @@
+{
+  "orderedIds": [
+    "symbol:javadoc:class:com.example.codec.Codec",
+    "symbol:javadoc:method:com.example.codec.Codec#encode(byte[])",
+    "symbol:javadoc:method:com.example.codec.Codec#encode(java.lang.String)",
+    "symbol:javadoc:package:com.example.codec"
+  ],
+  "unsupported": "Skipped serialized_form com.example.codec.CodecForm: unsupported Javadoc kind.",
+  "unresolvedLink": "Unresolved Javadoc reference \"MissingHelper\" in com.example.codec.Codec.",
+  "invalid": { "code": "javadoc.version", "line": 4, "column": 5 }
+}

@@ -10,6 +10,7 @@ import type { Diagnostic } from "../contracts/index.ts";
 import type { NavGroup, NavItem, NavLink } from "../contracts/nav.ts";
 import { createHash } from "node:crypto";
 import type { RustdocSnapshot } from "./rustdoc.ts";
+import type { JavadocSnapshot } from "./javadoc.ts";
 import type {
   ApiDocument,
   ApiExample,
@@ -168,9 +169,13 @@ export function buildApiReferencePages(document: ApiDocument): ApiReferencePages
   return { pages, navigation: navigationOf(pages), diagnostics };
 }
 
+function hashRoute(prefix: string, id: string): string {
+  return `${prefix}${createHash("sha256").update(id).digest("hex")}/`;
+}
+
 /** Routes depend on canonical identity, including Rust's case-sensitive spelling. */
 export function rustdocPages(current: RustdocSnapshot, baseline: RustdocSnapshot | undefined, prefix: string) {
-  const urlOf = (id: string): string => `${prefix}${createHash("sha256").update(id).digest("hex")}/`;
+  const urlOf = (id: string): string => hashRoute(prefix, id);
   const ids = new Set(current.items.map(({ id }) => id));
   const removed = (baseline?.items ?? []).filter(({ id }) => !ids.has(id));
   return [...current.items, ...removed].sort((a, b) => byCodePoint(a.id, b.id)).map((item) => {
@@ -182,4 +187,14 @@ export function rustdocPages(current: RustdocSnapshot, baseline: RustdocSnapshot
       links: isRemoved ? [] : item.links.map(({ label, target }) => ({ label, url: target === undefined ? undefined : urlOf(target) })),
     };
   });
+}
+
+/** Routes depend on canonical Javadoc identity, preserving overload parameter lists. */
+export function javadocPages(snapshot: JavadocSnapshot, prefix: string) {
+  const urlOf = (id: string): string => hashRoute(prefix, id);
+  return [...snapshot.items].sort((a, b) => byCodePoint(a.id, b.id)).map((item) => ({
+    ...item,
+    url: urlOf(item.id),
+    links: item.links.map(({ label, target }) => ({ label, url: target === undefined ? undefined : urlOf(target) })),
+  }));
 }

@@ -34,6 +34,7 @@ import { discoverSymbols } from "./adapters/symbols.ts";
 import { discoverConfig } from "./adapters/config.ts";
 import { discoverOpenApi } from "./adapters/openapi.ts";
 import { discoverRustdoc } from "./adapters/rustdoc.ts";
+import { discoverJavadoc } from "./adapters/javadoc.ts";
 import { discoverData } from "./adapters/data.ts";
 import { discoverVersions } from "./adapters/versions.ts";
 import { documentationPages, matchDocumentation } from "./match.ts";
@@ -152,6 +153,8 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
     const result = await discoverRustdoc(root, reference.source);
     rustdoc = result.lock;
     results.push(result);
+  } else if (reference?.format === "javadoc") {
+    results.push(await discoverJavadoc(root, reference.source));
   } else if (reference !== undefined) {
     await run("openapi", () => discoverOpenApi({ source: reference.source, root, ...(version === undefined ? {} : { version }) }));
   }

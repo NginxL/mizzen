@@ -1636,6 +1636,15 @@
       "release": "0.3.0"
     },
     {
+      "id": "javadoc-reference",
+      "title": "Import Javadoc packages, classes, methods, common tags and symbol links",
+      "status": "shipped",
+      "case": "acc-030-javadoc-reference",
+      "epic": 1574,
+      "issue": 1726,
+      "release": "0.3.0"
+    },
+    {
       "id": "algolia-index-migration",
       "title": "Migrate a locked Algolia search snapshot",
       "status": "shipped",

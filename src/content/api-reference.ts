@@ -6,9 +6,10 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Diagnostic, NavItem, Page, SiteConfig, SourcePos } from "../contracts/index.ts";
-import { buildApiReferencePages, rustdocPages, type ApiReferencePage } from "../api-reference/pages.ts";
+import { buildApiReferencePages, javadocPages, rustdocPages, type ApiReferencePage } from "../api-reference/pages.ts";
 import { buildPlaygroundManifest } from "../api-reference/playground.ts";
 import { readApiReference } from "../api-reference/read.ts";
+import { readJavadoc } from "../api-reference/javadoc.ts";
 import { readRustdoc, sameRustdocLock } from "../api-reference/rustdoc.ts";
 import { DEFAULT_TOC } from "../model/toc.ts";
 
@@ -76,6 +77,46 @@ async function buildRustdoc(root: string, config: SiteConfig): Promise<BuiltApiR
   return { title, pages: [index, ...pages], navigation, diagnostics };
 }
 
+async function buildJavadoc(root: string, config: SiteConfig): Promise<BuiltApiReference> {
+  const reference = config.apiReference!;
+  const { snapshot, diagnostics } = await readJavadoc(root, reference.source);
+  if (snapshot === undefined) {
+    return { title: "Javadoc reference", pages: [], navigation: [], diagnostics };
+  }
+  const prefix = `${config.base}${reference.path ?? "/reference/"}`;
+  const entries = javadocPages(snapshot, prefix);
+  const title = `Javadoc ${snapshot.spec} reference`;
+  const navigation: NavItem[] = entries.map((entry) => ({ title: entry.name, url: entry.url }));
+  const page = (url: string, heading: string, source: SourcePos, html: string, markdown: string): Page => ({
+    url, title: heading, source, html, markdown, frontMatter: { title: heading },
+    lang: config.lang, dir: config.dir, headings: [], toc: DEFAULT_TOC, kind: "doc",
+  });
+  const index = page(
+    prefix,
+    title,
+    sourceOf(reference.source),
+    `<p>${escapeHtml(`Javadoc spec ${snapshot.spec}`)}</p><ul>${entries.map((entry) => `<li>${htmlLink(entry.name, entry.url)}</li>`).join("")}</ul>`,
+    `Javadoc spec ${snapshot.spec}\n\n${entries.map((entry) => `- [${entry.name}](${entry.url})`).join("\n")}\n`,
+  );
+  const pages = entries.map((entry) => {
+    const tagsHtml = entry.tags.length === 0
+      ? ""
+      : `<ul>${entry.tags.map((tag) => `<li>@${escapeHtml(tag.tag)}${tag.name === undefined ? "" : ` ${escapeHtml(tag.name)}`}: ${escapeHtml(tag.text)}</li>`).join("")}</ul>`;
+    const linksHtml = entry.links.length === 0
+      ? ""
+      : `<p>References</p><ul>${entry.links.map(({ label, url }) => `<li>${url === undefined ? `${escapeHtml(label)} (unresolved)` : htmlLink(label, url)}</li>`).join("")}</ul>`;
+    const html = `<p>${escapeHtml(entry.signature)}</p>${entry.docs === "" ? "" : `<pre>${escapeHtml(entry.docs)}</pre>`}${tagsHtml}${linksHtml}`;
+    const markdown = [
+      entry.signature,
+      entry.docs,
+      ...entry.tags.map((tag) => `@${tag.tag}${tag.name === undefined ? "" : ` ${tag.name}`}: ${tag.text}`),
+      ...entry.links.map(({ label, url }) => (url === undefined ? `${label} (unresolved)` : `[${label}](${url})`)),
+    ].filter(Boolean).join("\n\n");
+    return page(entry.url, entry.name, entry.source, html, markdown);
+  });
+  return { title, pages: [index, ...pages], navigation, diagnostics };
+}
+
 /** A one-line description for the head: the first paragraph with its whitespace collapsed, at most 200 characters. */
 function summaryOf(text: string): string {
   const flat = (text.trim().split(/\n\s*\n/)[0] ?? "").replace(/\s+/g, " ").trim();
@@ -112,6 +153,7 @@ export async function buildApiReferencePagesFor(root: string, config: SiteConfig
   const reference = config.apiReference;
   if (reference === undefined) return { pages: [], title: "API reference", navigation: [], diagnostics: [] };
   if (reference.format === "rustdoc") return buildRustdoc(root, config);
+  if (reference.format === "javadoc") return buildJavadoc(root, config);
   const file = reference.source;
   const path = reference.path ?? "/reference/";
   let text: string;
