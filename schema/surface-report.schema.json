@@ -13,7 +13,27 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "version": { "type": "string", "minLength": 1, "description": "The product version the adapters inventoried, when one was known." }
+        "version": { "type": "string", "minLength": 1, "description": "The product version the adapters inventoried, when one was known." },
+        "rustdoc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["crate", "target", "features"],
+          "properties": {
+            "crate": { "type": "string", "minLength": 1 },
+            "target": { "type": "string", "minLength": 1 },
+            "features": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+          }
+        },
+        "asyncapi": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "version", "asyncapi"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 },
+            "asyncapi": { "type": "string", "minLength": 1 }
+          }
+        }
       },
       "description": "Where the report came from."
     },

@@ -15,6 +15,7 @@ import { compareSurfaceReports } from "../surface/compare.ts";
 import { formatSurfaceJson, formatSurfaceText } from "../surface/format.ts";
 import { surfaceReportOf } from "../surface/report.ts";
 import { applyVersionRouting } from "../versions/apply.ts";
+import { sameRustdocLock } from "../api-reference/rustdoc.ts";
 
 /** Where the command prints. */
 export interface SurfaceIo {
@@ -137,10 +138,20 @@ export async function runSurface(args: readonly string[], io: SurfaceIo): Promis
       io.error(`mizzen: ${baseline.error}`);
       return 2;
     }
+    if (!sameRustdocLock(baseline.source?.rustdoc, report.source.rustdoc)) {
+      io.error("mizzen: a rustdoc comparison needs reports with the same crate, target and enabled features.");
+      return 1;
+    }
     comparison = compareSurfaceReports(baseline, report);
   }
 
-  const text = parsed.format === "json" ? formatSurfaceJson(report, comparison) : formatSurfaceText(report, comparison);
+  const preview = {
+    ...report,
+    findings: [...report.findings, ...buildErrors.filter(({ id }) => id.startsWith("mdx.")).map(({ id, ...finding }) => ({
+      code: id, ...finding,
+    }))],
+  };
+  const text = parsed.format === "json" ? formatSurfaceJson(preview, comparison) : formatSurfaceText(report, comparison);
   if (parsed.out === undefined) io.log(text.replace(/\n$/, ""));
   else await writeReport(resolve(parsed.out), text);
 

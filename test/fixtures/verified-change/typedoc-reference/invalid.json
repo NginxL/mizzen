@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "typedoc": {
+    "schemaVersion": "1.0",
+    "name": "codec",
+    "kind": 1,
+    "children": []
+  }
+}

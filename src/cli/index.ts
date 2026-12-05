@@ -39,7 +39,9 @@ import { runFederation } from "./federation.ts";
 import { runPropagation } from "./propagation.ts";
 import { runAuthor } from "./author.ts";
 import { runImport } from "./import.ts";
+import { runHostingConfigImport } from "./import-hosting.ts";
 import { runRedirectImport } from "./import-redirects.ts";
+import { runVersionArchiveImport } from "./import-version-archive.ts";
 import { runInputs } from "./inputs.ts";
 import { runTool } from "./tool.ts";
 import { runWorkflow } from "./workflow.ts";
@@ -184,6 +186,7 @@ Commands:
   graph [dir]               Query the knowledge graph: neighbors and the shortest path (--from, --to)
   import <name> <dir>         Preview a migration; --out <dir> writes it, --fail-on-manual gates on manual items
   import redirects <file>    Preview or convert Netlify, Vercel, and Cloudflare Pages redirects (--from, --to, --base, --origin, --out)
+  import hosting <file>      Preview or translate Netlify (netlify.toml) and Vercel (vercel.json) config into mizzen.yml (--from, --base, --out)
   import algolia <dir>        Preview a search snapshot; --previous <file> records deletions
   init [dir]                Start a site from a theme starter: --starter <name> copies it, --list names them
   knowledge [dir]           Report explicit unknowns, documentation gaps, and unsupported cases (--json, --baseline)
@@ -225,7 +228,7 @@ Commands:
   tool check <module>       Build a tool module, import it in Node with no DOM, run it per input, and validate each result (--input, --data, --root, --network, --timeout, --format)
 
 Options:
-  --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
+  --out <path>         Output folder: build (default: dist), doctor (default: temporary), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
   --theme <dir>        Theme root folder (layouts/, chrome/, components/); author preview, verify, propose, and write build with it
   --diagnose           For build: write .mizzen/build-report.json after the build
   --format <format>    text, json, or sarif (check and doctor; default: text); html, pdf, or both for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack and conformance
@@ -376,6 +379,7 @@ type DoctorOpts = {
   readonly root: string;
   readonly format: Format;
   readonly theme?: string;
+  readonly out?: string;
 };
 
 type DevOpts = {
@@ -761,6 +765,8 @@ type Parsed =
         | InitOpts
         | ImportOpts
         | { readonly command: "import-redirects"; readonly args: readonly string[] }
+        | { readonly command: "import-hosting"; readonly args: readonly string[] }
+        | { readonly command: "import-version-archive"; readonly args: readonly string[] }
         | InputsOpts
         | ToolOpts
         | WorkflowOpts
@@ -1840,6 +1846,14 @@ export function parseArgs(args: readonly string[]): Parsed {
     if (rest.includes("--help") || rest.includes("-h")) return { help: true };
     return { options: { command: "import-redirects", args: rest.slice(1) } };
   }
+  if (command === "import" && rest[0] === "hosting") {
+    if (rest.includes("--help") || rest.includes("-h")) return { help: true };
+    return { options: { command: "import-hosting", args: rest.slice(1) } };
+  }
+  if (command === "import" && rest[0] === "version-archive") {
+    if (rest.includes("--help") || rest.includes("-h")) return { help: true };
+    return { options: { command: "import-version-archive", args: rest.slice(1) } };
+  }
   if (command === "import") return parseImport(rest);
   if (command === "diff") return parseDiff(rest);
   if (command === "reproduce") return parseReproduce(rest);
@@ -1899,8 +1913,8 @@ export function parseArgs(args: readonly string[]): Parsed {
     try {
       if (arg === "-h" || arg === "--help") return { help: true };
       if (arg === "--out") {
-        if (command !== "build" && command !== "dev" && command !== "export" && command !== "pack" && command !== "watch") {
-          return { error: "--out is only valid for build, dev, export, pack, and watch" };
+        if (command !== "build" && command !== "doctor" && command !== "dev" && command !== "export" && command !== "pack" && command !== "watch") {
+          return { error: "--out is only valid for build, doctor, dev, export, pack, and watch" };
         }
         out = value();
       } else if (arg === "--theme") {
@@ -2169,6 +2183,7 @@ export function parseArgs(args: readonly string[]): Parsed {
         command: "doctor",
         root: dir,
         format,
+        ...(out === undefined ? {} : { out }),
         ...(theme === undefined ? {} : { theme }),
       },
     };
@@ -2475,6 +2490,24 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
   if (options.command === "import-redirects") {
     try {
       return await runRedirectImport(options.args, write);
+    } catch (err) {
+      error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
+      return 2;
+    }
+  }
+
+  if (options.command === "import-hosting") {
+    try {
+      return await runHostingConfigImport(options.args, write);
+    } catch (err) {
+      error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
+      return 2;
+    }
+  }
+
+  if (options.command === "import-version-archive") {
+    try {
+      return await runVersionArchiveImport(options.args, write);
     } catch (err) {
       error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
       return 2;
@@ -2948,6 +2981,7 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
           root,
           defaultLayout: DEFAULT_LAYOUT,
           today: new Date().toISOString().slice(0, 10),
+          ...(options.out === undefined ? {} : { out: options.out }),
           ...(themeRoot === undefined ? {} : { themeRoot }),
         })),
         ...(await staleDiagnostics(root)),

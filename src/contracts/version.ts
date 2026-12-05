@@ -2,7 +2,7 @@
 export const THEME_CONTRACT_MAJOR = 1;
 
 /** The theme contract minor version: bumped when a theme-facing contract type gains something additive. 0 is the 0.2.7 surface; 1 is 0.2.8, which added the tool island, the table-of-contents range, and the social image template; 2 added page visibility and the site access state; 3 added the ask render props; 4 added the API playground and example data; 5 added the deploy manifest, adapter, receipt, and preview comment types; 6 adds the interactive example payload; 7 adds the editorial state, queue, and withheld page; 8 adds the offline export documents and receipt. */
-export const THEME_CONTRACT_MINOR = 9;
+export const THEME_CONTRACT_MINOR = 12;
 
 /** The tool contract version: bumped when `ToolModule`, `ToolInput`, `ToolContext`, or `ToolResult` changes incompatibly. */
 export const TOOL_CONTRACT_VERSION = 1;
@@ -91,6 +91,9 @@ export const READTHEDOCS_CONFIG_VERSION = 1;
 /** The Nextra site import: the parsed page order, the source and destination URL of each page, and its component report. */
 export const NEXTRA_IMPORT_VERSION = 1;
 
+/** The Astro content collections import: the declared collections, their records, drafts, references, and positioned problems. */
+export const ASTRO_COLLECTIONS_VERSION = 1;
+
 /** The Public Proof Explainer: the claim, limitation, and skipped-or-unexecuted explanation of a verification receipt, its JSON, and its Markdown. */
 export const PROOF_EXPLAINER_VERSION = 1;
 
@@ -105,3 +108,9 @@ export const TRANSLATION_REVIEW_VERSION = 1;
 
 /** The saved Jupyter notebook import and its positioned migration report. */
 export const JUPYTER_IMPORT_VERSION = 1;
+
+/** The hosting configuration import: Netlify and Vercel settings translated to Mizzen config with positioned semantic differences. */
+export const HOSTING_CONFIG_IMPORT_VERSION = 1;
+
+/** The version archive migration: archived version routes, canonical URLs, banners, and equivalent-page links. */
+export const VERSION_ARCHIVE_MIGRATION_VERSION = 1;

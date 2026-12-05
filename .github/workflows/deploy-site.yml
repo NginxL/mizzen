@@ -41,7 +41,7 @@ jobs:
           ref: 3f3a840faeb7fee22c06716c55c2481fb10f3e18 # v0.2.6
           path: lateen
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       - name: Install both repositories

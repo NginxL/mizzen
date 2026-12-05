@@ -2,6 +2,15 @@
   "version": "0.2.8",
   "features": [
     {
+      "id": "mdx-runtime-subset",
+      "title": "Safe MDX subset",
+      "status": "shipped",
+      "case": "acc-030-mdx-runtime-subset",
+      "test": "test/mdx.test.ts",
+      "epic": 1568,
+      "release": "0.3.0"
+    },
+    {
       "id": "translation-review",
       "title": "Translation review status and fallback provenance",
       "status": "shipped",
@@ -1618,6 +1627,51 @@
       "release": "0.2.5"
     },
     {
+      "id": "rustdoc-reference",
+      "title": "Import locked rustdoc reference snapshots",
+      "status": "shipped",
+      "case": "acc-030-rustdoc-reference",
+      "epic": 1573,
+      "issue": 1714,
+      "release": "0.3.0"
+    },
+    {
+      "id": "javadoc-reference",
+      "title": "Import Javadoc packages, classes, methods, common tags and symbol links",
+      "status": "shipped",
+      "case": "acc-030-javadoc-reference",
+      "epic": 1574,
+      "issue": 1726,
+      "release": "0.3.0"
+    },
+    {
+      "id": "typedoc-reference",
+      "title": "Import TypeDoc symbols, signatures, inheritance, source spans, and trace signature diffs",
+      "status": "shipped",
+      "case": "acc-030-typedoc-reference",
+      "epic": 1572,
+      "issue": 1713,
+      "release": "0.3.0"
+    },
+    {
+      "id": "asyncapi-reference",
+      "title": "Generate AsyncAPI reference for channels, operations, messages, payload schemas, and servers",
+      "status": "shipped",
+      "case": "acc-030-asyncapi-reference",
+      "epic": 1571,
+      "issue": 1716,
+      "release": "0.3.0"
+    },
+    {
+      "id": "astro-collections-import",
+      "title": "Import Astro content collections, schemas, references, and drafts",
+      "status": "shipped",
+      "case": "acc-030-astro-collections-import",
+      "epic": 1567,
+      "issue": 1697,
+      "release": "0.3.0"
+    },
+    {
       "id": "algolia-index-migration",
       "title": "Migrate a locked Algolia search snapshot",
       "status": "shipped",
@@ -2710,6 +2764,24 @@
       "case": "acc-030-redirect-formats",
       "epic": 1575,
       "issue": 1727,
+      "release": "0.3.0"
+    },
+    {
+      "id": "hosting-config-import",
+      "title": "Read Netlify and Vercel hosting config into Mizzen config",
+      "status": "shipped",
+      "case": "acc-030-hosting-config-import",
+      "epic": 1579,
+      "issue": 1740,
+      "release": "0.3.0"
+    },
+    {
+      "id": "version-archive-migration",
+      "title": "Migrate archived documentation versions with canonical URLs, banners, and equivalent-page links",
+      "status": "shipped",
+      "case": "acc-030-version-archive-migration",
+      "epic": 1577,
+      "issue": 1732,
       "release": "0.3.0"
     }
   ]

@@ -1,0 +1,15 @@
+[build]
+  base = "docs"
+  publish = "dist"
+  command = "mizzen build"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[redirects]]
+  from = "/old"
+  to = "/guide/"
+  status = 301
+  force = true

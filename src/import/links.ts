@@ -4,12 +4,14 @@
  * time, so a rewritten link needs no config here. External links and links to anything that is not a page are left
  * alone; a page link the mapping cannot resolve is reported at its source file and line and left as written.
  */
-import type { Nodes, Root } from "mdast";
+import type { Nodes } from "mdast";
 import { posix } from "node:path";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import type { Diagnostic } from "../contracts/index.ts";
 import { parseFrontMatter } from "../content/frontmatter.ts";
+import { MDX } from "../content/discover.ts";
+import { lowerMdx } from "../markdown/mdx.ts";
 import { plugin as slugPlugin } from "../markdown/plugins/slug.ts";
 import type { ImportedPage } from "./contract.ts";
 import type { ImportMapping } from "./mapping.ts";
@@ -93,9 +95,11 @@ function urlOffset(body: string, node: PageLink): number | undefined {
 function headingIdsOf(page: ImportedPage): ReadonlySet<string> {
   const { body } = parseFrontMatter(page.contents, page.source);
   const processor = unified().use(remarkParse).use(slugPlugin);
-  const tree = processor.runSync(processor.parse(body)) as Root;
+  const tree = MDX.test(page.destination)
+    ? lowerMdx(body, page.source, 1).tree
+    : processor.runSync(processor.parse(body));
   const ids = new Set<string>();
-  for (const node of tree.children) {
+  for (const node of tree?.children ?? []) {
     if (node.type !== "heading") continue;
     const id = (node.data as { readonly id?: string } | undefined)?.id;
     if (id !== undefined) ids.add(id);
@@ -177,11 +181,13 @@ export function rewriteLinks(
   for (const page of pages) {
     const { body, bodyLine } = parseFrontMatter(page.contents, page.source);
     const prefix = page.contents.slice(0, page.contents.length - body.length);
-    const tree: Root = unified().use(remarkParse).parse(body);
+    const tree = MDX.test(page.destination)
+      ? lowerMdx(body, page.source, 1).tree
+      : unified().use(remarkParse).parse(body);
     const edits: Edit[] = [];
     let links = 0;
     let resolved = 0;
-    eachNode(tree, (node) => {
+    if (tree !== undefined) eachNode(tree, (node) => {
       if (node.type !== "link" && node.type !== "image" && node.type !== "definition") return;
       if (EXTERNAL.test(node.url)) return;
       const { path, tail } = splitTail(node.url);

@@ -1,0 +1,20 @@
+[build]
+  base = "docs"
+
+[[redirects]]
+  from = "/old"
+  to = "/guide/"
+  status = 301
+
+[[redirects]]
+  from = "/old"
+  to = "/other/"
+  status = 302
+
+[[redirects]]
+  from = "/blog/*"
+  to = "/posts/:splat"
+  status = 200
+
+[context.production]
+  command = "npm run build"

@@ -833,3 +833,13 @@ export function readApiReference(text: string, file: string, path = "/reference/
 function refOf(path: Path): string {
   return `#/${path.map((segment) => segment.replace(/~/g, "~0").replace(/\//g, "~1")).join("/")}`;
 }
+
+export {
+  readAsyncApiReference,
+  type AsyncApiChannel,
+  type AsyncApiDocument,
+  type AsyncApiMessage,
+  type AsyncApiOperation,
+  type AsyncApiReadResult,
+  type AsyncApiServer,
+} from "./asyncapi.ts";

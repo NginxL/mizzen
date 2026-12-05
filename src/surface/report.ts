@@ -7,6 +7,12 @@
  * configuration excludes is never in scope: it is counted in `excluded`, left out of `documented`, `partial`,
  * `undocumented`, and `total`, and never appears in `gaps`, so a documented exclusion is not a gap.
  */
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { MDX } from "../content/discover.ts";
+import { parseFrontMatter } from "../content/frontmatter.ts";
+import { lowerMdx } from "../markdown/mdx.ts";
+import { repositoryFolder } from "../model/build.ts";
 import type { SurfaceConfig } from "../contracts/config.ts";
 import type { Diagnostic } from "../contracts/diagnostic.ts";
 import type { Page, Site } from "../contracts/content.ts";
@@ -21,11 +27,17 @@ import type {
   SurfaceItem,
   SurfaceMatch,
   SurfaceReport,
+  RustdocLock,
+  AsyncApiLock,
 } from "../contracts/surface.ts";
 import { SURFACE_AREAS, byCodePoint, sortItems } from "./contract.ts";
 import { discoverSymbols } from "./adapters/symbols.ts";
 import { discoverConfig } from "./adapters/config.ts";
 import { discoverOpenApi } from "./adapters/openapi.ts";
+import { discoverRustdoc } from "./adapters/rustdoc.ts";
+import { discoverJavadoc } from "./adapters/javadoc.ts";
+import { discoverTypeDoc } from "./adapters/typedoc.ts";
+import { discoverAsyncApi } from "./adapters/asyncapi.ts";
 import { discoverData } from "./adapters/data.ts";
 import { discoverVersions } from "./adapters/versions.ts";
 import { documentationPages, matchDocumentation } from "./match.ts";
@@ -103,11 +115,6 @@ async function externalAdapter(root: string, source: string, area: SurfaceArea):
   }
 }
 
-/** The OpenAPI document the site pins, from its `apiReference` key's `source`. */
-function openApiSource(site: Site): string | undefined {
-  return site.config.apiReference?.source;
-}
-
 /**
  * Builds the report from a built site: runs the built-in adapters, the site's `surface.adapters`, and any external
  * OpenAPI document the site pins, matches the documentation, and computes the gaps and the coverage.
@@ -143,8 +150,23 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
   if (entry !== undefined) {
     await run("api", () => discoverSymbols({ entry, root, ...(version === undefined ? {} : { version }) }));
   }
-  if (openApiSource(site) !== undefined) {
-    await run("openapi", () => discoverOpenApi({ source: openApiSource(site)!, root, ...(version === undefined ? {} : { version }) }));
+  let rustdoc: RustdocLock | undefined;
+  let asyncapi: AsyncApiLock | undefined;
+  const reference = site.config.apiReference;
+  if (reference?.format === "rustdoc") {
+    const result = await discoverRustdoc(root, reference.source);
+    rustdoc = result.lock;
+    results.push(result);
+  } else if (reference?.format === "javadoc") {
+    results.push(await discoverJavadoc(root, reference.source));
+  } else if (reference?.format === "typedoc") {
+    results.push(await discoverTypeDoc(root, reference.source));
+  } else if (reference?.format === "asyncapi") {
+    const result = await discoverAsyncApi(root, reference.source, version);
+    asyncapi = result.lock;
+    results.push(result);
+  } else if (reference !== undefined) {
+    await run("openapi", () => discoverOpenApi({ source: reference.source, root, ...(version === undefined ? {} : { version }) }));
   }
   await run("data", () => discoverData({ root, config: site.config, collections: site.collections, ...(version === undefined ? {} : { version }) }));
   await run("version", () => discoverVersions({ root, config: site.config, ...(options.configFile === undefined ? {} : { configFile: options.configFile }), ...(version === undefined ? {} : { version }) }));
@@ -175,7 +197,21 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
   const items = sortItems(dedupe(results.flatMap((result) => result.items)));
 
   const pages = documentationPages(site.pages, config?.docs ?? ["."]);
-  const matched = await matchDocumentation({ pages, items });
+  const prefix = repositoryFolder(site.config.repository?.dir);
+  const matched = await matchDocumentation({
+    pages,
+    items,
+    async sourceTree(page) {
+      if (!MDX.test(page.source.file)) return undefined;
+      const file = page.source.file;
+      const local = prefix !== "" && file.startsWith(`${prefix}/`) ? file.slice(prefix.length + 1) : file;
+      const text = await readFile(resolve(root, local), "utf8");
+      const front = parseFrontMatter(text, file);
+      const mdx = lowerMdx(front.body, file, front.bodyLine);
+      if (mdx.tree === undefined) throw new Error(mdx.diagnostics[0]?.message ?? "Cannot read MDX.");
+      return mdx.tree;
+    },
+  });
   diagnostics.push(...matched.diagnostics);
 
   const counts = emptyCounts();
@@ -204,7 +240,7 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
   const translationReview = translationReviewOf(options.translationPages === undefined ? site : { ...site, pages: options.translationPages });
   const report: SurfaceReport = {
     version: 1,
-    source: version === undefined ? {} : { version },
+    source: { ...(version === undefined ? {} : { version }), ...(rustdoc === undefined ? {} : { rustdoc }), ...(asyncapi === undefined ? {} : { asyncapi }) },
     items,
     matches: matched.matches,
     gaps: gaps.sort((a, b) => byCodePoint(a.area, b.area) || byCodePoint(a.item, b.item)),

@@ -164,7 +164,7 @@ function withRecord(scope: RecordScope, record: DataRecord, collection = scope.c
 }
 
 /** True for a node whose type field the page reads. */
-function isDirective(node: Nodes): node is Nodes & { readonly name: string } {
+function isDirective(node: Nodes): node is Extract<Nodes, { type: "textDirective" | "leafDirective" | "containerDirective" }> {
   return node.type === "textDirective" || node.type === "leafDirective" || node.type === "containerDirective";
 }
 
@@ -185,7 +185,7 @@ interface Build {
  * other Markdown field is shown inline, and a plain field is a span naming its line in the data file.
  */
 async function rewriteField(
-  node: Nodes,
+  node: Parameters<typeof applyField>[0],
   scope: RecordScope,
   build: Build,
   block: boolean,

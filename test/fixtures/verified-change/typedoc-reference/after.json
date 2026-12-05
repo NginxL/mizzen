@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "typedoc": {
+    "schemaVersion": "2.0",
+    "name": "codec",
+    "kind": 1,
+    "children": [
+      {
+        "id": 2,
+        "name": "codec",
+        "kind": 2,
+        "sources": [{ "fileName": "src/index.ts", "line": 1, "character": 0 }],
+        "children": [
+          {
+            "id": 3,
+            "name": "Codec",
+            "kind": 256,
+            "sources": [{ "fileName": "src/codec.ts", "line": 3, "character": 0 }],
+            "comment": {
+              "summary": [{ "kind": "text", "text": "Codec contract." }]
+            }
+          },
+          {
+            "id": 4,
+            "name": "JsonCodec",
+            "kind": 128,
+            "implementedTypes": [
+              { "type": "reference", "name": "Codec", "target": 3 }
+            ],
+            "sources": [{ "fileName": "src/codec.ts", "line": 7, "character": 0 }],
+            "comment": {
+              "summary": [
+                { "kind": "text", "text": "Implements " },
+                { "kind": "inline-tag", "tag": "@link", "text": "Codec", "target": 3 },
+                { "kind": "text", "text": " and delegates to " },
+                { "kind": "inline-tag", "tag": "@link", "text": "MissingHelper" },
+                { "kind": "text", "text": "." }
+              ]
+            }
+          },
+          {
+            "id": 5,
+            "name": "encode",
+            "kind": 64,
+            "sources": [
+              { "fileName": "src/codec.ts", "line": 12, "character": 2, "url": "https://example.org/blob/main/src/codec.ts#L12" }
+            ],
+            "signatures": [
+              {
+                "id": 6,
+                "name": "encode",
+                "kind": 4096,
+                "parameters": [
+                  { "name": "input", "type": { "type": "intrinsic", "name": "string" } },
+                  { "name": "encoding", "type": { "type": "intrinsic", "name": "string" } }
+                ],
+                "type": { "type": "intrinsic", "name": "string" },
+                "comment": {
+                  "summary": [{ "kind": "text", "text": "Encodes text with an explicit encoding." }]
+                }
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "name": "AliasRef",
+            "kind": 4194304
+          }
+        ]
+      }
+    ]
+  }
+}

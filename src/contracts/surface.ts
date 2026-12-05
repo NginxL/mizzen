@@ -177,6 +177,22 @@ export interface SurfaceCoverage {
 export interface SurfaceReportSource {
   /** The product version the adapters inventoried, when one was known. */
   readonly version?: string;
+  readonly rustdoc?: RustdocLock;
+  readonly asyncapi?: AsyncApiLock;
+}
+
+/** Comparison scope for a pinned rustdoc export. */
+export interface RustdocLock {
+  readonly crate: string;
+  readonly target: string;
+  readonly features: readonly string[];
+}
+
+/** Metadata for a pinned AsyncAPI document. */
+export interface AsyncApiLock {
+  readonly title: string;
+  readonly version: string;
+  readonly asyncapi: string;
 }
 
 /** The versioned report `mizzen surface` prints and the page JSON publishes. */
@@ -192,7 +208,7 @@ export interface SurfaceReport {
   /** The documented exclusions, sorted by id. */
   readonly exclusions: readonly SurfaceExclusion[];
   readonly coverage: SurfaceCoverage;
-  /** Findings the adapters made, sorted by code then message. */
+  /** Findings from adapters and any MDX validation errors in a source preview. */
   readonly findings: readonly SurfaceFinding[];
   /** Source-bound localization status, when the site configures languages. */
   readonly translationReview?: TranslationReviewReport;

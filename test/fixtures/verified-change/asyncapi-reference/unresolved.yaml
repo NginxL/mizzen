@@ -1,0 +1,19 @@
+asyncapi: 3.0.0
+info:
+  title: Orders Events
+  version: 1.0.0
+channels:
+  orderCreated:
+    address: orders.created
+    messages:
+      OrderCreated:
+        $ref: "#/components/messages/MissingMessage"
+operations:
+  sendOrderCreated:
+    action: send
+    channel:
+      $ref: "#/channels/orderCreated"
+  receiveOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/orderCreated"

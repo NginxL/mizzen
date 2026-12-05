@@ -43,7 +43,7 @@ export interface ImportBlock {
 export interface ImportedPage {
   /** Path relative to the source root. */
   readonly source: string;
-  /** Destination path relative to the generated project, ending in `.md`. */
+  /** Destination path relative to the generated project, ending in `.md` or `.mdx`. */
   readonly destination: string;
   /** The destination file's text, front matter included. */
   readonly contents: string;
@@ -78,6 +78,12 @@ export interface ImportedConfig {
   readonly contents: string;
 }
 
+/** One extra generated text file, such as a merged `_data/<collection>.yml` file. */
+export interface ImportedOutput {
+  readonly destination: string;
+  readonly contents: string;
+}
+
 /** Everything one importer returns for one source project. */
 export interface ImportOutcome {
   /** Every input file the importer read, with its kind. */
@@ -91,6 +97,8 @@ export interface ImportOutcome {
   readonly contentRoot?: string;
   /** The generated navigation, when the source declared one. */
   readonly navigation?: ImportedConfig;
+  /** Extra generated text files written alongside pages and config. */
+  readonly outputs?: readonly ImportedOutput[];
   /** The URLs the generated pages answer at; `pretty` when the source has no other mode. */
   readonly urls?: ImportUrls;
   readonly diagnostics: readonly Diagnostic[];

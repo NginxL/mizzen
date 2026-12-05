@@ -15,7 +15,7 @@ import { generateProject } from "../import/generate.ts";
 import { rewriteLinks } from "../import/links.ts";
 import { mkdocsImporter } from "../import/mkdocs/index.ts";
 import { sphinxImporter } from "../import/sphinx/index.ts";
-import { plainImporter } from "../import/plain.ts";
+import { mdxImporter, plainImporter } from "../import/plain.ts";
 import { docusaurusImporter } from "../import/docusaurus/index.ts";
 import { jekyllImporter } from "../import/jekyll/index.ts";
 import { starlightImporter } from "../import/starlight/importer.ts";
@@ -23,6 +23,7 @@ import { vitepressImporter } from "../import/vitepress/importer.ts";
 import { readthedocsImporter } from "../import/readthedocs/index.ts";
 import { hugoImporter } from "../import/hugo/index.ts";
 import { nextraImporter } from "../import/nextra/index.ts";
+import { astroImporter } from "../import/astro/index.ts";
 import { EXTERNAL_IMPORTERS } from "../import/external.ts";
 import { inventoryOf } from "../import/inventory.ts";
 import { readImportSource } from "../import/source.ts";
@@ -33,6 +34,7 @@ import { runAlgoliaImport } from "./import-algolia.ts";
 /** The importers `mizzen import <name>` can select. */
 export const IMPORTERS: readonly Importer[] = [
   plainImporter,
+  mdxImporter,
   mkdocsImporter,
   sphinxImporter,
   starlightImporter,
@@ -42,6 +44,7 @@ export const IMPORTERS: readonly Importer[] = [
   hugoImporter,
   jekyllImporter,
   nextraImporter,
+  astroImporter,
   docsifyImporter,
   jupyterImporter,
   ...EXTERNAL_IMPORTERS,
@@ -240,6 +243,7 @@ export async function runImport(
         assets: outcome.assets,
         config: outcome.config,
         ...(outcome.navigation === undefined ? {} : { navigation: outcome.navigation }),
+        ...(outcome.outputs === undefined ? {} : { outputs: outcome.outputs }),
         sections: { accuracy, coverage },
       });
   const all = [...found, ...generated.diagnostics];

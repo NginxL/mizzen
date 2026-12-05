@@ -1,0 +1,8 @@
+{
+  "lock": {"crate": "widget", "target": "x86_64-unknown-linux-gnu", "features": ["alloc", "fast"]},
+  "orderedIds": ["symbol:rustdoc:module:widget", "symbol:rustdoc:module:widget::io", "symbol:rustdoc:trait:widget::io::Read"],
+  "changes": [{"id": "symbol:rustdoc:function:widget::io::legacy", "area": "api", "change": "removed"}],
+  "removedText": "Removed from the current snapshot: widget::io::legacy",
+  "unsupported": "Skipped function \"read\": no public canonical path.",
+  "invalid": {"code": "rustdoc.version", "line": 5, "column": 5}
+}
