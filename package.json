@@ -50,6 +50,10 @@
       "types": "./dist/import/hosting-config.d.ts",
       "default": "./dist/import/hosting-config.js"
     },
+    "./version-archive": {
+      "types": "./dist/versions/archive.d.ts",
+      "default": "./dist/versions/archive.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

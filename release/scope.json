@@ -2765,6 +2765,15 @@
       "epic": 1579,
       "issue": 1740,
       "release": "0.3.0"
+    },
+    {
+      "id": "version-archive-migration",
+      "title": "Migrate archived documentation versions with canonical URLs, banners, and equivalent-page links",
+      "status": "shipped",
+      "case": "acc-030-version-archive-migration",
+      "epic": 1577,
+      "issue": 1732,
+      "release": "0.3.0"
     }
   ]
 }

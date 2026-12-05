@@ -41,6 +41,7 @@ import { runAuthor } from "./author.ts";
 import { runImport } from "./import.ts";
 import { runHostingConfigImport } from "./import-hosting.ts";
 import { runRedirectImport } from "./import-redirects.ts";
+import { runVersionArchiveImport } from "./import-version-archive.ts";
 import { runInputs } from "./inputs.ts";
 import { runTool } from "./tool.ts";
 import { runWorkflow } from "./workflow.ts";
@@ -765,6 +766,7 @@ type Parsed =
         | ImportOpts
         | { readonly command: "import-redirects"; readonly args: readonly string[] }
         | { readonly command: "import-hosting"; readonly args: readonly string[] }
+        | { readonly command: "import-version-archive"; readonly args: readonly string[] }
         | InputsOpts
         | ToolOpts
         | WorkflowOpts
@@ -1848,6 +1850,10 @@ export function parseArgs(args: readonly string[]): Parsed {
     if (rest.includes("--help") || rest.includes("-h")) return { help: true };
     return { options: { command: "import-hosting", args: rest.slice(1) } };
   }
+  if (command === "import" && rest[0] === "version-archive") {
+    if (rest.includes("--help") || rest.includes("-h")) return { help: true };
+    return { options: { command: "import-version-archive", args: rest.slice(1) } };
+  }
   if (command === "import") return parseImport(rest);
   if (command === "diff") return parseDiff(rest);
   if (command === "reproduce") return parseReproduce(rest);
@@ -2493,6 +2499,15 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
   if (options.command === "import-hosting") {
     try {
       return await runHostingConfigImport(options.args, write);
+    } catch (err) {
+      error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
+      return 2;
+    }
+  }
+
+  if (options.command === "import-version-archive") {
+    try {
+      return await runVersionArchiveImport(options.args, write);
     } catch (err) {
       error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
       return 2;

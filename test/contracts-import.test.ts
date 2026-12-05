@@ -89,6 +89,7 @@ test("the packed entry points export version and the contracts, and nothing else
     "UNKNOWN_EVIDENCE_MAP_VERSION",
     "VERIFICATION_TIMELINE_VERSION",
     "VERIFIED_DIFF_SHARE_VERSION",
+    "VERSION_ARCHIVE_MIGRATION_VERSION",
   ]);
   assertVersionExports(contracts);
 
@@ -154,7 +155,7 @@ export type Publishing = [ApiConfig, CalendarConfig, CalendarLink, ChangeEvent, 
 });
 
 test("package.json exposes only the public entries and the manifest, all built", () => {
-  assert.deepEqual(Object.keys(manifest.exports).sort(), [".", "./contracts", "./hosting-config", "./package.json", "./redirect-formats", "./reports"]);
+  assert.deepEqual(Object.keys(manifest.exports).sort(), [".", "./contracts", "./hosting-config", "./package.json", "./redirect-formats", "./reports", "./version-archive"]);
   assert.ok(manifest.files.includes("dist"), "dist is packed");
   for (const [subpath, target] of Object.entries(manifest.exports)) {
     if (subpath === "./package.json") {
