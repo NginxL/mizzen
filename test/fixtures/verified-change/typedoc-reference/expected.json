@@ -1,0 +1,22 @@
+{
+  "beforeOrderedIds": [
+    "symbol:typedoc:class:codec.JsonCodec",
+    "symbol:typedoc:function:codec.encode(string)",
+    "symbol:typedoc:interface:codec.Codec",
+    "symbol:typedoc:module:codec"
+  ],
+  "afterOrderedIds": [
+    "symbol:typedoc:class:codec.JsonCodec",
+    "symbol:typedoc:function:codec.encode(string,string)",
+    "symbol:typedoc:interface:codec.Codec",
+    "symbol:typedoc:module:codec"
+  ],
+  "changes": [
+    { "id": "symbol:typedoc:function:codec.encode(string)", "area": "api", "change": "removed" },
+    { "id": "symbol:typedoc:function:codec.encode(string,string)", "area": "api", "change": "added" }
+  ],
+  "unsupported": "Skipped codec.AliasRef (kind 4194304): unsupported TypeDoc reflection kind.",
+  "unresolvedLink": "Unresolved TypeDoc reference \"MissingHelper\" in codec.JsonCodec.",
+  "sourceSpan": "src/codec.ts:12:2",
+  "invalid": { "code": "typedoc.version", "line": 4, "column": 5 }
+}

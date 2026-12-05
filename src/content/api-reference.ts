@@ -6,11 +6,12 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Diagnostic, NavItem, Page, SiteConfig, SourcePos } from "../contracts/index.ts";
-import { buildApiReferencePages, buildAsyncApiReferencePages, javadocPages, rustdocPages, type ApiReferencePage } from "../api-reference/pages.ts";
+import { buildApiReferencePages, buildAsyncApiReferencePages, javadocPages, rustdocPages, typedocPages, type ApiReferencePage } from "../api-reference/pages.ts";
 import { buildPlaygroundManifest } from "../api-reference/playground.ts";
 import { readApiReference, readAsyncApiReference } from "../api-reference/read.ts";
 import { readJavadoc } from "../api-reference/javadoc.ts";
 import { readRustdoc, sameRustdocLock } from "../api-reference/rustdoc.ts";
+import { readTypeDoc } from "../api-reference/typedoc.ts";
 import { DEFAULT_TOC } from "../model/toc.ts";
 
 /** What the build gets from one reference. */
@@ -110,6 +111,60 @@ async function buildJavadoc(root: string, config: SiteConfig): Promise<BuiltApiR
       entry.signature,
       entry.docs,
       ...entry.tags.map((tag) => `@${tag.tag}${tag.name === undefined ? "" : ` ${tag.name}`}: ${tag.text}`),
+      ...entry.links.map(({ label, url }) => (url === undefined ? `${label} (unresolved)` : `[${label}](${url})`)),
+    ].filter(Boolean).join("\n\n");
+    return page(entry.url, entry.name, entry.source, html, markdown);
+  });
+  return { title, pages: [index, ...pages], navigation, diagnostics };
+}
+
+async function buildTypeDoc(root: string, config: SiteConfig): Promise<BuiltApiReference> {
+  const reference = config.apiReference!;
+  const [current, baseline] = await Promise.all([
+    readTypeDoc(root, reference.source),
+    reference.baseline === undefined ? undefined : readTypeDoc(root, reference.baseline),
+  ]);
+  const diagnostics = [...current.diagnostics, ...(baseline?.diagnostics ?? [])];
+  const snapshot = current.snapshot;
+  const previous = baseline?.snapshot;
+  if (snapshot === undefined || (baseline !== undefined && previous === undefined)) {
+    return { title: "TypeDoc reference", pages: [], navigation: [], diagnostics };
+  }
+  const prefix = `${config.base}${reference.path ?? "/reference/"}`;
+  const entries = typedocPages(snapshot, previous, prefix);
+  const title = `${snapshot.project} TypeDoc reference`;
+  const navigation: NavItem[] = entries.map((entry) => ({ title: entry.removed ? `${entry.name} (removed)` : entry.name, url: entry.url }));
+  const page = (url: string, heading: string, source: SourcePos, html: string, markdown: string): Page => ({
+    url, title: heading, source, html, markdown, frontMatter: { title: heading },
+    lang: config.lang, dir: config.dir, headings: [], toc: DEFAULT_TOC, kind: "doc",
+  });
+  const index = page(
+    prefix,
+    title,
+    sourceOf(reference.source),
+    `<p>${escapeHtml(`TypeDoc schema ${snapshot.schemaVersion}`)}</p><ul>${entries.map((entry) => `<li>${htmlLink(entry.name, entry.url)}${entry.removed ? " (removed)" : ""}</li>`).join("")}</ul>`,
+    `TypeDoc schema ${snapshot.schemaVersion}\n\n${entries.map((entry) => `- [${entry.name}](${entry.url})${entry.removed ? " (removed)" : ""}`).join("\n")}\n`,
+  );
+  const pages = entries.map((entry) => {
+    const summary = entry.removed ? `Removed from the current snapshot: ${entry.signature}` : entry.signature;
+    const docs = entry.removed ? "" : entry.docs;
+    const sourcesHtml = entry.sources.length === 0
+      ? ""
+      : `<p>Source</p><ul>${entry.sources.map((src) => {
+          const loc = `${src.fileName}:${src.line}${src.character === undefined ? "" : `:${src.character}`}`;
+          return `<li>${src.url === undefined ? escapeHtml(loc) : htmlLink(loc, src.url)}</li>`;
+        }).join("")}</ul>`;
+    const linksHtml = entry.links.length === 0
+      ? ""
+      : `<p>References</p><ul>${entry.links.map(({ label, url }) => `<li>${url === undefined ? `${escapeHtml(label)} (unresolved)` : htmlLink(label, url)}</li>`).join("")}</ul>`;
+    const html = `<p>${escapeHtml(summary)}</p>${docs === "" ? "" : `<pre>${escapeHtml(docs)}</pre>`}${sourcesHtml}${linksHtml}`;
+    const markdown = [
+      summary,
+      docs,
+      ...entry.sources.map((src) => {
+        const loc = `${src.fileName}:${src.line}${src.character === undefined ? "" : `:${src.character}`}`;
+        return src.url === undefined ? loc : `[${loc}](${src.url})`;
+      }),
       ...entry.links.map(({ label, url }) => (url === undefined ? `${label} (unresolved)` : `[${label}](${url})`)),
     ].filter(Boolean).join("\n\n");
     return page(entry.url, entry.name, entry.source, html, markdown);
@@ -234,6 +289,7 @@ export async function buildApiReferencePagesFor(root: string, config: SiteConfig
   if (reference.format === "rustdoc") return buildRustdoc(root, config);
   if (reference.format === "javadoc") return buildJavadoc(root, config);
   if (reference.format === "asyncapi") return buildAsyncApi(root, config);
+  if (reference.format === "typedoc") return buildTypeDoc(root, config);
   const file = reference.source;
   const path = reference.path ?? "/reference/";
   let text: string;

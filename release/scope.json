@@ -1645,6 +1645,15 @@
       "release": "0.3.0"
     },
     {
+      "id": "typedoc-reference",
+      "title": "Import TypeDoc symbols, signatures, inheritance, source spans, and trace signature diffs",
+      "status": "shipped",
+      "case": "acc-030-typedoc-reference",
+      "epic": 1572,
+      "issue": 1713,
+      "release": "0.3.0"
+    },
+    {
       "id": "asyncapi-reference",
       "title": "Generate AsyncAPI reference for channels, operations, messages, payload schemas, and servers",
       "status": "shipped",

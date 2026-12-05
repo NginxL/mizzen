@@ -11,6 +11,7 @@ import type { NavGroup, NavItem, NavLink } from "../contracts/nav.ts";
 import { createHash } from "node:crypto";
 import type { RustdocSnapshot } from "./rustdoc.ts";
 import type { JavadocSnapshot } from "./javadoc.ts";
+import type { TypeDocSnapshot } from "./typedoc.ts";
 import type { AsyncApiDocument, AsyncApiOperation } from "./asyncapi.ts";
 import type {
   ApiDocument,
@@ -263,4 +264,20 @@ export function javadocPages(snapshot: JavadocSnapshot, prefix: string) {
     url: urlOf(item.id),
     links: item.links.map(({ label, target }) => ({ label, url: target === undefined ? undefined : urlOf(target) })),
   }));
+}
+
+/** Routes depend on canonical TypeDoc identity, preserving signature overloads and removed baseline URLs. */
+export function typedocPages(current: TypeDocSnapshot, baseline: TypeDocSnapshot | undefined, prefix: string) {
+  const urlOf = (id: string): string => hashRoute(prefix, id);
+  const ids = new Set(current.items.map(({ id }) => id));
+  const removed = (baseline?.items ?? []).filter(({ id }) => !ids.has(id));
+  return [...current.items, ...removed].sort((a, b) => byCodePoint(a.id, b.id)).map((item) => {
+    const isRemoved = !ids.has(item.id);
+    return {
+      ...item,
+      url: urlOf(item.id),
+      removed: isRemoved,
+      links: isRemoved ? [] : item.links.map(({ label, target }) => ({ label, url: target === undefined ? undefined : urlOf(target) })),
+    };
+  });
 }

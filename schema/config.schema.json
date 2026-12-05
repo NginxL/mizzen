@@ -160,14 +160,14 @@
           "description": "One pinned OpenAPI 3.1 or 3.0 document (YAML or JSON), AsyncAPI 2.x/3.0 document (YAML or JSON), or a locked rustdoc snapshot (JSON), relative to the site root."
         },
         "format": {
-          "enum": ["openapi", "rustdoc", "javadoc", "asyncapi"],
+          "enum": ["openapi", "rustdoc", "javadoc", "asyncapi", "typedoc"],
           "default": "openapi",
-          "description": "Select OpenAPI, AsyncAPI, a locked rustdoc snapshot, or a pinned Javadoc snapshot."
+          "description": "Select OpenAPI, AsyncAPI, a locked rustdoc snapshot, a pinned Javadoc snapshot, or a TypeDoc snapshot."
         },
         "baseline": {
           "type": "string",
           "minLength": 1,
-          "description": "Earlier rustdoc snapshot with the same crate, target and feature lock."
+          "description": "Earlier rustdoc or TypeDoc snapshot."
         },
         "path": {
           "type": "string",
@@ -177,7 +177,7 @@
         }
       },
       "dependentSchemas": {
-        "baseline": { "required": ["format"], "properties": { "format": { "const": "rustdoc", "description": "Only rustdoc references support a snapshot baseline." } } }
+        "baseline": { "required": ["format"], "properties": { "format": { "enum": ["rustdoc", "typedoc"], "description": "Only rustdoc and typedoc references support a snapshot baseline." } } }
       },
       "description": "A static, searchable reference built from pinned OpenAPI or rustdoc output."
     },
