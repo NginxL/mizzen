@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "javadoc": {
+    "spec": 24,
+    "packages": [
+      {
+        "name": "com.example.codec",
+        "docs": "Encoding helpers.",
+        "tags": [
+          { "tag": "since", "text": "1.0" }
+        ],
+        "links": [
+          { "label": "Codec", "target": "com.example.codec.Codec" }
+        ]
+      }
+    ],
+    "classes": [
+      {
+        "package": "com.example.codec",
+        "name": "Codec",
+        "kind": "class",
+        "docs": "Encodes strings and byte arrays.",
+        "tags": [
+          { "tag": "since", "text": "1.0" }
+        ],
+        "links": [
+          { "label": "encode(String)", "target": "com.example.codec.Codec#encode(java.lang.String)" },
+          { "label": "MissingHelper", "target": "com.example.codec.MissingHelper" }
+        ]
+      },
+      {
+        "package": "com.example.codec",
+        "name": "CodecForm",
+        "kind": "serialized_form",
+        "docs": "Serialized layout.",
+        "tags": [],
+        "links": []
+      }
+    ],
+    "methods": [
+      {
+        "class": "com.example.codec.Codec",
+        "name": "encode",
+        "parameters": ["java.lang.String"],
+        "returns": "java.lang.String",
+        "signature": "public static String encode(String input)",
+        "docs": "Encodes text.",
+        "tags": [
+          { "tag": "param", "name": "input", "text": "Text to encode." },
+          { "tag": "return", "text": "Encoded text." }
+        ],
+        "links": []
+      },
+      {
+        "class": "com.example.codec.Codec",
+        "name": "encode",
+        "parameters": ["byte[]"],
+        "returns": "byte[]",
+        "signature": "public static byte[] encode(byte[] input)",
+        "docs": "Encodes bytes.",
+        "tags": [
+          { "tag": "param", "name": "input", "text": "Bytes to encode." },
+          { "tag": "return", "text": "Encoded bytes." },
+          { "tag": "deprecated", "text": "Use encode(String)." }
+        ],
+        "links": [
+          { "label": "encode(String)", "target": "com.example.codec.Codec#encode(java.lang.String)" }
+        ]
+      }
+    ]
+  }
+}

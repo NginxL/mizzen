@@ -15,6 +15,7 @@ import { deepStrictEqual, equal } from "node:assert/strict";
 import type { TranslationReviewReport } from "../../src/contracts/translation.ts";
 import { algoliaIndexMigration } from "./algolia-index-migration.ts";
 import { rustdocReference } from "./rustdoc-reference.ts";
+import { javadocReference } from "./javadoc-reference.ts";
 import { acceptRedirectFormats } from "./redirect-formats.ts";
 import { acceptHostingConfigImport } from "./hosting-config-import.ts";
 
@@ -2326,4 +2327,5 @@ export const CASES: readonly AcceptanceCase[] = [
   socialThemeTemplate,
   contractVersion,
   jupyterNotebooks,
+  javadocReference,
 ];

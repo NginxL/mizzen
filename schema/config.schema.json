@@ -160,9 +160,9 @@
           "description": "One pinned OpenAPI 3.1 or 3.0 document (YAML or JSON), or a locked rustdoc snapshot (JSON), relative to the site root."
         },
         "format": {
-          "enum": ["openapi", "rustdoc"],
+          "enum": ["openapi", "rustdoc", "javadoc"],
           "default": "openapi",
-          "description": "Select OpenAPI or a locked rustdoc snapshot."
+          "description": "Select OpenAPI, a locked rustdoc snapshot, or a pinned Javadoc snapshot."
         },
         "baseline": {
           "type": "string",

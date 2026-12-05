@@ -747,7 +747,7 @@ function apiReferenceFrom(value: unknown): ApiReferenceConfig | undefined {
   const path = typeof value.path === "string" && /^\/(?:[^./][^/]*\/)*$/.test(value.path) ? value.path : "/reference/";
   return {
     source: value.source.trim(), path,
-    ...(value.format === "rustdoc" ? { format: "rustdoc" as const } : {}),
+    ...(value.format === "rustdoc" || value.format === "javadoc" ? { format: value.format } : {}),
     ...(value.format === "rustdoc" && typeof value.baseline === "string" ? { baseline: value.baseline.trim() } : {}),
   };
 }
