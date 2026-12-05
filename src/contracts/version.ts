@@ -91,6 +91,9 @@ export const READTHEDOCS_CONFIG_VERSION = 1;
 /** The Nextra site import: the parsed page order, the source and destination URL of each page, and its component report. */
 export const NEXTRA_IMPORT_VERSION = 1;
 
+/** The Astro content collections import: the declared collections, their records, drafts, references, and positioned problems. */
+export const ASTRO_COLLECTIONS_VERSION = 1;
+
 /** The Public Proof Explainer: the claim, limitation, and skipped-or-unexecuted explanation of a verification receipt, its JSON, and its Markdown. */
 export const PROOF_EXPLAINER_VERSION = 1;
 

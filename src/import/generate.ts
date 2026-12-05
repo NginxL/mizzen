@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import type { Diagnostic } from "../contracts/index.ts";
-import type { ImportedAsset, ImportedConfig, ImportedPage, ImportSource } from "./contract.ts";
+import type { ImportedAsset, ImportedConfig, ImportedOutput, ImportedPage, ImportSource } from "./contract.ts";
 import { CONFIG_DESTINATION, MAPPING_DESTINATION, NAVIGATION_DESTINATION, mappingRecord, safeDestination, type ImportMapping, type ImportRecordSections } from "./mapping.ts";
 
 /** Everything the generator may write, in the destinations the mapping chose. */
@@ -20,6 +20,8 @@ export interface GenerateRequest {
   readonly config: ImportedConfig;
   /** The generated navigation, when the source declared one. */
   readonly navigation?: ImportedConfig;
+  /** Extra generated text files written alongside pages and config. */
+  readonly outputs?: readonly ImportedOutput[];
   /** The accuracy and coverage reports, written into the mapping record. */
   readonly sections?: ImportRecordSections;
 }
@@ -90,6 +92,11 @@ function targetsOf(request: GenerateRequest): Target[] {
         generatedAssets: generatedAssets.map(({ destination }) => ({ destination, url: `/${destination}` })),
       }),
     }) },
+    ...(request.outputs ?? []).map((output) => ({
+      kind: "text" as const,
+      destination: output.destination,
+      contents: output.contents,
+    })),
     ...generatedAssets,
   ];
   for (const mapping of request.mappings) {

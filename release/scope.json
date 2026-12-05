@@ -1654,6 +1654,15 @@
       "release": "0.3.0"
     },
     {
+      "id": "astro-collections-import",
+      "title": "Import Astro content collections, schemas, references, and drafts",
+      "status": "shipped",
+      "case": "acc-030-astro-collections-import",
+      "epic": 1567,
+      "issue": 1697,
+      "release": "0.3.0"
+    },
+    {
       "id": "algolia-index-migration",
       "title": "Migrate a locked Algolia search snapshot",
       "status": "shipped",

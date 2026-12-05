@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "format": "mizzen-astro-collections",
+  "contentRoot": "src/content",
+  "collections": [
+    {
+      "name": "blog",
+      "kind": "content",
+      "folder": "blog",
+      "fields": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "line": 6
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "line": 7
+        },
+        {
+          "name": "released",
+          "type": "date",
+          "required": true,
+          "line": 8
+        },
+        {
+          "name": "author",
+          "type": "reference",
+          "required": true,
+          "collection": "authors",
+          "line": 9
+        },
+        {
+          "name": "category",
+          "required": false,
+          "line": 10,
+          "reason": "outside the schema subset version 1 checks"
+        }
+      ]
+    },
+    {
+      "name": "authors",
+      "kind": "data",
+      "folder": "authors",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "line": 16
+        },
+        {
+          "name": "website",
+          "type": "string",
+          "required": false,
+          "line": 17
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "collection": "blog",
+      "id": "broken",
+      "source": "src/content/blog/broken.md",
+      "line": 2,
+      "draft": false,
+      "fields": {
+        "title": "Broken record",
+        "released": "soon",
+        "author": "missing-person"
+      },
+      "references": [
+        {
+          "field": "author",
+          "collection": "authors",
+          "id": "missing-person",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "collection": "blog",
+      "id": "draft-note",
+      "source": "src/content/blog/draft-note.md",
+      "line": 2,
+      "draft": true,
+      "fields": {
+        "title": "Unfinished",
+        "released": "2026-02-01",
+        "author": "grace",
+        "draft": true
+      },
+      "references": [
+        {
+          "field": "author",
+          "collection": "authors",
+          "id": "grace",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "collection": "blog",
+      "id": "first-post",
+      "source": "src/content/blog/first-post.md",
+      "line": 2,
+      "draft": false,
+      "fields": {
+        "title": "Reading the stars",
+        "released": "2026-01-15",
+        "author": "ada",
+        "category": "note"
+      },
+      "references": [
+        {
+          "field": "author",
+          "collection": "authors",
+          "id": "ada",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "collection": "blog",
+      "id": "incomplete",
+      "source": "src/content/blog/incomplete.md",
+      "line": 2,
+      "draft": false,
+      "fields": {
+        "released": "2026-04-01",
+        "author": "ada"
+      },
+      "references": [
+        {
+          "field": "author",
+          "collection": "authors",
+          "id": "ada",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "collection": "authors",
+      "id": "ada",
+      "source": "src/content/authors/ada.json",
+      "line": 1,
+      "draft": false,
+      "fields": {
+        "name": "Ada Lovelace",
+        "website": "https://example.com/ada"
+      },
+      "references": []
+    },
+    {
+      "collection": "authors",
+      "id": "grace",
+      "source": "src/content/authors/grace.yaml",
+      "line": 1,
+      "draft": false,
+      "fields": {
+        "name": "Grace Hopper"
+      },
+      "references": []
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "astro.schema-unsupported",
+      "severity": "warning",
+      "file": "src/content/config.ts",
+      "line": 10,
+      "message": "`z.enum` is outside the schema subset version 1 checks; `category` is kept and not validated."
+    },
+    {
+      "id": "astro.collection-undeclared",
+      "severity": "warning",
+      "file": "src/content/notes/private.md",
+      "line": 1,
+      "message": "`notes` is not in the config's `collections`; its entries are not read."
+    },
+    {
+      "id": "astro.entry",
+      "severity": "error",
+      "file": "src/content/authors/bad.json",
+      "line": 1,
+      "message": "src/content/authors/bad.json is not one record object; a data entry holds one mapping."
+    },
+    {
+      "id": "astro.record",
+      "severity": "error",
+      "file": "src/content/blog/broken.md",
+      "line": 3,
+      "message": "the `blog` record `broken` writes `released` as a date."
+    },
+    {
+      "id": "astro.reference",
+      "severity": "error",
+      "file": "src/content/blog/broken.md",
+      "line": 4,
+      "message": "`author` names `missing-person`, which is not a record in `authors`."
+    },
+    {
+      "id": "astro.record",
+      "severity": "error",
+      "file": "src/content/blog/incomplete.md",
+      "line": 2,
+      "message": "the `blog` record `incomplete` has no `title`, which its schema requires."
+    }
+  ],
+  "pages": {
+    "src/content/blog/broken.md": {
+      "destination": "blog/broken.md",
+      "contents": "---\ntitle: Broken record\nreleased: soon\nauthor: missing-person\n---\n\nThis record names an author that does not exist and writes a date as text.\n"
+    },
+    "src/content/blog/draft-note.md": {
+      "destination": "blog/draft-note.md",
+      "contents": "---\ntitle: Unfinished\nreleased: 2026-02-01\nauthor: grace\npublished: false\n---\n\nStill writing this one.\n"
+    },
+    "src/content/blog/first-post.md": {
+      "destination": "blog/first-post.md",
+      "contents": "---\ntitle: Reading the stars\nreleased: 2026-01-15\nauthor: ada\ncategory: note\n---\n\n# Reading the stars\n\nA first post about [the night sky](/blog/second-post/).\n"
+    },
+    "src/content/blog/incomplete.md": {
+      "destination": "blog/incomplete.md",
+      "contents": "---\nreleased: 2026-04-01\nauthor: ada\n---\n\nThis record has no title.\n"
+    }
+  },
+  "assets": [
+    [
+      "src/content/blog/diagram.svg",
+      "blog/diagram.svg"
+    ]
+  ],
+  "unsupported": [
+    [
+      "astro.config.mjs",
+      "outside the Astro content folder"
+    ],
+    [
+      "package.json",
+      "outside the Astro content folder"
+    ],
+    [
+      "src/content/authors/ada.json",
+      "merged into _data/authors.yml"
+    ],
+    [
+      "src/content/authors/bad.json",
+      "no record was read; see the diagnostic"
+    ],
+    [
+      "src/content/authors/grace.yaml",
+      "merged into _data/authors.yml"
+    ],
+    [
+      "src/content/notes/private.md",
+      "its folder is not in the config's collections"
+    ]
+  ],
+  "config": "title: \"source\"\ncollections:\n  authors:\n    source: _data/authors.yml\n    id: id\n",
+  "outputs": {
+    "_data/authors.yml": "- id: ada\n  name: Ada Lovelace\n  website: https://example.com/ada\n- id: grace\n  name: Grace Hopper\n"
+  }
+}
