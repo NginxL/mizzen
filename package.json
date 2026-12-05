@@ -46,6 +46,10 @@
       "types": "./dist/import/redirect-formats.d.ts",
       "default": "./dist/import/redirect-formats.js"
     },
+    "./hosting-config": {
+      "types": "./dist/import/hosting-config.d.ts",
+      "default": "./dist/import/hosting-config.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

@@ -16,6 +16,7 @@ import type { TranslationReviewReport } from "../../src/contracts/translation.ts
 import { algoliaIndexMigration } from "./algolia-index-migration.ts";
 import { rustdocReference } from "./rustdoc-reference.ts";
 import { acceptRedirectFormats } from "./redirect-formats.ts";
+import { acceptHostingConfigImport } from "./hosting-config-import.ts";
 
 /** Runs one CLI command and returns its exit status and output. */
 export interface RunResult {
@@ -2277,6 +2278,7 @@ export const CASES: readonly AcceptanceCase[] = [
   translationReview,
   checkReports,
   { id: "acc-030-redirect-formats", title: "Round-trip hosting redirect formats", run: acceptRedirectFormats },
+  { id: "acc-030-hosting-config-import", title: "Translate Netlify and Vercel hosting config into Mizzen config", run: acceptHostingConfigImport },
   externalEvidence,
   coverageDrivenAuthoring,
   blog,

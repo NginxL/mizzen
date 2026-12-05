@@ -105,3 +105,6 @@ export const TRANSLATION_REVIEW_VERSION = 1;
 
 /** The saved Jupyter notebook import and its positioned migration report. */
 export const JUPYTER_IMPORT_VERSION = 1;
+
+/** The hosting configuration import: Netlify and Vercel settings translated to Mizzen config with positioned semantic differences. */
+export const HOSTING_CONFIG_IMPORT_VERSION = 1;

@@ -39,6 +39,7 @@ import { runFederation } from "./federation.ts";
 import { runPropagation } from "./propagation.ts";
 import { runAuthor } from "./author.ts";
 import { runImport } from "./import.ts";
+import { runHostingConfigImport } from "./import-hosting.ts";
 import { runRedirectImport } from "./import-redirects.ts";
 import { runInputs } from "./inputs.ts";
 import { runTool } from "./tool.ts";
@@ -184,6 +185,7 @@ Commands:
   graph [dir]               Query the knowledge graph: neighbors and the shortest path (--from, --to)
   import <name> <dir>         Preview a migration; --out <dir> writes it, --fail-on-manual gates on manual items
   import redirects <file>    Preview or convert Netlify, Vercel, and Cloudflare Pages redirects (--from, --to, --base, --origin, --out)
+  import hosting <file>      Preview or translate Netlify (netlify.toml) and Vercel (vercel.json) config into mizzen.yml (--from, --base, --out)
   import algolia <dir>        Preview a search snapshot; --previous <file> records deletions
   init [dir]                Start a site from a theme starter: --starter <name> copies it, --list names them
   knowledge [dir]           Report explicit unknowns, documentation gaps, and unsupported cases (--json, --baseline)
@@ -761,6 +763,7 @@ type Parsed =
         | InitOpts
         | ImportOpts
         | { readonly command: "import-redirects"; readonly args: readonly string[] }
+        | { readonly command: "import-hosting"; readonly args: readonly string[] }
         | InputsOpts
         | ToolOpts
         | WorkflowOpts
@@ -1840,6 +1843,10 @@ export function parseArgs(args: readonly string[]): Parsed {
     if (rest.includes("--help") || rest.includes("-h")) return { help: true };
     return { options: { command: "import-redirects", args: rest.slice(1) } };
   }
+  if (command === "import" && rest[0] === "hosting") {
+    if (rest.includes("--help") || rest.includes("-h")) return { help: true };
+    return { options: { command: "import-hosting", args: rest.slice(1) } };
+  }
   if (command === "import") return parseImport(rest);
   if (command === "diff") return parseDiff(rest);
   if (command === "reproduce") return parseReproduce(rest);
@@ -2475,6 +2482,15 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
   if (options.command === "import-redirects") {
     try {
       return await runRedirectImport(options.args, write);
+    } catch (err) {
+      error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
+      return 2;
+    }
+  }
+
+  if (options.command === "import-hosting") {
+    try {
+      return await runHostingConfigImport(options.args, write);
     } catch (err) {
       error(`${NAME}: ${err instanceof Error ? err.message : String(err)}`);
       return 2;

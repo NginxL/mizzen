@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://api.example.test/:path*" }
+  ],
+  "redirects": [
+    { "source": "/gated", "destination": "/guide/", "has": [{ "type": "header", "key": "x-preview" }] }
+  ]
+}

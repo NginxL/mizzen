@@ -2729,6 +2729,15 @@
       "epic": 1575,
       "issue": 1727,
       "release": "0.3.0"
+    },
+    {
+      "id": "hosting-config-import",
+      "title": "Read Netlify and Vercel hosting config into Mizzen config",
+      "status": "shipped",
+      "case": "acc-030-hosting-config-import",
+      "epic": 1579,
+      "issue": 1740,
+      "release": "0.3.0"
     }
   ]
 }
