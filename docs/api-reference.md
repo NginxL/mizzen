@@ -189,3 +189,7 @@ read-only; a test that needs an invalid document builds its own.
 ## Rustdoc snapshots
 
 For Rust, see [Rustdoc reference import](verified-change/rustdoc-reference.md) for locked snapshots, generated pages and removal reports.
+
+## AsyncAPI documents
+
+For event-driven APIs, see [AsyncAPI reference](verified-change/asyncapi-reference.md) for pinned AsyncAPI 2.x/3.0 documents, stable URLs, and positioned diagnostics.

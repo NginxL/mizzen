@@ -178,6 +178,7 @@ export interface SurfaceReportSource {
   /** The product version the adapters inventoried, when one was known. */
   readonly version?: string;
   readonly rustdoc?: RustdocLock;
+  readonly asyncapi?: AsyncApiLock;
 }
 
 /** Comparison scope for a pinned rustdoc export. */
@@ -185,6 +186,13 @@ export interface RustdocLock {
   readonly crate: string;
   readonly target: string;
   readonly features: readonly string[];
+}
+
+/** Metadata for a pinned AsyncAPI document. */
+export interface AsyncApiLock {
+  readonly title: string;
+  readonly version: string;
+  readonly asyncapi: string;
 }
 
 /** The versioned report `mizzen surface` prints and the page JSON publishes. */

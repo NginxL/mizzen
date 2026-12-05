@@ -28,6 +28,7 @@ import type {
   SurfaceMatch,
   SurfaceReport,
   RustdocLock,
+  AsyncApiLock,
 } from "../contracts/surface.ts";
 import { SURFACE_AREAS, byCodePoint, sortItems } from "./contract.ts";
 import { discoverSymbols } from "./adapters/symbols.ts";
@@ -35,6 +36,7 @@ import { discoverConfig } from "./adapters/config.ts";
 import { discoverOpenApi } from "./adapters/openapi.ts";
 import { discoverRustdoc } from "./adapters/rustdoc.ts";
 import { discoverJavadoc } from "./adapters/javadoc.ts";
+import { discoverAsyncApi } from "./adapters/asyncapi.ts";
 import { discoverData } from "./adapters/data.ts";
 import { discoverVersions } from "./adapters/versions.ts";
 import { documentationPages, matchDocumentation } from "./match.ts";
@@ -148,6 +150,7 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
     await run("api", () => discoverSymbols({ entry, root, ...(version === undefined ? {} : { version }) }));
   }
   let rustdoc: RustdocLock | undefined;
+  let asyncapi: AsyncApiLock | undefined;
   const reference = site.config.apiReference;
   if (reference?.format === "rustdoc") {
     const result = await discoverRustdoc(root, reference.source);
@@ -155,6 +158,10 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
     results.push(result);
   } else if (reference?.format === "javadoc") {
     results.push(await discoverJavadoc(root, reference.source));
+  } else if (reference?.format === "asyncapi") {
+    const result = await discoverAsyncApi(root, reference.source, version);
+    asyncapi = result.lock;
+    results.push(result);
   } else if (reference !== undefined) {
     await run("openapi", () => discoverOpenApi({ source: reference.source, root, ...(version === undefined ? {} : { version }) }));
   }
@@ -230,7 +237,7 @@ export async function surfaceReportOf(options: SurfaceReportOptions): Promise<{ 
   const translationReview = translationReviewOf(options.translationPages === undefined ? site : { ...site, pages: options.translationPages });
   const report: SurfaceReport = {
     version: 1,
-    source: { ...(version === undefined ? {} : { version }), ...(rustdoc === undefined ? {} : { rustdoc }) },
+    source: { ...(version === undefined ? {} : { version }), ...(rustdoc === undefined ? {} : { rustdoc }), ...(asyncapi === undefined ? {} : { asyncapi }) },
     items,
     matches: matched.matches,
     gaps: gaps.sort((a, b) => byCodePoint(a.area, b.area) || byCodePoint(a.item, b.item)),

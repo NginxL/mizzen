@@ -23,6 +23,16 @@
             "target": { "type": "string", "minLength": 1 },
             "features": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
           }
+        },
+        "asyncapi": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "version", "asyncapi"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 },
+            "asyncapi": { "type": "string", "minLength": 1 }
+          }
         }
       },
       "description": "Where the report came from."

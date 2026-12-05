@@ -71,10 +71,10 @@ export interface BlogConfig {
 
 /** The pinned API reference and the path its pages live under. */
 export interface ApiReferenceConfig {
-  /** One OpenAPI document, locked rustdoc snapshot, or pinned Javadoc snapshot, relative to the site root. */
+  /** One OpenAPI document, AsyncAPI document, locked rustdoc snapshot, or pinned Javadoc snapshot, relative to the site root. */
   readonly source: string;
   /** OpenAPI is the default. */
-  readonly format?: "openapi" | "rustdoc" | "javadoc";
+  readonly format?: "openapi" | "rustdoc" | "javadoc" | "asyncapi";
   /** Earlier rustdoc snapshot under the same lock, used for removed reference pages. */
   readonly baseline?: string;
   /** Path the reference lives under, starting and ending with `/`. Default `/reference/`. */

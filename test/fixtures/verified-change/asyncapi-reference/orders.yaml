@@ -1,0 +1,106 @@
+asyncapi: 3.0.0
+info:
+  title: Orders Events
+  version: 1.2.0
+  description: Event-driven API for order lifecycle notifications.
+servers:
+  production:
+    host: broker.example.com:9092
+    protocol: kafka
+    protocolVersion: "3.6"
+    description: Production Kafka cluster.
+  staging:
+    host: staging.example.com:9092
+    protocol: kafka
+    description: Staging Kafka cluster.
+channels:
+  orderCreated:
+    address: orders.created
+    title: Order Created
+    description: Emitted when a customer places an order.
+    servers:
+      - $ref: "#/servers/production"
+    messages:
+      OrderCreated:
+        $ref: "#/components/messages/OrderCreated"
+  orderCancelled:
+    address: orders.cancelled
+    title: Order Cancelled
+    description: Emitted when an order is cancelled.
+    servers:
+      - $ref: "#/servers/production"
+    messages:
+      OrderCancelled:
+        $ref: "#/components/messages/OrderCancelled"
+operations:
+  sendOrderCreated:
+    action: send
+    channel:
+      $ref: "#/channels/orderCreated"
+    title: Publish Order Created
+    summary: Publish an order-created event
+    tags:
+      - name: orders
+      - name: lifecycle
+    messages:
+      - $ref: "#/channels/orderCreated/messages/OrderCreated"
+  receiveOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/orderCreated"
+    title: Consume Order Created
+    summary: Consume an order-created event
+    tags:
+      - name: orders
+    messages:
+      - $ref: "#/channels/orderCreated/messages/OrderCreated"
+  receiveOrderCancelled:
+    action: receive
+    channel:
+      $ref: "#/channels/orderCancelled"
+    title: Consume Order Cancelled
+    summary: Consume an order-cancelled event
+    deprecated: true
+    tags:
+      - name: orders
+    messages:
+      - $ref: "#/channels/orderCancelled/messages/OrderCancelled"
+components:
+  messages:
+    OrderCreated:
+      name: OrderCreated
+      title: Order Created Payload
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/OrderCreatedPayload"
+    OrderCancelled:
+      name: OrderCancelled
+      title: Order Cancelled Payload
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/OrderCancelledPayload"
+  schemas:
+    OrderCreatedPayload:
+      type: object
+      required:
+        - orderId
+        - totalCents
+      properties:
+        orderId:
+          type: string
+          format: uuid
+          description: Unique order identifier.
+        totalCents:
+          type: integer
+          minimum: 0
+          description: Order total in minor currency units.
+    OrderCancelledPayload:
+      type: object
+      required:
+        - orderId
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        reason:
+          type: string

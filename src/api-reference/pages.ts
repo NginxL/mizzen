@@ -11,6 +11,7 @@ import type { NavGroup, NavItem, NavLink } from "../contracts/nav.ts";
 import { createHash } from "node:crypto";
 import type { RustdocSnapshot } from "./rustdoc.ts";
 import type { JavadocSnapshot } from "./javadoc.ts";
+import type { AsyncApiDocument, AsyncApiOperation } from "./asyncapi.ts";
 import type {
   ApiDocument,
   ApiExample,
@@ -119,13 +120,13 @@ function textOf(operation: ApiOperation): string {
 }
 
 /** The navigation entries: one group per tag, then one link for each untagged operation. */
-function navigationOf(pages: readonly ApiReferencePage[]): readonly NavItem[] {
+function navigationOf(entries: readonly { readonly title: string; readonly url: string; readonly tags: readonly string[] }[]): readonly NavItem[] {
   const groups = new Map<string, NavLink[]>();
   const untagged: NavLink[] = [];
-  for (const page of pages) {
-    const link: NavLink = { title: page.title, url: page.url };
-    if (page.operation.tags.length === 0) untagged.push(link);
-    for (const tag of new Set(page.operation.tags)) {
+  for (const entry of entries) {
+    const link: NavLink = { title: entry.title, url: entry.url };
+    if (entry.tags.length === 0) untagged.push(link);
+    for (const tag of new Set(entry.tags)) {
       const children = groups.get(tag);
       if (children === undefined) groups.set(tag, [link]);
       else children.push(link);
@@ -166,7 +167,72 @@ export function buildApiReferencePages(document: ApiDocument): ApiReferencePages
     operation,
     text: textOf(operation),
   }));
-  return { pages, navigation: navigationOf(pages), diagnostics };
+  return { pages, navigation: navigationOf(pages.map((page) => ({ title: page.title, url: page.url, tags: page.operation.tags }))), diagnostics };
+}
+
+/** One AsyncAPI operation's page, with searchable text covering servers, channels, messages, and payload schemas. */
+export interface AsyncApiReferencePage {
+  readonly url: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly operation: AsyncApiOperation;
+  readonly text: string;
+}
+
+/** What {@link buildAsyncApiReferencePages} built. */
+export interface AsyncApiReferencePages {
+  readonly pages: readonly AsyncApiReferencePage[];
+  readonly navigation: readonly NavItem[];
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+function asyncApiTextOf(operation: AsyncApiOperation): string {
+  const lines = [operation.title, `${operation.action.toUpperCase()} ${operation.address}`];
+  if (operation.summary !== undefined) lines.push(operation.summary);
+  if (operation.description !== undefined) lines.push(operation.description);
+  lines.push(...operation.tags);
+  for (const server of operation.servers) {
+    lines.push(`${server.name} ${server.protocol} ${server.url}`);
+    if (server.description !== undefined) lines.push(server.description);
+  }
+  for (const message of operation.messages) {
+    lines.push(message.name);
+    if (message.title !== undefined) lines.push(message.title);
+    if (message.description !== undefined) lines.push(message.description);
+    if (message.contentType !== undefined) lines.push(message.contentType);
+    if (message.headers !== undefined) lines.push(...schemaText(message.headers));
+    if (message.payload !== undefined) lines.push(...schemaText(message.payload));
+  }
+  return lines.filter((line) => line !== "").join("\n");
+}
+
+/** Builds one page and one navigation entry for every operation in an AsyncAPI document. */
+export function buildAsyncApiReferencePages(document: AsyncApiDocument): AsyncApiReferencePages {
+  const operations = [...document.operations].sort((a, b) => byCodePoint(a.url, b.url));
+  const diagnostics: Diagnostic[] = [];
+  const ids = new Map<string, string>();
+  for (const operation of operations) {
+    const folded = operation.id.toLowerCase();
+    const previous = ids.get(folded);
+    if (previous !== undefined) {
+      diagnostics.push({
+        id: "asyncapi.duplicate-id",
+        severity: "error",
+        message: `Operation id "${operation.id}" duplicates "${previous}" after case folding.`,
+        pos: operation.source,
+      });
+      return { pages: [], navigation: [], diagnostics };
+    }
+    ids.set(folded, operation.id);
+  }
+  const pages: AsyncApiReferencePage[] = operations.map((operation) => ({
+    url: operation.url,
+    title: operation.title,
+    ...(operation.description === undefined ? {} : { description: operation.description }),
+    operation,
+    text: asyncApiTextOf(operation),
+  }));
+  return { pages, navigation: navigationOf(pages.map((page) => ({ title: page.title, url: page.url, tags: page.operation.tags }))), diagnostics };
 }
 
 function hashRoute(prefix: string, id: string): string {

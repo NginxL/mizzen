@@ -1,0 +1,34 @@
+{
+  "lock": {
+    "title": "Orders Events",
+    "version": "1.2.0",
+    "asyncapi": "3.0.0"
+  },
+  "operationIds": [
+    "receiveOrderCancelled",
+    "receiveOrderCreated",
+    "sendOrderCreated"
+  ],
+  "urls": [
+    "/reference/receiveOrderCancelled/",
+    "/reference/receiveOrderCreated/",
+    "/reference/sendOrderCreated/"
+  ],
+  "surfaceIds": [
+    "operation:receiveOrderCancelled",
+    "operation:receiveOrderCreated",
+    "operation:sendOrderCreated",
+    "symbol:asyncapi:channel:orderCancelled",
+    "symbol:asyncapi:channel:orderCreated",
+    "symbol:asyncapi:message:OrderCancelled",
+    "symbol:asyncapi:message:OrderCreated",
+    "symbol:asyncapi:server:production",
+    "symbol:asyncapi:server:staging"
+  ],
+  "unresolved": {
+    "code": "asyncapi.reference-missing",
+    "file": "unresolved.yaml",
+    "line": 10,
+    "column": 15
+  }
+}

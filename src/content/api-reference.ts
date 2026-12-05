@@ -6,9 +6,9 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Diagnostic, NavItem, Page, SiteConfig, SourcePos } from "../contracts/index.ts";
-import { buildApiReferencePages, javadocPages, rustdocPages, type ApiReferencePage } from "../api-reference/pages.ts";
+import { buildApiReferencePages, buildAsyncApiReferencePages, javadocPages, rustdocPages, type ApiReferencePage } from "../api-reference/pages.ts";
 import { buildPlaygroundManifest } from "../api-reference/playground.ts";
-import { readApiReference } from "../api-reference/read.ts";
+import { readApiReference, readAsyncApiReference } from "../api-reference/read.ts";
 import { readJavadoc } from "../api-reference/javadoc.ts";
 import { readRustdoc, sameRustdocLock } from "../api-reference/rustdoc.ts";
 import { DEFAULT_TOC } from "../model/toc.ts";
@@ -145,6 +145,85 @@ function operationPage(page: ApiReferencePage, config: SiteConfig, file: string)
   };
 }
 
+async function buildAsyncApi(root: string, config: SiteConfig): Promise<BuiltApiReference> {
+  const reference = config.apiReference!;
+  const file = reference.source;
+  const path = reference.path ?? "/reference/";
+  let text: string;
+  try {
+    text = await readFile(resolve(root, file), "utf8");
+  } catch (err) {
+    return {
+      pages: [],
+      title: "AsyncAPI reference",
+      navigation: [],
+      diagnostics: [{
+        id: "asyncapi.input",
+        severity: "error",
+        message: `The AsyncAPI source "${file}" cannot be read: ${err instanceof Error ? err.message : String(err)}.`,
+        pos: sourceOf(file),
+        help: "Point `apiReference.source` at an AsyncAPI file in the site.",
+      }],
+    };
+  }
+  const read = readAsyncApiReference(text, file, `${config.base}${path}`);
+  if (read.document === undefined) {
+    return { pages: [], title: "AsyncAPI reference", navigation: [], diagnostics: [...read.diagnostics] };
+  }
+  const document = read.document;
+  const built = buildAsyncApiReferencePages(document);
+  const index: Page = {
+    url: `${config.base}${path}`,
+    source: sourceOf(file),
+    frontMatter: {
+      title: document.title,
+      description: summaryOf(document.description ?? "") || `${document.title} AsyncAPI reference, version ${document.version}, with ${built.pages.length} operations.`,
+      apiReference: {
+        kind: "asyncapi-index",
+        title: document.title,
+        version: document.version,
+        asyncapi: document.asyncapi,
+        ...(document.description === undefined ? {} : { description: document.description }),
+        servers: document.servers,
+        channels: document.channels,
+        messages: document.messages,
+        navigation: built.navigation,
+      },
+    },
+    title: document.title,
+    lang: config.lang,
+    dir: config.dir,
+    headings: [],
+    toc: DEFAULT_TOC,
+    html: `<pre class="api-reference">${escapeHtml(built.pages.map((page) => page.title).join("\n"))}</pre>`,
+    markdown: built.pages.map((page) => `# ${page.title}`).join("\n\n"),
+    kind: "doc",
+  };
+  const pages: Page[] = built.pages.map((page) => ({
+    url: page.url,
+    source: page.operation.source,
+    frontMatter: {
+      title: page.title,
+      description: summaryOf(page.description ?? page.operation.summary ?? "") || `${page.operation.action.toUpperCase()} ${page.operation.address}`,
+      apiReference: { kind: "asyncapi-operation", operation: page.operation },
+    },
+    title: page.title,
+    lang: config.lang,
+    dir: config.dir,
+    headings: [],
+    toc: DEFAULT_TOC,
+    html: `<pre class="api-reference">${escapeHtml(page.text)}</pre>`,
+    markdown: page.text,
+    kind: "doc",
+  }));
+  return {
+    pages: [index, ...pages],
+    title: document.title,
+    navigation: built.navigation,
+    diagnostics: [...read.diagnostics, ...built.diagnostics],
+  };
+}
+
 /**
  * Reads the reference named by `config.apiReference` and returns its pages. A missing or invalid document yields the
  * diagnostics and no pages, so a build never writes half a reference.
@@ -154,6 +233,7 @@ export async function buildApiReferencePagesFor(root: string, config: SiteConfig
   if (reference === undefined) return { pages: [], title: "API reference", navigation: [], diagnostics: [] };
   if (reference.format === "rustdoc") return buildRustdoc(root, config);
   if (reference.format === "javadoc") return buildJavadoc(root, config);
+  if (reference.format === "asyncapi") return buildAsyncApi(root, config);
   const file = reference.source;
   const path = reference.path ?? "/reference/";
   let text: string;
