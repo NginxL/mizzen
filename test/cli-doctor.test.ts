@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { doctor, doctorReport, MIN_NODE_MAJOR, runtimeDiagnostic } from "../src/cli/doctor.ts";
 import type { DoctorReport } from "../src/cli/doctor-report.ts";
 import { COMMANDS, main, NAME, parseArgs, usage } from "../src/cli/index.ts";
+import { MANIFEST_PATH } from "../src/outputs/build-hash.ts";
 
 const THEME = fileURLToPath(new URL("../../lateen", import.meta.url));
 
@@ -55,7 +56,10 @@ test("parseArgs: doctor defaults, flags, and usage errors", () => {
   assert.deepEqual(parseArgs(["doctor", "site", "--theme", "/t", "--format", "json"]), {
     options: { command: "doctor", root: "site", format: "json", theme: "/t" },
   });
-  assert.equal("error" in parseArgs(["doctor", "--out", "dist"]), true);
+  assert.deepEqual(parseArgs(["doctor", "--out", "dist"]), {
+    options: { command: "doctor", root: ".", format: "text", out: "dist" },
+  });
+  assert.equal("error" in parseArgs(["doctor", "--out"]), true);
   assert.equal("error" in parseArgs(["doctor", "--hash", "abc"]), true);
   assert.equal("error" in parseArgs(["doctor", "--format", "yaml"]), true);
   assert.match(usage, /doctor \[dir\]/);
@@ -106,11 +110,27 @@ test("doctor prints an empty machine-readable report for a valid site", async ()
   }
 });
 
+test("doctor --out retains the checked site with the same build hash as build", async () => {
+  const root = tree(VALID);
+  const out = join(root, "_checked");
+  const expected = join(root, "_expected");
+  const { logs, io } = capture();
+  try {
+    assert.equal(await main(["doctor", root, "--theme", THEME, "--out", out], io), 0);
+    assert.equal(logs.join("\n"), "0 errors, 0 warnings");
+    assert.match(readFileSync(join(out, "index.html"), "utf8"), /Hello/);
+    assert.equal(await main(["build", root, "--theme", THEME, "--out", expected], capture().io), 0);
+    assert.deepEqual(readFileSync(join(out, MANIFEST_PATH)), readFileSync(join(expected, MANIFEST_PATH)));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("an invalid config exits 1 with an actionable finding at the config file", async () => {
   const root = tree({ ...VALID, "mizzen.yml": `${VALID["mizzen.yml"]}not_a_key: true\n` });
   const { logs, errors, io } = capture();
   try {
-    assert.equal(await main(["doctor", root, "--theme", THEME], io), 1);
+    assert.equal(await main(["doctor", root, "--theme", THEME, "--out", join(root, "_invalid")], io), 1);
     assert.deepEqual(errors, []);
     const text = logs.join("\n");
     assert.match(text, /mizzen\.yml:\d+:1\s+config\.unknown-key\s+Unknown key `not_a_key`\./);

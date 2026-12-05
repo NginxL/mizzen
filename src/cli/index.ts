@@ -227,7 +227,7 @@ Commands:
   tool check <module>       Build a tool module, import it in Node with no DOM, run it per input, and validate each result (--input, --data, --root, --network, --timeout, --format)
 
 Options:
-  --out <path>         Output folder: build (default: dist), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
+  --out <path>         Output folder: build (default: dist), doctor (default: temporary), dev (default: .mizzen/dev), watch (default: .mizzen/watch), export (default: _export), import (the generated project), author preview (a folder; other author commands write a file here); pack writes a file here instead of stdout; inputs export writes the package here
   --theme <dir>        Theme root folder (layouts/, chrome/, components/); author preview, verify, propose, and write build with it
   --diagnose           For build: write .mizzen/build-report.json after the build
   --format <format>    text, json, or sarif (check and doctor; default: text); html, pdf, or both for export; text, json, or markdown for diff; text or json for compare, reproduce, readiness, data schema, data transform-diff, edit apply, edit verify, urls check, and published-site check; markdown or json for pack and conformance
@@ -378,6 +378,7 @@ type DoctorOpts = {
   readonly root: string;
   readonly format: Format;
   readonly theme?: string;
+  readonly out?: string;
 };
 
 type DevOpts = {
@@ -1906,8 +1907,8 @@ export function parseArgs(args: readonly string[]): Parsed {
     try {
       if (arg === "-h" || arg === "--help") return { help: true };
       if (arg === "--out") {
-        if (command !== "build" && command !== "dev" && command !== "export" && command !== "pack" && command !== "watch") {
-          return { error: "--out is only valid for build, dev, export, pack, and watch" };
+        if (command !== "build" && command !== "doctor" && command !== "dev" && command !== "export" && command !== "pack" && command !== "watch") {
+          return { error: "--out is only valid for build, doctor, dev, export, pack, and watch" };
         }
         out = value();
       } else if (arg === "--theme") {
@@ -2176,6 +2177,7 @@ export function parseArgs(args: readonly string[]): Parsed {
         command: "doctor",
         root: dir,
         format,
+        ...(out === undefined ? {} : { out }),
         ...(theme === undefined ? {} : { theme }),
       },
     };
@@ -2964,6 +2966,7 @@ export async function main(args: readonly string[], io: Io = {}): Promise<number
           root,
           defaultLayout: DEFAULT_LAYOUT,
           today: new Date().toISOString().slice(0, 10),
+          ...(options.out === undefined ? {} : { out: options.out }),
           ...(themeRoot === undefined ? {} : { themeRoot }),
         })),
         ...(await staleDiagnostics(root)),

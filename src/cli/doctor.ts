@@ -1,10 +1,10 @@
 /**
- * `mizzen doctor [dir] [--format text|json|sarif] [--theme <dir>]`: a read-only preflight of one site.
+ * `mizzen doctor [dir] [--format text|json|sarif] [--theme <dir>] [--out <dir>]`: a preflight of one site.
  *
  * It checks the runtime, the config, the content, the theme, the render, and the output, and reports through the
  * engine's diagnostics contract, so `--format json` and `--format sarif` work as they do for `check`. A site with an
- * error exits 1; a clean site exits 0. Nothing is written to the site: the checks that need a build write into a
- * temporary folder, as `check` does.
+ * error exits 1; a clean site exits 0. By default the build is temporary. With `--out`, the build writes its
+ * output there so callers can use it after a successful check.
  *
  * The content and theme checks run on their own before the build, so a site without a theme still gets its content
  * checked, and a build that throws does not discard what those checks already found. {@link doctorReport} returns every
@@ -37,6 +37,8 @@ export interface DoctorOptions {
   readonly themeRoot?: string;
   /** Layout for a page that names none, as `build` and `check` use. */
   readonly defaultLayout?: string;
+  /** Where to write the checked build. By default the build output is temporary. */
+  readonly out?: string;
   /** The Node version to check, such as `process.versions.node`; tests pass another. Default: this process's. */
   readonly nodeVersion?: string;
   /** Today as `YYYY-MM-DD`, supplied by the caller; without it no snapshot is checked for age. */
@@ -162,13 +164,13 @@ export async function doctor(options: DoctorOptions): Promise<readonly Diagnosti
 }
 
 /**
- * Checks the site at `options.root` without writing to it and accounts for every declared check.
+ * Checks the site at `options.root` and accounts for every declared check.
  *
  * The runtime, config, content, and theme checks run first and independently: a missing theme still leaves the content
  * checked, and a missing source still leaves the theme checked. Content and data are separate checks: a config, page,
  * or theme finding fails `content`, while a collection finding fails `data` and leaves `content` alone. An `info`
  * summary says how many collections and records were read and how many have a schema. The render and output checks run
- * together in one build into a temporary folder, so a finding from either stage is reported once. A check whose input
+ * together in one build, so a finding from either stage is reported once. A check whose input
  * is missing, or whose stage throws, is marked `skipped` with a stable reason, and that reason is also an `info`
  * finding so text, JSON, and SARIF say what did not run. Findings come back sorted, so all three formats stay stable.
  */
@@ -315,11 +317,16 @@ export async function doctorReport(options: DoctorOptions): Promise<DoctorReport
     const reason = source === undefined ? SKIP_CONFIG : !sourceExists ? missingSource : SKIP_NO_THEME;
     checks.push(skipped("render", reason), skipped("output", reason));
   } else {
-    const parent = await mkdtemp(join(tmpdir(), "mizzen-doctor-"));
+    let out = options.out;
+    let temporary: string | undefined;
+    if (out === undefined) {
+      temporary = await mkdtemp(join(tmpdir(), "mizzen-doctor-"));
+      out = join(temporary, "out");
+    }
     try {
       const result = await build({
         root,
-        out: join(parent, "out"),
+        out,
         themeRoot,
         ...(options.defaultLayout === undefined ? {} : { defaultLayout: options.defaultLayout }),
       });
@@ -333,7 +340,7 @@ export async function doctorReport(options: DoctorOptions): Promise<DoctorReport
       diagnostics.error("doctor.build-failed", `The build check could not run: ${messageOf(err)}`, { help: CHECK_HELP });
       checks.push(skipped("render", SKIP_BUILD), skipped("output", SKIP_BUILD));
     } finally {
-      await rm(parent, { recursive: true, force: true });
+      if (temporary !== undefined) await rm(temporary, { recursive: true, force: true });
     }
   }
 
